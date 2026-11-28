@@ -325,6 +325,15 @@ def main():
     called_did = agi_vars.get("agi_extension", "")
     _log(f"CALL mode='{mode}' caller='{caller}' channel='{channel}' called_did='{called_did}' ORIGINAL_CALLED='{diversion_number}'")
 
+    if mode == "ended":
+        # An accepted call is over: the same caller calling again is a new call,
+        # not a DIDWW retry, so it must ring.
+        try:
+            os.remove(_dedup_key(caller))
+        except OSError:
+            pass
+        return
+
     if mode == "cancel":
         send_fcm(diversion_number, {
             "type":             "call_cancelled",
