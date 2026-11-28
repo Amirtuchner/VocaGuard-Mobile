@@ -137,8 +137,32 @@ class IncomingCallActivity : ComponentActivity() {
     private var connectFailed by mutableStateOf(false)
     private var contactName by mutableStateOf<String?>(null)
 
+    /** Set when onCreate bails out on a stale relaunch: onDestroy then skips the
+     *  end-of-call work (clean-call record, re-enabling forwarding). */
+    private var staleLaunch = false
+
+    /** Close the call screen. When it's the root of its own task (the app wasn't open
+     *  when the call came in), also drop that task: otherwise it stays in Recents, and
+     *  tapping it relaunched the original intent → rang again for a call long gone
+     *  (2026-11-28). Inside MainActivity's task a plain finish() keeps the app's task. */
+    private fun closeScreen() {
+        if (isTaskRoot) finishAndRemoveTask() else finish()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        // Relaunched from Recents (also after the process died): the call this screen
+        // was opened for is over unless a SIP call is still live — never ring again.
+        val fromHistory = intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
+        if (fromHistory &&
+            VocaGuardSipManager.callState.value != VocaGuardSipManager.CallState.ACTIVE
+        ) {
+            android.util.Log.i("IncomingCallActivity", "Stale call screen relaunched from Recents — closing")
+            staleLaunch = true
+            closeScreen()
+            return
+        }
 
         // Opt in to edge-to-edge explicitly (Android 15 / targetSdk 35+ forces it
         // anyway). Our call screens already apply systemBarsPadding(), so content
@@ -258,7 +282,7 @@ class IncomingCallActivity : ComponentActivity() {
                         // close the demo screen the instant it opens)
                         getSystemService(NotificationManager::class.java)
                             .cancel(ActiveCallReceiver.NOTIFICATION_ID)
-                        finish()
+                        closeScreen()
                     }
                 }
             }
@@ -301,7 +325,7 @@ class IncomingCallActivity : ComponentActivity() {
                             nm.cancel(NOTIFICATION_ID)
                             nm.cancel(ActiveCallReceiver.NOTIFICATION_ID)
                             VocaGuardSipManager.hangupCurrentCall()
-                            finish()
+                            closeScreen()
                         }
                     }
                 }
@@ -357,7 +381,7 @@ class IncomingCallActivity : ComponentActivity() {
                                 VocaGuardFcmService.scamAlertFlow.value = null
                                 getSystemService(NotificationManager::class.java)
                                     .cancel(ActiveCallReceiver.NOTIFICATION_ID)
-                                finish()
+                                closeScreen()
                             } else hangUpAndFinish()
                         },
                         onCancelConnecting = {
@@ -366,7 +390,7 @@ class IncomingCallActivity : ComponentActivity() {
                             // timeout), so if the bridge never formed the button looked frozen.
                             // Tear down the waiting call on the server and close the screen now.
                             pendingCancel = true
-                            if (demoMode) finish() else hangUpAndFinish()
+                            if (demoMode) closeScreen() else hangUpAndFinish()
                         },
                         onDtmf = { if (!demoMode) VocaGuardSipManager.sendDtmf(it) }
                     )
@@ -429,7 +453,7 @@ class IncomingCallActivity : ComponentActivity() {
         VocaGuardSipManager.hangupCurrentCall()
         VocaGuardFcmService.hangupCall(activeChannel)  // AMI hangup as fallback
         getSystemService(NotificationManager::class.java).cancel(ActiveCallReceiver.NOTIFICATION_ID)
-        finish()
+        closeScreen()
     }
 
     private fun showActiveCallNotification(channel: String, callerNumber: String, contactName: String? = null) {
@@ -483,7 +507,7 @@ class IncomingCallActivity : ComponentActivity() {
                 .setInitialDelay(70, TimeUnit.SECONDS)
                 .build()
         )
-        finish()
+        closeScreen()
     }
 
     private var proximityWakeLock: android.os.PowerManager.WakeLock? = null
@@ -515,6 +539,7 @@ class IncomingCallActivity : ComponentActivity() {
         releaseProximityLock()
         ringtone?.stop()
         activityAlive = false
+        if (staleLaunch) return
         // Stop the in-call mic FGS only when the call is really over (isFinishing).
         // On a config-change recreation the service must survive — the new activity
         // instance re-fires the ACTIVE branch and keeps it alive.
