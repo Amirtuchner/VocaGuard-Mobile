@@ -160,8 +160,16 @@ object LinkChecker {
         serverReason: String = "",
         textScore: Float = 0f,
         fromContact: Boolean = false,
+        domainAgeDays: Int? = null,
     ): Finding {
         val scamText = textScore >= SCAM_TEXT_SCORE
+        // A site registered days ago is a scam hallmark: real businesses' links
+        // point at domains that have existed for years.
+        val brandNew = domainAgeDays != null && domainAgeDays <= BRAND_NEW_DAYS
+        val flags = local.flags + listOfNotNull(
+            if (domainAgeDays != null && domainAgeDays <= NEW_DOMAIN_DAYS)
+                "the site was created only ${ageText(domainAgeDays)}" else null
+        )
         val verdict: Verdict
         val reason: String
         when {
@@ -169,12 +177,14 @@ object LinkChecker {
                 { verdict = Verdict.SAFE; reason = "" }
             server == "dangerous" ->
                 { verdict = Verdict.DANGEROUS; reason = serverReason.ifBlank { "Google lists this site as dangerous" } }
-            local.imitates != null && (local.flags.isNotEmpty() || scamText) ->
+            local.imitates != null && (flags.isNotEmpty() || scamText) ->
                 { verdict = Verdict.DANGEROUS; reason = "it pretends to be ${local.imitates} but isn't its official site" }
+            brandNew && scamText ->
+                { verdict = Verdict.DANGEROUS; reason = flags.joinToString("; ") }
             local.imitates != null ->
                 { verdict = Verdict.SUSPICIOUS; reason = "it looks like ${local.imitates} but isn't its official site" }
-            local.flags.size >= 2 || (local.flags.size == 1 && scamText) ->
-                { verdict = Verdict.SUSPICIOUS; reason = local.flags.joinToString("; ") }
+            brandNew || flags.size >= 2 || (flags.size == 1 && scamText) ->
+                { verdict = Verdict.SUSPICIOUS; reason = flags.joinToString("; ") }
             else ->
                 { verdict = Verdict.UNKNOWN; reason = "" }
         }
@@ -184,4 +194,15 @@ object LinkChecker {
 
     /** Message-text confidence above which the text itself counts as scam-like. */
     const val SCAM_TEXT_SCORE = 0.3f
+
+    /** Domain younger than this (days) is a red flag... */
+    const val NEW_DOMAIN_DAYS = 30
+    /** ...and younger than this is suspicious on its own. */
+    const val BRAND_NEW_DAYS = 7
+
+    private fun ageText(days: Int) = when (days) {
+        0 -> "today"
+        1 -> "yesterday"
+        else -> "$days days ago"
+    }
 }

@@ -196,6 +196,18 @@ def init_db():
             UNIQUE(phone_number)
         )
     """)
+    # Scam-link reports from users ("Report as scam" on a link warning). One row per
+    # (domain, reporter); the reporter is a keyed hash, never the phone number, so the
+    # table holds no personal data. A domain is treated as dangerous once
+    # LINK_REPORTS_NEEDED different users reported it (see community_link_reports).
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS community_links (
+            domain       TEXT NOT NULL,
+            reporter     TEXT NOT NULL,
+            created_at   REAL NOT NULL,
+            UNIQUE(domain, reporter)
+        )
+    """)
     # Pending number-verification sessions: the onboarding "detect my number" flow.
     # The app POSTs its fcm_token, we return a short numeric nonce; the app places a
     # call to our DID and sends the nonce as DTMF. verify_number.py (run by Asterisk)
@@ -712,7 +724,195 @@ def _link_cache_key(url: str) -> str:
     return re.split(r"[?#]", url, maxsplit=1)[0].lower()
 
 
+# ── Phase 2: short-link expansion, domain age, community reports ──────────────
+
+# Only these services are ever contacted to expand a link. The server reads their
+# redirect (Location header) and never opens the destination itself, so a message
+# can't make the server fetch arbitrary or internal addresses.
+SHORTENER_HOSTS = {
+    "bit.ly", "tinyurl.com", "t.co", "cutt.ly", "rb.gy", "is.gd", "s.id", "tiny.cc",
+    "shorturl.at", "ow.ly", "t.ly", "did.li", "rebrand.ly", "short.gy", "v.gd",
+    "lnkd.in", "qrco.de", "tiny.one",
+}
+# Never listed by community reports, whatever users report (mirrors the app's list).
+OFFICIAL_DOMAINS = (
+    "gov.il", "israelpost.co.il", "bankhapoalim.co.il", "leumi.co.il", "bankleumi.co.il",
+    "leumicard.co.il", "discountbank.co.il", "mizrahi-tefahot.co.il", "fibi.co.il",
+    "isracard.co.il", "max.co.il", "cal-online.co.il", "clalit.co.il", "maccabi4u.co.il",
+    "meuhedet.co.il", "leumit.co.il", "whatsapp.com", "wa.me", "youtube.com", "youtu.be",
+    "waze.com", "apple.com", "paypal.com", "microsoft.com",
+)
+# Two-label public suffixes, so "shop.example.co.il" → registrable "example.co.il".
+_TWO_LABEL_SUFFIXES = {
+    "co.il", "org.il", "net.il", "ac.il", "gov.il", "muni.il", "k12.il",
+    "co.uk", "org.uk", "com.au", "com.br", "co.za", "com.tr", "com.cn", "co.in",
+}
+LINK_REPORTS_NEEDED = 3            # different users before a domain counts as dangerous
+LINK_REPORT_WINDOW  = 60 * 86400   # reports older than this don't count
+DOMAIN_AGE_TTL      = 7 * 86400
+_RDAP_PER_DAY       = 2000
+_domain_age_cache: dict[str, tuple[float, int | None]] = {}
+_rdap_log: list[float] = []
+
+
+def registrable_domain(host: str) -> str:
+    labels = host.lower().strip(".").split(".")
+    if len(labels) >= 3 and ".".join(labels[-2:]) in _TWO_LABEL_SUFFIXES:
+        return ".".join(labels[-3:])
+    return ".".join(labels[-2:])
+
+
+def _is_official(host: str) -> bool:
+    return any(host == d or host.endswith("." + d) for d in OFFICIAL_DOMAINS)
+
+
+import urllib.request as _urlreq
+import urllib.error as _urlerr
+
+_expand_cache: dict[str, tuple[float, str | None]] = {}
+
+
+class _NoRedirect(_urlreq.HTTPRedirectHandler):
+    def redirect_request(self, *a, **kw):
+        return None                 # surface the 3xx so we read Location ourselves
+
+
+def expand_short_link(url: str) -> str | None:
+    """Where a short link leads, by reading redirects from shortener services only
+    (at most 4 hops). None if it isn't a short link or can't be expanded."""
+    from urllib.parse import urlsplit
+    host = (urlsplit(url).hostname or "").lower()
+    if host.removeprefix("www.") not in SHORTENER_HOSTS:
+        return None
+    now = time.time()
+    with _link_lock:
+        hit = _expand_cache.get(url)
+        if hit and now - hit[0] < LINK_CACHE_TTL:
+            return hit[1]
+    expanded = _follow_shortener(url)
+    with _link_lock:
+        if len(_expand_cache) > 20000:
+            _expand_cache.clear()
+        _expand_cache[url] = (now, expanded)
+    return expanded
+
+
+def _follow_shortener(url: str) -> str | None:
+    from urllib.parse import urlsplit, urljoin
+    opener = _urlreq.build_opener(_NoRedirect)
+    current, expanded = url, None
+    for _ in range(4):
+        host = (urlsplit(current).hostname or "").lower()
+        if host.startswith("www."):
+            host = host[4:]
+        if host not in SHORTENER_HOSTS:
+            break
+        # GET (some shorteners refuse HEAD); the body isn't read, only the redirect.
+        req = _urlreq.Request(current, headers={"User-Agent": "Mozilla/5.0 (link check)"})
+        try:
+            with opener.open(req, timeout=4) as r:
+                loc = r.headers.get("Location")
+        except _urlerr.HTTPError as e:
+            loc = e.headers.get("Location") if 300 <= e.code < 400 else None
+        except Exception:
+            loc = None
+        if not loc:
+            break
+        current = expanded = urljoin(current, loc)
+    return expanded
+
+
+def domain_age_days(host: str) -> int | None:
+    """Days since the domain was registered (RDAP), or None if unknown. Cached a week."""
+    from datetime import datetime, timezone
+    dom = registrable_domain(host)
+    now = time.time()
+    with _link_lock:
+        hit = _domain_age_cache.get(dom)
+        if hit and now - hit[0] < DOMAIN_AGE_TTL:
+            return hit[1]
+        _rdap_log[:] = [t for t in _rdap_log if now - t < 86400]
+        if len(_rdap_log) >= _RDAP_PER_DAY:
+            return None
+        _rdap_log.append(now)
+    age = None
+    try:
+        req = _urlreq.Request("https://rdap.org/domain/" + dom,
+                              headers={"Accept": "application/rdap+json"})
+        with _urlreq.urlopen(req, timeout=5) as r:
+            data = json.loads(r.read().decode() or "{}")
+        for ev in data.get("events") or []:
+            if ev.get("eventAction") == "registration" and ev.get("eventDate"):
+                reg = datetime.fromisoformat(ev["eventDate"].replace("Z", "+00:00"))
+                age = max(0, (datetime.now(timezone.utc) - reg).days)
+                break
+    except Exception as e:
+        log.info("check-link: no RDAP age for %s (%s)", dom, type(e).__name__)
+    with _link_lock:
+        _domain_age_cache[dom] = (now, age)
+    return age
+
+
+def community_link_reports(host: str) -> int:
+    """Different users who reported this domain as a scam within the window."""
+    dom = registrable_domain(host)
+    conn = db_connect()
+    try:
+        return conn.execute(
+            "SELECT COUNT(*) FROM community_links WHERE domain=? AND created_at>?",
+            (dom, time.time() - LINK_REPORT_WINDOW)).fetchone()[0]
+    finally:
+        conn.close()
+
+
+def report_link(url: str, reporter_phone: str) -> bool:
+    """Record one user's scam report for the link's domain. False if not reportable."""
+    from urllib.parse import urlsplit
+    if not re.match(r"(?i)^https?://", url):
+        url = "http://" + url
+    host = (urlsplit(url).hostname or "").lower()
+    if not host or "." not in host or _is_official(host) or host in SHORTENER_HOSTS:
+        return False
+    reporter = hmac.new(_auth_key(), b"linkreport|" + _normalize_phone(reporter_phone).encode(),
+                        hashlib.sha256).hexdigest()
+    conn = db_connect()
+    try:
+        conn.execute("INSERT OR IGNORE INTO community_links (domain, reporter, created_at) "
+                     "VALUES (?, ?, ?)", (registrable_domain(host), reporter, time.time()))
+        conn.commit()
+    finally:
+        conn.close()
+    log.info("report-link: domain=%s", registrable_domain(host))
+    return True
+
+
 def check_link(url: str) -> dict:
+    """check_link_basic + phase 2: follows short links, adds the domain's age and
+    community reports. Extra keys: expanded_to, domain_age_days."""
+    from urllib.parse import urlsplit
+    original = url.strip()
+    if not re.match(r"(?i)^https?://", original):
+        original = "http://" + original
+    expanded = expand_short_link(original)
+    target = expanded or original
+    host = (urlsplit(target).hostname or "").lower()
+    result = check_link_basic(target)
+    result["url"] = original
+    if expanded:
+        result["expanded_to"] = expanded
+    if not host or _is_official(host):
+        return result
+    reports = community_link_reports(host)
+    if result.get("verdict") != "dangerous" and reports >= LINK_REPORTS_NEEDED:
+        result["verdict"] = "dangerous"
+        result["reason"] = f"reported as a scam by {reports} VocaGuard users"
+    age = domain_age_days(host)
+    if age is not None:
+        result["domain_age_days"] = age
+    return result
+
+
+def check_link_basic(url: str) -> dict:
     """{"url", "verdict": dangerous|not_listed|unknown, "reason"} for one link.
     unknown = couldn't check (no key, error, bad input)."""
     from urllib.parse import urlsplit, urlencode
@@ -1682,6 +1882,27 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(200, {"results": results})
             except Exception as e:
                 log.error("check-link error: %s", e)
+                self._send(500, {"error": "internal error"})
+
+        elif self.path == "/report-link":
+            # "Report as scam" on a link warning. Counts toward the community verdict
+            # (LINK_REPORTS_NEEDED different users); the reporter isn't stored.
+            try:
+                data  = self._read_json()
+                phone = data.get("phone_number", "").strip()
+                url   = str(data.get("url", "")).strip()
+                if not phone or not url or len(url) > 2048:
+                    self._send(400, {"error": "phone_number and url required"})
+                    return
+                if get_user_by_phone(phone) is None or not self._caller_ok(phone):
+                    self._deny("report-link", phone)
+                    return
+                if not _link_allowed("report:" + _normalize_phone(phone)):
+                    self._send(429, {"error": "rate_limited"})
+                    return
+                self._send(200, {"recorded": report_link(url, phone)})
+            except Exception as e:
+                log.error("report-link error: %s", e)
                 self._send(500, {"error": "internal error"})
 
         elif self.path == "/report-scam":

@@ -83,6 +83,39 @@ class LinkCheckerTest {
         assertEquals(Verdict.DANGEROUS, verdict("israelpost-il.top/pay", contact = true))
     }
 
+    // ── Phase 2: domain age, expanded short links ────────────────────────────
+
+    private fun withAge(url: String, age: Int?, textScore: Float = 0f, contact: Boolean = false) =
+        LinkChecker.decide(LinkChecker.localCheck(url), "not_listed", "", textScore, contact, age)
+
+    @Test fun `a brand-new site is suspicious, with scam text dangerous`() {
+        assertEquals(Verdict.SUSPICIOUS, withAge("https://parcel-fees.com/pay", age = 2).verdict)
+        assertEquals(Verdict.DANGEROUS, withAge("https://parcel-fees.com/pay", age = 2, textScore = 0.4f).verdict)
+        assertTrue(withAge("https://parcel-fees.com/pay", age = 2).reason.contains("2 days ago"))
+    }
+
+    @Test fun `a month-old site is one red flag, an old site none`() {
+        assertEquals(Verdict.UNKNOWN, withAge("https://parcel-fees.com/pay", age = 20).verdict)
+        assertEquals(Verdict.SUSPICIOUS, withAge("https://parcel-fees.com/pay", age = 20, textScore = 0.4f).verdict)
+        assertEquals(Verdict.UNKNOWN, withAge("https://parcel-fees.com/pay", age = 3000, textScore = 0.4f).verdict)
+    }
+
+    @Test fun `brand look-alike on a new domain is dangerous`() {
+        assertEquals(Verdict.DANGEROUS, withAge("https://isracard-points.com/redeem", age = 10).verdict)
+    }
+
+    @Test fun `a new site from a contact is not a warning`() {
+        assertEquals(Verdict.UNKNOWN, withAge("https://parcel-fees.com/pay", age = 1, contact = true).verdict)
+    }
+
+    @Test fun `a short link is judged by where it leads`() {
+        // What the service does with the server's expanded_to.
+        val official = LinkChecker.decide(LinkChecker.localCheck("https://www.gov.il/he/x"), "not_listed")
+        assertEquals(Verdict.SAFE, official.verdict)
+        val fake = LinkChecker.decide(LinkChecker.localCheck("https://israelpost-il.top/pay"), "not_listed")
+        assertEquals(Verdict.DANGEROUS, fake.verdict)
+    }
+
     @Test fun `reasons are readable`() {
         val f = LinkChecker.decide(LinkChecker.localCheck("israelpost-il.top/pay"), null)
         assertTrue(f.reason, f.reason.contains("Israel Post"))

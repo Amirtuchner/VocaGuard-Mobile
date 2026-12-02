@@ -189,8 +189,34 @@ object ServerDetectionManager {
             }
         }
 
-    /** The server's view of one link: verdict ("dangerous", "not_listed", "unknown") + reason. */
-    data class LinkResult(val verdict: String, val reason: String)
+    /** The server's view of one link: verdict ("dangerous", "not_listed", "unknown"),
+     *  reason, where a short link really leads, and how old the site's domain is. */
+    data class LinkResult(
+        val verdict: String,
+        val reason: String,
+        val expandedTo: String? = null,
+        val domainAgeDays: Int? = null,
+    )
+
+    /** "Report as scam" for a link. True if the server recorded it. */
+    suspend fun reportLink(url: String): Boolean = withContext(Dispatchers.IO) {
+        val phone = getPhoneNumber()
+        if (phone.isEmpty()) return@withContext false
+        try {
+            val body = JSONObject().apply {
+                put("phone_number", phone)
+                put("url", url)
+            }.toString()
+            val request = ServerApi.request("/report-link")
+                .post(body.toRequestBody("application/json".toMediaType()))
+                .build()
+            ServerApi.client.newCall(request).execute().use { r ->
+                r.isSuccessful && JSONObject(r.body?.string() ?: "{}").optBoolean("recorded")
+            }
+        } catch (e: Exception) {
+            false
+        }
+    }
 
     /**
      * Ask the server (Google Web Risk) about links found in a message. Only the links
@@ -217,7 +243,12 @@ object ServerDetectionManager {
                     buildMap {
                         for (i in 0 until minOf(arr.length(), urls.size)) {
                             val o = arr.getJSONObject(i)
-                            put(urls[i], LinkResult(o.optString("verdict"), o.optString("reason")))
+                            put(urls[i], LinkResult(
+                                verdict       = o.optString("verdict"),
+                                reason        = o.optString("reason"),
+                                expandedTo    = o.optString("expanded_to").ifBlank { null },
+                                domainAgeDays = if (o.has("domain_age_days")) o.optInt("domain_age_days") else null,
+                            ))
                         }
                     }
                 }

@@ -123,6 +123,12 @@
             </intent-filter>
         </service>
 
+        <!-- "Report as scam" button on suspicious-link notifications (our own
+             PendingIntent only, so not exported). -->
+        <receiver
+            android:name=".service.LinkReportReceiver"
+            android:exported="false" />
+
         <!-- CallMonitoringService (on-device microphone scam detection) removed:
              scam detection runs server-side via the SIP bridge, so the app no longer
              needs an on-device microphone foreground service. -->

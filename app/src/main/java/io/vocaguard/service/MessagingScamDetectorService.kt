@@ -260,7 +260,10 @@ class MessagingScamDetectorService : NotificationListenerService() {
 
         val findings = locals.map { local ->
             val s = server[local.url]
-            LinkChecker.decide(local, s?.verdict, s?.reason ?: "", textScore, fromContact)
+            // A short link is judged by where it really leads (the server expanded it).
+            val judged = s?.expandedTo?.let { LinkChecker.localCheck(it) } ?: local
+            LinkChecker.decide(judged, s?.verdict, s?.reason ?: "", textScore, fromContact,
+                domainAgeDays = s?.domainAgeDays)
         }
         Log.i(TAG, "Links checked: " + findings.joinToString { "${it.host}=${it.verdict}" })
 
@@ -312,12 +315,22 @@ class MessagingScamDetectorService : NotificationListenerService() {
             PendingIntent.FLAG_IMMUTABLE
         )
         val body = "${f.host}: ${f.reason}. Don't open it unless you're sure who sent it."
-        nm.notify(f.host.hashCode(), NotificationCompat.Builder(this, channelId)
+        val id = f.host.hashCode()
+        // "Report as scam": counts toward the community verdict that protects others.
+        val report = PendingIntent.getBroadcast(
+            this, id,
+            Intent(this, LinkReportReceiver::class.java)
+                .putExtra(LinkReportReceiver.EXTRA_URL, f.url)
+                .putExtra(LinkReportReceiver.EXTRA_NOTIFICATION_ID, id),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+        )
+        nm.notify(id, NotificationCompat.Builder(this, channelId)
             .setSmallIcon(R.drawable.ic_launcher_foreground)
             .setContentTitle("Suspicious link from $who")
             .setContentText(body)
             .setStyle(NotificationCompat.BigTextStyle().bigText(body))
             .setContentIntent(open)
+            .addAction(0, "Report as scam", report)
             .setAutoCancel(true)
             .build())
     }
