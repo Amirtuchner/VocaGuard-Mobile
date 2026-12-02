@@ -57,8 +57,20 @@ import io.vocaguard.service.VocaGuardSipManager
 import io.vocaguard.widget.VocaGuardWidget
 
 class MainActivity : ComponentActivity() {
+    companion object {
+        /** True while VocaGuard's main screen is on screen. Onboarding waits on this
+         *  before dialing the forwarding code: Android silently drops activity starts
+         *  (ACTION_CALL included) made while the app is in the background. */
+        val isInForeground = kotlinx.coroutines.flow.MutableStateFlow(false)
+    }
+
     override fun attachBaseContext(newBase: android.content.Context) {
         super.attachBaseContext(LocaleHelper.wrap(newBase))
+    }
+
+    override fun onPause() {
+        super.onPause()
+        isInForeground.value = false
     }
 
 
@@ -198,6 +210,9 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        isInForeground.value = true
+        // Back in the app: the "tap to finish setup" notification has done its job.
+        VocaGuardFcmService.cancelSetupNotification(this)
         BillingManager.getInstance(this).refresh()
         val missing = PermissionsManager.REQUIRED_PERMISSIONS.filter { perm ->
             checkSelfPermission(perm) != android.content.pm.PackageManager.PERMISSION_GRANTED

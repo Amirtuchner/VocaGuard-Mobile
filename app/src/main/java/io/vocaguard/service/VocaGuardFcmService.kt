@@ -53,6 +53,13 @@ class VocaGuardFcmService : FirebaseMessagingService() {
         data class VerifiedNumber(val phone: String, val ticket: String)
         val numberVerifiedFlow = MutableStateFlow<VerifiedNumber?>(null)
 
+        /** "Tap to finish setup" notification shown after the detection call. */
+        private const val SETUP_NOTIFICATION_ID = 2007
+
+        fun cancelSetupNotification(context: android.content.Context) {
+            context.getSystemService(NotificationManager::class.java)?.cancel(SETUP_NOTIFICATION_ID)
+        }
+
         // Upload the current device token to the server once registered (the server
         // only accepts tokens for known users, authenticated by our auth token).
         fun uploadToken(token: String) {
@@ -232,7 +239,12 @@ class VocaGuardFcmService : FirebaseMessagingService() {
                 val phone = message.data["phone_number"] ?: ""
                 val ticket = message.data["ticket"] ?: ""
                 Log.i(TAG, "Number verified by server: $phone (ticket=${ticket.isNotEmpty()})")
-                if (phone.isNotBlank()) numberVerifiedFlow.value = VerifiedNumber(phone, ticket)
+                if (phone.isNotBlank()) {
+                    numberVerifiedFlow.value = VerifiedNumber(phone, ticket)
+                    // The user is on the phone's call screen (or wherever it left them):
+                    // bring them back so setup can finish in front of them.
+                    returnToAppAfterDetection()
+                }
                 return
             }
             "error_report" -> {
@@ -381,6 +393,45 @@ class VocaGuardFcmService : FirebaseMessagingService() {
         // is already on top (full-screen intent + startActivity → one instance).
         startActivity(callIntent())
         Log.i(TAG, "Incoming call screen launched for $displayNumber channel=$asteriskChannel")
+    }
+
+    /**
+     * After the onboarding detection call, return the user to VocaGuard. Android
+     * usually blocks activity starts from the background, so the direct launch is
+     * best-effort; the notification is the path that always works. MainActivity
+     * cancels the notification as soon as it is on screen again.
+     */
+    private fun returnToAppAfterDetection() {
+        val mainIntent = Intent(this, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT
+        }
+        try {
+            startActivity(mainIntent)
+        } catch (e: Exception) {
+            Log.w(TAG, "Direct return to app failed: ${e.message}")
+        }
+        if (MainActivity.isInForeground.value) return
+
+        val channelId = "setup_channel"
+        val nm = getSystemService(NotificationManager::class.java)
+        if (nm.getNotificationChannel(channelId) == null) {
+            nm.createNotificationChannel(
+                NotificationChannel(channelId, "Setup", NotificationManager.IMPORTANCE_HIGH)
+            )
+        }
+        val pending = PendingIntent.getActivity(
+            this, SETUP_NOTIFICATION_ID, mainIntent,
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+        )
+        nm.notify(SETUP_NOTIFICATION_ID, NotificationCompat.Builder(this, channelId)
+            .setContentTitle("Number detected ✓")
+            .setContentText("Tap to return to VocaGuard and finish setup.")
+            .setSmallIcon(R.drawable.ic_launcher_foreground)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setContentIntent(pending)
+            .setAutoCancel(true)
+            .setTimeoutAfter(10 * 60_000L)
+            .build())
     }
 
     private fun showMissedCallNotification(callerNumber: String) {

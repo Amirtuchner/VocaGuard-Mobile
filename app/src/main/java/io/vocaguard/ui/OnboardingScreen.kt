@@ -95,7 +95,37 @@ fun OnboardingScreen(
     // number (works where the SIM doesn't expose it, e.g. Israeli SIMs) and proves it
     // to the server. Only if that fails is manual entry offered (then an SMS code
     // proves the typed number). Server registration + forwarding follow automatically.
-    val onActivate: () -> Unit = { viewModel.verifyNumberThenActivate() }
+    // The detection call hands the screen to the phone's own call UI. Unannounced, that
+    // looks like the app crashing (tester report 2026-12-02), so explain it first. A
+    // retry after a failed detection skips the notice: the user has already seen it.
+    var showDetectNotice by remember { mutableStateOf(false) }
+    val onActivate: () -> Unit = {
+        if (detectionFailed) viewModel.verifyNumberThenActivate() else showDetectNotice = true
+    }
+    if (showDetectNotice) {
+        AlertDialog(
+            onDismissRequest = { showDetectNotice = false },
+            title = { Text("A quick call to find your number") },
+            text = {
+                Text(
+                    "VocaGuard will now call its own number for a few seconds to detect " +
+                    "your phone number. Your phone's call screen will open — this is " +
+                    "normal, you don't need to do anything.\n\n" +
+                    "When the call ends, VocaGuard comes back to finish setup. If it " +
+                    "doesn't, tap the VocaGuard notification or open the app again."
+                )
+            },
+            confirmButton = {
+                Button(onClick = {
+                    showDetectNotice = false
+                    viewModel.verifyNumberThenActivate()
+                }) { Text("Continue") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDetectNotice = false }) { Text("Cancel") }
+            }
+        )
+    }
 
     // Battery-optimization exemption prompt (a single system "Allow" dialog) — hoisted
     // so the nav bar's soft-gate can trigger it too.

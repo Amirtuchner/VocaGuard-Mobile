@@ -22,6 +22,7 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlin.coroutines.resume
@@ -842,6 +843,17 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         val silentOk = kotlinx.coroutines.withTimeoutOrNull(12_000) { trySilentUssd(code) } ?: false
         Log.i("VGActivate", "silent USSD ok=$silentOk code=$code")
         if (silentOk) return true
+        // Dialing needs VocaGuard on screen: from the background (e.g. the user is still
+        // on the call screen after the detection call) Android drops the start silently
+        // and we'd report "Protection active" with forwarding never set. Wait for the user
+        // to come back (the "finish setup" notification prompts them).
+        val inFront = kotlinx.coroutines.withTimeoutOrNull(60_000) {
+            io.vocaguard.MainActivity.isInForeground.first { it }
+        } ?: false
+        if (!inFront) {
+            Log.w("VGActivate", "app not in foreground — leaving forwarding to the manual button")
+            return false
+        }
         return try {
             context.startActivity(
                 Intent(Intent.ACTION_CALL, Uri.fromParts("tel", code, null))
