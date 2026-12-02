@@ -526,7 +526,8 @@ private fun NotificationListenerStep(isDone: Boolean, onEnable: () -> Unit) {
         icon        = Icons.Default.Notifications,
         title       = "Protect Your Messages",
         description = "VocaGuard can warn you about scam messages and dangerous links in SMS, " +
-            "WhatsApp and Telegram. To do this it needs access to your notifications.\n\n" +
+            "WhatsApp, Telegram, Facebook Messenger and Instagram. To do this it needs " +
+            "access to your notifications.\n\n" +
             "Messages are checked on your phone. Only links are sent to our server to be " +
             "checked — never the message or who sent it.\n\nOptional: you can turn this on " +
             "later in Settings.",
