@@ -9,11 +9,25 @@ import android.provider.Settings
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import android.util.Log
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.Intent
+import androidx.core.app.NotificationCompat
+import io.vocaguard.MainActivity
+import io.vocaguard.R
 import io.vocaguard.alert.ScamAlertManager
 import io.vocaguard.data.ContactsHelper
 import io.vocaguard.data.DetectionSettings
+import io.vocaguard.data.ScamType
 import io.vocaguard.detection.HybridScamDetector
+import io.vocaguard.detection.LinkChecker
 import io.vocaguard.ui.ScamOverlayManager
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
 
 /**
  * Monitors WhatsApp and Telegram notifications for scam message patterns.
@@ -128,6 +142,7 @@ class MessagingScamDetectorService : NotificationListenerService() {
     }
 
     override fun onDestroy() {
+        scope.cancel()
         detector.release()
         alertManager.shutdown()
         super.onDestroy()
@@ -162,16 +177,30 @@ class MessagingScamDetectorService : NotificationListenerService() {
 
         settings.incrementMessagesScanned()
 
-        // Skip known contacts — scammers are never saved in the victim's contact list.
         val sender = extractSender(sbn)
-        if (sender.isNotBlank() &&
+        val fromContact = sender.isNotBlank() &&
             (ContactsHelper.isKnownContactByName(this, sender) ||
-             ContactsHelper.isKnownContact(this, sender))) {
-            Log.d(TAG, "Skipping scam check — sender '$sender' is a known contact")
+             ContactsHelper.isKnownContact(this, sender))
+
+        val text = extractText(sbn.notification) ?: return
+
+        // Messages with links: check the links (needs the network, so off the main
+        // thread). Contacts are included — hacked WhatsApp accounts send scam links
+        // to their friends — but for them only hard evidence raises a warning.
+        val links = LinkChecker.extractLinks(text)
+        if (links.isNotEmpty()) {
+            // Messaging apps re-post a chat's notification as messages arrive; check
+            // (and warn about) each message once.
+            if (!markSeen(sbn.packageName + "\u0000" + text)) return
+            scope.launch { checkLinksAndWarn(text, links, sender, fromContact) }
             return
         }
 
-        val text = extractText(sbn.notification) ?: return
+        // Skip known contacts — scammers are never saved in the victim's contact list.
+        if (fromContact) {
+            Log.d(TAG, "Skipping scam check — sender '$sender' is a known contact")
+            return
+        }
         if (text.length < MIN_TEXT_LENGTH) return
 
         val result = detector.analyzeMessage(text)
@@ -203,5 +232,93 @@ class MessagingScamDetectorService : NotificationListenerService() {
 
         // No auto-reply to the sender (removed 2026-11-24): it messaged real people on
         // false positives, tipped off scammers, and acted on the user's behalf unasked.
+    }
+
+    // ── Link checking ─────────────────────────────────────────────────────────
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    /** Recently checked messages (bounded), so a re-posted notification isn't re-warned. */
+    private val seen = object : LinkedHashMap<Int, Unit>(64, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Int, Unit>?) = size > 200
+    }
+
+    /** True the first time [key] is seen. */
+    private fun markSeen(key: String): Boolean = synchronized(seen) {
+        seen.put(key.hashCode(), Unit) == null
+    }
+
+    private suspend fun checkLinksAndWarn(
+        text: String, links: List<String>, sender: String, fromContact: Boolean
+    ) {
+        val textResult = detector.analyzeMessage(text)
+        val textScore = if (textResult.isScam) textResult.confidence else 0f
+
+        val locals = links.map { LinkChecker.localCheck(it) }
+        val toAsk = locals.filter { !it.official }.map { it.url }
+        val server = ServerDetectionManager.checkLinks(toAsk)
+
+        val findings = locals.map { local ->
+            val s = server[local.url]
+            LinkChecker.decide(local, s?.verdict, s?.reason ?: "", textScore, fromContact)
+        }
+        Log.i(TAG, "Links checked: " + findings.joinToString { "${it.host}=${it.verdict}" })
+
+        val who = sender.ifBlank { "an unknown sender" }
+        val dangerous = findings.firstOrNull { it.verdict == LinkChecker.Verdict.DANGEROUS }
+        val suspicious = findings.firstOrNull { it.verdict == LinkChecker.Verdict.SUSPICIOUS }
+        when {
+            dangerous != null -> {
+                DetectionSettings.getInstance(this).incrementMessagesFlagged()
+                // The full alert, as for a scam message — but no phone call to the
+                // caregiver over a link (the family SMS alert still goes out).
+                alertManager.triggerScamAlert(
+                    scamType   = ScamType.PHISHING,
+                    transcript = "Dangerous link from $who: ${dangerous.host} — ${dangerous.reason}. " +
+                        "Don't open it.",
+                    confidence = 0.95f,
+                    phoneNumber = "",
+                    placeCaregiverCall = false
+                )
+                overlayManager.show(ScamType.PHISHING, 0.95f)
+            }
+            // The text alone is a scam: same alert the text-only path would raise.
+            !fromContact && textResult.isScam && textResult.confidence >= MIN_MESSAGE_CONFIDENCE -> {
+                DetectionSettings.getInstance(this).incrementMessagesFlagged()
+                alertManager.triggerScamAlert(
+                    scamType   = textResult.scamType,
+                    transcript = text.take(500),
+                    confidence = textResult.confidence,
+                    phoneNumber = ""
+                )
+                overlayManager.show(textResult.scamType, textResult.confidence)
+            }
+            suspicious != null -> showSuspiciousLinkNotification(who, suspicious)
+        }
+    }
+
+    /** A quiet heads-up (no sound, no family alert) for a link that looks off. */
+    private fun showSuspiciousLinkNotification(who: String, f: LinkChecker.Finding) {
+        val channelId = "suspicious_links"
+        val nm = getSystemService(NotificationManager::class.java) ?: return
+        if (nm.getNotificationChannel(channelId) == null) {
+            nm.createNotificationChannel(
+                NotificationChannel(channelId, "Suspicious links", NotificationManager.IMPORTANCE_DEFAULT)
+            )
+        }
+        val open = PendingIntent.getActivity(
+            this, 0,
+            Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            PendingIntent.FLAG_IMMUTABLE
+        )
+        val body = "${f.host}: ${f.reason}. Don't open it unless you're sure who sent it."
+        nm.notify(f.host.hashCode(), NotificationCompat.Builder(this, channelId)
+            .setSmallIcon(R.drawable.ic_launcher_foreground)
+            .setContentTitle("Suspicious link from $who")
+            .setContentText(body)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+            .setContentIntent(open)
+            .setAutoCancel(true)
+            .build())
     }
 }

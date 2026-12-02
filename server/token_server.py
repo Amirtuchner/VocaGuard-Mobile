@@ -667,6 +667,104 @@ def _sms_allowed(phone: str, ip: str) -> bool:
         return True
 
 
+# ---------------------------------------------------------------------------
+# Link checking (/check-link): is a link in a message a known scam site?
+# ---------------------------------------------------------------------------
+# Google Web Risk Lookup API (uris.search) only. NEVER call threatLists.computeDiff
+# (the Update API): once used, Google bills every lookup at the hashes.search rate,
+# 100x the Lookup price. No key file → verdict "unknown" (the app's own checks
+# still run). Privacy: the full link is sent to Google but never logged here; logs
+# carry the host only, since links can hold personal tokens.
+WEBRISK_KEY_FILE   = "/opt/vocaguard/webrisk_key.txt"
+LINK_CACHE_TTL     = 86400       # one Web Risk call per link per day, across all users
+LINK_MAX_PER_REQ   = 5
+_LINK_PER_PHONE_HOUR = 60
+# Web Risk calls per day across everyone (cache hits are free). 3000/day ≈ 90k/month,
+# inside the free 100k; past it the verdict is "unknown". Raise it deliberately when
+# the user base needs it (paid tier: $0.50 per 1,000).
+_WEBRISK_PER_DAY   = 3000
+_link_cache: dict[str, tuple[float, dict]] = {}
+_link_log: list[tuple[float, str]] = []
+_webrisk_log: list[float] = []
+_link_lock = threading.Lock()
+
+
+def _webrisk_key() -> str:
+    try:
+        with open(WEBRISK_KEY_FILE) as f:
+            return f.read().strip()
+    except OSError:
+        return ""
+
+
+def _link_allowed(who: str) -> bool:
+    now = time.time()
+    with _link_lock:
+        _link_log[:] = [e for e in _link_log if now - e[0] < 3600]
+        if sum(1 for _, w in _link_log if w == who) >= _LINK_PER_PHONE_HOUR:
+            return False
+        _link_log.append((now, who))
+        return True
+
+
+def _link_cache_key(url: str) -> str:
+    """The link without query string / fragment: same page, same verdict."""
+    return re.split(r"[?#]", url, maxsplit=1)[0].lower()
+
+
+def check_link(url: str) -> dict:
+    """{"url", "verdict": dangerous|not_listed|unknown, "reason"} for one link.
+    unknown = couldn't check (no key, error, bad input)."""
+    from urllib.parse import urlsplit, urlencode
+    import urllib.request
+    url = url.strip()
+    if not re.match(r"(?i)^https?://", url):
+        url = "http://" + url
+    host = (urlsplit(url).hostname or "").lower()
+    if not host or len(url) > 2048:
+        return {"url": url, "verdict": "unknown", "reason": ""}
+    ck = _link_cache_key(url)
+    now = time.time()
+    with _link_lock:
+        hit = _link_cache.get(ck)
+        if hit and now - hit[0] < LINK_CACHE_TTL:
+            return {"url": url, **hit[1]}
+    key = _webrisk_key()
+    if not key:
+        return {"url": url, "verdict": "unknown", "reason": ""}
+    with _link_lock:
+        _webrisk_log[:] = [t for t in _webrisk_log if now - t < 86400]
+        if len(_webrisk_log) >= _WEBRISK_PER_DAY:
+            log.warning("check-link: daily Web Risk budget (%d) used up", _WEBRISK_PER_DAY)
+            return {"url": url, "verdict": "unknown", "reason": ""}
+        _webrisk_log.append(now)
+    result = {"verdict": "unknown", "reason": ""}
+    try:
+        q = urlencode([("threatTypes", "SOCIAL_ENGINEERING"), ("threatTypes", "MALWARE"),
+                       ("threatTypes", "UNWANTED_SOFTWARE"), ("uri", url), ("key", key)])
+        with urllib.request.urlopen(
+                "https://webrisk.googleapis.com/v1/uris:search?" + q, timeout=5) as r:
+            body = json.loads(r.read().decode() or "{}")
+        threats = (body.get("threat") or {}).get("threatTypes") or []
+        if threats:
+            kind = "phishing" if "SOCIAL_ENGINEERING" in threats else "malware"
+            result = {"verdict": "dangerous", "reason": f"Google lists this site as {kind}"}
+            log.warning("check-link: DANGEROUS host=%s threats=%s", host, threats)
+        else:
+            # Not on Google's list. That is not proof of safety (new scam sites
+            # aren't listed yet), so the app still applies its own checks.
+            result = {"verdict": "not_listed", "reason": ""}
+    except Exception as e:
+        # Don't cache failures: the next message retries.
+        log.warning("check-link: Web Risk error for host=%s: %s", host, e)
+        return {"url": url, "verdict": "unknown", "reason": ""}
+    with _link_lock:
+        if len(_link_cache) > 20000:          # crude bound; entries expire anyway
+            _link_cache.clear()
+        _link_cache[ck] = (now, result)
+    return {"url": url, **result}
+
+
 def sms_destination_ok(phone: str) -> bool:
     return _is_il_mobile(phone) or bool(_NANP_RE.match(phone))
 
@@ -1560,6 +1658,30 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(200, {"status": "sms_queued"})
             except Exception as e:
                 log.error("alert_caregiver error: %s", e)
+                self._send(500, {"error": "internal error"})
+
+        elif self.path == "/check-link":
+            # Links found in an incoming message (MessagingScamDetectorService).
+            # Only the links are sent, never the message text or its sender.
+            try:
+                data  = self._read_json()
+                phone = data.get("phone_number", "").strip()
+                urls  = data.get("urls") or []
+                if not phone or not isinstance(urls, list):
+                    self._send(400, {"error": "phone_number and urls required"})
+                    return
+                # Registered users only (old-build trust would let any made-up
+                # number through, and each one could spend Web Risk calls).
+                if get_user_by_phone(phone) is None or not self._caller_ok(phone):
+                    self._deny("check-link", phone)
+                    return
+                if not _link_allowed(_normalize_phone(phone)):
+                    self._send(429, {"error": "rate_limited"})
+                    return
+                results = [check_link(str(u)) for u in urls[:LINK_MAX_PER_REQ] if u]
+                self._send(200, {"results": results})
+            except Exception as e:
+                log.error("check-link error: %s", e)
                 self._send(500, {"error": "internal error"})
 
         elif self.path == "/report-scam":

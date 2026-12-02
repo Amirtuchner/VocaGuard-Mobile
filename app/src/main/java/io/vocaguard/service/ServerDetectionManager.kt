@@ -189,6 +189,43 @@ object ServerDetectionManager {
             }
         }
 
+    /** The server's view of one link: verdict ("dangerous", "not_listed", "unknown") + reason. */
+    data class LinkResult(val verdict: String, val reason: String)
+
+    /**
+     * Ask the server (Google Web Risk) about links found in a message. Only the links
+     * are sent, never the message or its sender. Returns url → result; empty when not
+     * registered or the server can't be reached (the phone's own checks still apply).
+     */
+    suspend fun checkLinks(urls: List<String>): Map<String, LinkResult> =
+        withContext(Dispatchers.IO) {
+            val phone = getPhoneNumber()
+            if (urls.isEmpty() || phone.isEmpty()) return@withContext emptyMap()
+            try {
+                val body = JSONObject().apply {
+                    put("phone_number", phone)
+                    put("urls", org.json.JSONArray(urls))
+                }.toString()
+                val request = ServerApi.request("/check-link")
+                    .post(body.toRequestBody("application/json".toMediaType()))
+                    .build()
+                ServerApi.client.newCall(request).execute().use { r ->
+                    if (!r.isSuccessful) return@withContext emptyMap()
+                    val arr = JSONObject(r.body?.string() ?: "{}").optJSONArray("results")
+                        ?: return@withContext emptyMap()
+                    // The server prefixes "http://" to bare links; map back by position.
+                    buildMap {
+                        for (i in 0 until minOf(arr.length(), urls.size)) {
+                            val o = arr.getJSONObject(i)
+                            put(urls[i], LinkResult(o.optString("verdict"), o.optString("reason")))
+                        }
+                    }
+                }
+            } catch (e: Exception) {
+                emptyMap()
+            }
+        }
+
     data class VerifyStartResult(
         val success: Boolean,
         val verifyNumber: String = "",
