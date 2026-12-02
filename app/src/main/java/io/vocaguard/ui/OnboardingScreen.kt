@@ -36,7 +36,11 @@ import io.vocaguard.service.ServerDetectionManager
 // listener for SMS scanning, battery optimization) is removed from the required flow —
 // the hardest friction for elderly users (pilot feedback 2026-11-12). Those are now
 // optional one-taps on the final screen / in Settings.
-private const val TOTAL_STEPS = 4  // Terms · Activate · Keep-running (battery) · Done
+// 2026-12-02: message protection (notification access) is back as an OPTIONAL page —
+// link checking is useless if nobody grants access — with a plain Skip, no warning.
+// The page also serves as Play's required disclosure before notification access.
+private const val TOTAL_STEPS = 5  // Terms · Activate · Keep-running (battery) · Messages · Done
+private const val MESSAGES_STEP = 3
 
 /** True if the app is exempt from battery optimization (won't be frozen in the background). */
 private fun isBatteryUnrestricted(context: android.content.Context): Boolean {
@@ -46,7 +50,8 @@ private fun isBatteryUnrestricted(context: android.content.Context): Boolean {
 
 /**
  * Full-screen setup wizard shown once after install.
- * Guides the user through the 4 required setup actions.
+ * Guides the user through setup: terms, activation, background running, optional
+ * message protection, done.
  */
 @Composable
 fun OnboardingScreen(
@@ -213,7 +218,11 @@ fun OnboardingScreen(
                     isDone   = batteryUnrestricted,
                     onEnable = enableBattery
                 )
-                3 -> AllSetStep(
+                MESSAGES_STEP -> NotificationListenerStep(
+                    isDone   = notificationListenerOk,
+                    onEnable = { permissionsManager.openNotificationListenerSettings() }
+                )
+                4 -> AllSetStep(
                     isRegistered         = serverRegistered,
                     callScreeningOk      = callScreeningOk,
                     onEnableCallScreening = { callScreeningLauncher.launch(permissionsManager.createCallScreeningIntent()) }
@@ -235,7 +244,7 @@ fun OnboardingScreen(
                 Spacer(Modifier.width(64.dp))
             }
 
-            val lastStep = TOTAL_STEPS - 1  // step 3 (Done)
+            val lastStep = TOTAL_STEPS - 1  // Done
             Button(
                 onClick = {
                     when {
@@ -248,7 +257,12 @@ fun OnboardingScreen(
                 enabled = step != 0 || termsAccepted,
                 modifier = Modifier.defaultMinSize(minWidth = 120.dp)
             ) {
-                Text(if (step < lastStep) "Next" else "Get Started")
+                Text(when {
+                    step == lastStep -> "Get Started"
+                    // Optional page: say plainly that moving on means skipping it.
+                    step == MESSAGES_STEP && !notificationListenerOk -> "Skip"
+                    else -> "Next"
+                })
             }
         }
     }
@@ -510,10 +524,14 @@ private fun CallScreeningStep(isDone: Boolean, onEnable: () -> Unit) {
 private fun NotificationListenerStep(isDone: Boolean, onEnable: () -> Unit) {
     StepLayout(
         icon        = Icons.Default.Notifications,
-        title       = "Enable Message Scanning",
-        description = "Allow VocaGuard to read notifications from messaging apps so it can detect scam messages from unknown senders in real time.",
+        title       = "Protect Your Messages",
+        description = "VocaGuard can warn you about scam messages and dangerous links in SMS, " +
+            "WhatsApp and Telegram. To do this it needs access to your notifications.\n\n" +
+            "Messages are checked on your phone. Only links are sent to our server to be " +
+            "checked — never the message or who sent it.\n\nOptional: you can turn this on " +
+            "later in Settings.",
         isDone      = isDone,
-        actionLabel = "Enable",
+        actionLabel = "Turn on",
         onAction    = onEnable
     )
 }
