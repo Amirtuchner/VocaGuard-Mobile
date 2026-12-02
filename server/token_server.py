@@ -728,9 +728,12 @@ def register_auth_decision(phone: str, fcm: str, ticket: str, token: str, new_ap
         if method == "sms":
             return True, True, ""           # proved they receive SMS on this number
         if stored_fcm and stored_fcm == fcm:
-            return True, True, ""           # same app install that owns the account
-        if not new_app and not auth_hash and legacy_allowed():
-            return True, False, ""          # old build, account not yet upgraded
+            # Same app install that owns the account. Only a new build gets a token:
+            # an old build can't send it back, and the stored hash would then lock it
+            # out of every other endpoint (_caller_ok).
+            return True, new_app, ""
+        # No shortcut for old builds here: "old build" is just a missing field, so it
+        # let anyone claim an existing account that had no token yet (2026-12-02).
         return False, False, "sms_required"
     if method:
         return True, True, ""
@@ -770,6 +773,17 @@ def create_verify_session(fcm_token: str) -> dict:
         conn.close()
     log.info("Verify session created code=%s tail=%s", code, fcm_token[-10:])
     return {"verify_number": DID_NUMBER, "code": code, "ttl": VERIFY_TTL}
+
+
+def stored_fcm_differs(phone: str, fcm_token: str) -> bool:
+    """True if the user exists and has a different FCM token on file."""
+    conn = db_connect()
+    try:
+        row = conn.execute("SELECT fcm_token FROM users WHERE phone_number=?",
+                           (_normalize_phone(phone),)).fetchone()
+    finally:
+        conn.close()
+    return bool(row and row[0] and row[0] != fcm_token)
 
 
 def update_fcm_token(phone: str, fcm_token: str) -> bool:
@@ -1331,6 +1345,16 @@ class Handler(BaseHTTPRequestHandler):
                     # 30 days before this change.
                     if phone and fcm and not self._caller_ok(phone):
                         self._deny("register-token", phone)
+                        return
+                    # An account without a token has no secret, so _caller_ok lets
+                    # anyone through. Moving its pushes to a different device would
+                    # hand that device the user's calls: refuse (2026-12-02). Only a
+                    # new build, which holds a token, may switch devices.
+                    if (phone and fcm and not user_has_auth(phone)
+                            and stored_fcm_differs(phone, fcm)):
+                        log.warning("register-token: legacy account %s, new device token refused from %s",
+                                    _safe_callerid(phone), self.client_address[0])
+                        self._send(401, {"error": "unauthorized"})
                         return
                     if phone and fcm:
                         if not update_fcm_token(phone, fcm):
