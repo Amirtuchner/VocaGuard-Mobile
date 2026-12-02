@@ -424,8 +424,8 @@ fun SettingsTab(
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
                         text = "Scans SMS, WhatsApp, Telegram, Instagram, and Facebook Messenger notifications for " +
-                            "scam patterns. When a scam is detected the notification is dismissed and " +
-                            "you receive a VocaGuard warning instead. Requires Notification Access.",
+                            "scam patterns and dangerous links. When a scam is detected you receive a " +
+                            "VocaGuard warning alongside the message. Requires Notification Access.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -437,22 +437,6 @@ fun SettingsTab(
                         onCheckedChange = { enabled ->
                             viewModel.setMessageScanEnabled(enabled)
                             if (enabled) showMessengerTipDialog = true
-                        }
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    AlertToggleRow(
-                        label = "Show caller names",
-                        description = "Optional. Uses your contacts only to show who's calling — stays on your phone, never uploaded or shared.",
-                        checked = showCallerNames,
-                        onCheckedChange = { enabled ->
-                            when {
-                                !enabled -> viewModel.setShowCallerNames(false)
-                                androidx.core.content.ContextCompat.checkSelfPermission(
-                                    context, android.Manifest.permission.READ_CONTACTS
-                                ) == android.content.pm.PackageManager.PERMISSION_GRANTED ->
-                                    viewModel.setShowCallerNames(true)
-                                else -> contactsPermLauncher.launch(android.Manifest.permission.READ_CONTACTS)
-                            }
                         }
                     )
                     if (!hasAccess) {
@@ -473,8 +457,8 @@ fun SettingsTab(
                                 Spacer(modifier = Modifier.height(4.dp))
                                 Text(
                                     text = "Grant VocaGuard Notification Access so it can read message " +
-                                        "notification text. Message content is only analysed on-device " +
-                                        "and never sent anywhere.",
+                                        "notification text. Messages are analysed on your phone; only " +
+                                        "links in them are checked with VocaGuard's server.",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onErrorContainer
                                 )
@@ -487,6 +471,35 @@ fun SettingsTab(
                             }
                         }
                     }
+                }
+            }
+        }
+
+        // ── Caller Names (contacts opt-in) ──────────────────────────────────────
+        item {
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Text(
+                        text = "Caller Names",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    AlertToggleRow(
+                        label = "Show caller names",
+                        description = "Optional. Uses your contacts only to show who's calling — stays on your phone, never uploaded or shared.",
+                        checked = showCallerNames,
+                        onCheckedChange = { enabled ->
+                            when {
+                                !enabled -> viewModel.setShowCallerNames(false)
+                                androidx.core.content.ContextCompat.checkSelfPermission(
+                                    context, android.Manifest.permission.READ_CONTACTS
+                                ) == android.content.pm.PackageManager.PERMISSION_GRANTED ->
+                                    viewModel.setShowCallerNames(true)
+                                else -> contactsPermLauncher.launch(android.Manifest.permission.READ_CONTACTS)
+                            }
+                        }
+                    )
                 }
             }
         }
