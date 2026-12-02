@@ -765,7 +765,7 @@ private fun AllSetStep(
     ) {
         StepIcon(icon = Icons.Default.CheckCircle, isDone = isRegistered)
         Text(
-            text = if (isRegistered) "You're protected" else "Almost there",
+            text = if (isRegistered) "You're protected!" else "Almost there",
             style = MaterialTheme.typography.headlineMedium,
             fontWeight = FontWeight.Bold,
             textAlign = TextAlign.Center
