@@ -17,7 +17,7 @@
 <body>
 
 <h1>VocaGuard Privacy Policy</h1>
-<p><em>Last updated: 2026-11-26</em></p>
+<p><em>Last updated: 2026-12-02</em></p>
 
 <p>VocaGuard ("we", "our", or "the app") is a real-time scam call and message detection
 service operated by Amir Tuchner, Emek Zvulun 32, Modi'in, Israel, who is the data
@@ -78,10 +78,26 @@ recording or monitoring laws in your jurisdiction.</p>
   <li><strong>Call history and transcripts</strong> — the caller's number, call times and
   the transcript of each analysed call. The 50 most recent transcripts are kept; older
   ones are deleted automatically.</li>
-  <li><strong>Message scanning</strong> — if enabled, the text of incoming WhatsApp,
-  Telegram, Messenger, Instagram and SMS notifications from senders who are not in your
-  contacts is checked on your device. Message text is never sent to our server or
-  stored.</li>
+  <li><strong>Message scanning</strong> — if enabled (it needs Notification Access), the
+  text of incoming WhatsApp, Telegram, Messenger, Instagram and SMS notifications from
+  senders who are not in your contacts is checked for scam wording on your device.
+  Message text and senders are never sent to our server or stored.</li>
+  <li><strong>Link checking</strong> — links (web addresses) in those messages are
+  checked for scams, including links from your contacts, because scammers also send
+  links from hacked accounts. Links to well-known official sites (such as government
+  sites, banks and Israel Post) are recognised on your device and go nowhere. Any other
+  link is sent to our server <strong>on its own</strong>: never the message, its sender or
+  your contacts. Our server checks it with Google Web Risk; for a short link (such as
+  bit.ly) it asks the link-shortening service where the link leads; and it may look up
+  when the website's domain was registered, in public domain registration records. Our
+  server holds a checked link and its result in memory for up to 24 hours, so a link
+  many people receive is checked once; this is not linked to you. Our logs record only
+  the website's domain name, not the full link.</li>
+  <li><strong>Scam-link reports</strong> — if you tap <em>Report as scam</em> on a link
+  warning, we store the website's domain name with a one-way, keyed code made from your
+  phone number, so that one person can't count twice; the code can't be turned back into
+  your number. A domain reported by several different users is shown as dangerous to all
+  VocaGuard users.</li>
   <li><strong>Contacts</strong> — used on your device to skip known contacts and show
   caller names. Your contact list is never sent to our server.</li>
   <li><strong>Settings and Family Guard contacts</strong> — stored on your device.</li>
@@ -105,6 +121,14 @@ recording or monitoring laws in your jurisdiction.</p>
   advertising ID in Android Settings → Privacy → Ads.</li>
   <li><strong>Google Play</strong> — handles subscriptions and payments. We do not
   receive your payment details.</li>
+  <li><strong>Google Web Risk</strong> — our server sends it links from your messages
+  (not those to well-known official sites) to check them against Google's lists of
+  phishing and malware sites. Google receives the link only, from our server, never
+  from your device and never with your phone number.</li>
+  <li><strong>Link-shortening services and domain registration records</strong> — for
+  short links, our server asks the shortening service (for example bit.ly) where the
+  link leads; for unfamiliar websites, it looks up the domain's public registration date
+  (RDAP). These receive only the link or domain name, from our server.</li>
   <li><strong>NumVerify</strong> (optional) — only if you enter your own API key, caller
   numbers are sent to numverify.com for a reputation lookup.</li>
 </ul>
@@ -122,7 +146,8 @@ us.</p>
   <li><strong>POST_NOTIFICATIONS, USE_FULL_SCREEN_INTENT</strong> — show incoming-call
   screens and scam alerts.</li>
   <li><strong>NOTIFICATION LISTENER</strong> (optional) — scan incoming message
-  notifications for scams on your device, as described in Section 2.</li>
+  notifications for scams on your device and check the links in them, as described in
+  Section 2.</li>
   <li><strong>READ_CONTACTS</strong> (optional) — skip known contacts and show caller
   names.</li>
   <li><strong>SYSTEM_ALERT_WINDOW</strong> (optional) — show a warning on top of other
@@ -146,6 +171,12 @@ us.</p>
   new account on the same number doesn't start another free trial.</li>
   <li><strong>Scam reports</strong> — kept while the number remains on the community
   blocklist. Deleting your account also deletes your phone number from your reports.</li>
+  <li><strong>Link checks</strong> — a checked link and its result are held only in our
+  server's memory, for up to 24 hours (a domain's registration date for up to 7 days),
+  not linked to you, and are never written to disk. Server logs contain only domain
+  names and are deleted within 30 days like all logs.</li>
+  <li><strong>Scam-link reports</strong> — deleted automatically after 60 days. They
+  contain no phone number (only the one-way code described in Section 2).</li>
   <li><strong>On-device data</strong> — you can delete individual history records in the
   app; uninstalling VocaGuard removes all data stored on your device.</li>
 </ul>
@@ -166,7 +197,8 @@ attempts.</p>
 bases:</p>
 <ul>
   <li><strong>Providing the service to you</strong> (contract) — your account data,
-  call routing, alerts, transcripts and Family Guard alerts you set up.</li>
+  call routing, alerts, transcripts, message and link checking you turn on, and
+  Family Guard alerts you set up.</li>
   <li><strong>Legitimate interests</strong> — analysing calls made to VocaGuard users in
   order to protect them from fraud; keeping server logs for security and
   troubleshooting; crash reporting; measuring the effectiveness of our advertising. We

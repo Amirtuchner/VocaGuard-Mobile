@@ -858,6 +858,9 @@ def community_link_reports(host: str) -> int:
     dom = registrable_domain(host)
     conn = db_connect()
     try:
+        conn.execute("DELETE FROM community_links WHERE created_at < ?",
+                     (time.time() - LINK_REPORT_WINDOW,))
+        conn.commit()
         return conn.execute(
             "SELECT COUNT(*) FROM community_links WHERE domain=? AND created_at>?",
             (dom, time.time() - LINK_REPORT_WINDOW)).fetchone()[0]
@@ -877,6 +880,10 @@ def report_link(url: str, reporter_phone: str) -> bool:
                         hashlib.sha256).hexdigest()
     conn = db_connect()
     try:
+        # Reports expire after LINK_REPORT_WINDOW (privacy policy §5): delete, don't
+        # just ignore, the old ones.
+        conn.execute("DELETE FROM community_links WHERE created_at < ?",
+                     (time.time() - LINK_REPORT_WINDOW,))
         conn.execute("INSERT OR IGNORE INTO community_links (domain, reporter, created_at) "
                      "VALUES (?, ?, ?)", (registrable_domain(host), reporter, time.time()))
         conn.commit()
