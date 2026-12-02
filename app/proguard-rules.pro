@@ -84,3 +84,13 @@
 # ============================================================
 -dontwarn androidx.lifecycle.**
 -dontwarn androidx.compose.**
+
+# ============================================================
+# Firebase component registrars
+# ============================================================
+# Firebase finds its registrars through manifest metadata and creates them by
+# reflection with the no-arg constructor. R8 full mode removed those constructors,
+# so Crashlytics (and the installations/messaging Ktx registrars) never started in
+# release builds: "FirebaseCrashlytics component is not present". Diagnosed
+# 2026-12-02 from device logcat; Crashlytics had received nothing from release.
+-keep class * implements com.google.firebase.components.ComponentRegistrar { <init>(); }
