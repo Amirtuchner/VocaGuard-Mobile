@@ -260,6 +260,10 @@ def init_db():
     # from an app build that predates per-user auth.
     if "auth_hash" not in _cols:
         conn.execute("ALTER TABLE users ADD COLUMN auth_hash TEXT")
+    # Epoch of the user's last authorized request (register, token refresh, call
+    # accept, link check, ...). Used for DAU/WAU counts; see touch_last_seen().
+    if "last_seen" not in _cols:
+        conn.execute("ALTER TABLE users ADD COLUMN last_seen REAL")
     # Pending SMS verification codes (manual number entry / re-claiming an account).
     conn.execute("""
         CREATE TABLE IF NOT EXISTS sms_codes (
@@ -623,6 +627,33 @@ def auth_token_valid(phone: str, token: str) -> bool:
     finally:
         conn.close()
     return bool(row and row[0]) and hmac.compare_digest(row[0], _hash_token(token))
+
+
+_LAST_SEEN_EVERY = 600.0   # seconds; write at most once per user per 10 min
+_last_seen_written: dict[str, float] = {}   # phone -> time.monotonic() of last write
+_last_seen_lock = threading.Lock()
+
+
+def touch_last_seen(phone: str) -> None:
+    """Record activity for DAU/WAU stats. Throttled in memory so busy users don't
+    turn every request into a DB write; never raises (stats must not break a request)."""
+    phone = _normalize_phone(phone)
+    if not phone:
+        return
+    now = time.monotonic()
+    with _last_seen_lock:
+        if now - _last_seen_written.get(phone, -_LAST_SEEN_EVERY) < _LAST_SEEN_EVERY:
+            return
+        _last_seen_written[phone] = now
+    try:
+        conn = db_connect()
+        try:
+            conn.execute("UPDATE users SET last_seen=? WHERE phone_number=?", (time.time(), phone))
+            conn.commit()
+        finally:
+            conn.close()
+    except Exception as e:
+        log.warning("last_seen update failed: %s", e)
 
 
 def user_has_auth(phone: str) -> bool:
@@ -1527,10 +1558,14 @@ class Handler(BaseHTTPRequestHandler):
         """May this request act for `phone`? Accounts with an auth token need it;
         legacy accounts (and requests naming no user) only while legacy is allowed."""
         if phone and auth_token_valid(phone, self._user_token()):
+            touch_last_seen(phone)
             return True
         if phone and user_has_auth(phone):
             return False
-        return legacy_allowed()
+        ok = legacy_allowed()
+        if ok and phone:
+            touch_last_seen(phone)
+        return ok
 
     def _deny(self, what: str, phone: str = ""):
         log.warning("%s: unauthorized for %s from %s", what, _safe_callerid(phone) or "-",
@@ -1574,6 +1609,7 @@ class Handler(BaseHTTPRequestHandler):
                     self._send(401, {"error": err})
                     return
                 result = register_user(phone, fcm, srtp=data.get("srtp") is True)
+                touch_last_seen(phone)
                 if issue:
                     result["auth_token"] = issue_auth_token(phone)
                     log.info("register: auth token issued for %s", _safe_callerid(phone))
