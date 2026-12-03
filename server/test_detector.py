@@ -67,6 +67,16 @@ FAMILY_CASES = [
      False, "son in hospital, no money ask — no false positive"),
     ("Can I get your card number and expiry date for the delivery order",
      False, "EN card payment — no false positive"),
+    # Bituach Leumi caregiver-hours offer (real RU call 2026-12-03, Whisper-garbled name)
+    ("Меня зовут Аврам, это Центральное отделение Битвы Охлеумии. По поводу Метапелет вашей звоню. "
+     "Смотрите, вам предоставляют дополнительное 6 часов",
+     True, "RU Bituach Leumi caregiver-hours offer (garbled STT)"),
+    ("שלום, מדברת מהסניף המרכזי של ביטוח לאומי, לגבי המטפלת שלך, מגיעה לך תוספת שעות",
+     True, "HE Bituach Leumi caregiver-hours offer"),
+    ("Мама, Битуах Леуми одобрил дополнительные часы для метапелет, она будет приходить чаще",
+     False, "RU family talk about NII caregiver hours — no false positive"),
+    ("אמא, ביטוח לאומי אישר תוספת שעות למטפלת, היא תבוא גם ביום שלישי",
+     False, "HE family talk about NII caregiver hours — no false positive"),
 ]
 
 def synthesise_wav(text: str, lang: str, out_path: str):

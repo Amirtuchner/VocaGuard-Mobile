@@ -176,6 +176,11 @@ SCAM_KEYWORDS_HE = [
     ("החזר כספי מביטוח לאומי", 2), # refund from NII
     ("עדכון פרטי ביטוח לאומי", 2), # update NII details
     ("זכאות לקצבה", 2),          # benefit eligibility
+    # Caregiver-hours offer (HE twin of a real RU call, 2026-12-03). Weight 1:
+    # families discuss these legitimately; "הסניף המרכזי" (caller's claim) +
+    # ביטוח לאומי (2) + one more is what reaches 5.
+    ("הסניף המרכזי", 1), ("מהסניף הראשי", 1), ("מטפלת", 1),
+    ("תוספת שעות", 1), ("שעות נוספות למטפלת", 1), ("גמלת סיעוד", 1),
 
     # ── Account freeze / block ──
     ("הקפאת חשבון", 2),          # account freeze
@@ -364,6 +369,14 @@ SCAM_KEYWORDS_RU = [
     ("подарочная карта", 2), ("банковский перевод", 2), ("биткоин", 2),
     ("криптовалюта", 2), ("удаленный доступ", 2), ("anydesk", 2), ("teamviewer", 2),
     ("снилс", 2), ("паспортные данные", 2),
+    # --- Bituach Leumi caregiver-hours offer (real call 2026-12-03): "Центральное
+    # отделение Битуах Леуми, по поводу вашей метапелет… дополнительные 6 часов…
+    # деньгами или часами… доверенное лицо — сын, дочь?" Whisper garbles the name
+    # ("Битвы Охлеумии"). Family talk ("Битуах Леуми дал метапелет доп. часы" =
+    # 2+1+1) stays under 5; the caller's "central branch" claim tips it over.
+    ("битуах", 2), ("охлеуми", 2), ("национальн страхован", 2),
+    ("центральн отделени", 1), ("метапелет", 1), ("дополнительн час", 1),
+    ("доверенн лиц", 2),
     ("срочно", 1), ("немедленно", 1), ("прямо сейчас", 1),
     ("заблокирован", 1), ("заморожен", 1), ("приостановлен", 1),
     ("код подтверждения", 1), ("подтвердить", 1), ("верифицировать", 1),
@@ -429,7 +442,7 @@ _TYPE_SIGNALS = [
         "social security", "ssn",
         "תעודת זהות", "מספר תעודת זהות", "ביטוח לאומי", "קצבת נכות",
         "קצבת ילדים", "זכאות לקצבה",
-        "снилс", "паспортные данные",
+        "снилс", "паспортные данные", "битуах", "охлеуми", "национальн", "метапелет",
         "رقم الهوية", "بطاقة هوية",
     ]),
     ("LOTTERY_PRIZE", [
@@ -540,6 +553,23 @@ def _normalize_stt(text: str) -> str:
     text = _IRS_CONTEXT.sub(lambda m: m.group(1) + ' the irs', text)
     return text
 
+_ru_regex_cache: dict = {}
+
+
+def _ru_regex(kw_s: str):
+    """Russian phrase of word STEMS: each word matches as a word prefix and one
+    extra word may sit between consecutive words, so "доверенн лиц" matches
+    "доверенного лица" and "дополнительн час" matches "дополнительное 6 часов".
+    (Before 2026-12-03 only the first word was a stem and the rest had to follow
+    verbatim.) Same rule as the app's keywordRegex()."""
+    rx = _ru_regex_cache.get(kw_s)
+    if rx is None:
+        words = kw_s.replace("ё", "е").split()
+        rx = re.compile(r"(?<!\w)" + r"\s+(?:\w+\s+)?".join(re.escape(w) + r"\w*" for w in words))
+        _ru_regex_cache[kw_s] = rx
+    return rx
+
+
 def detect_scam(window_text: str):
     """
     Scan window_text against all keyword tables.
@@ -557,7 +587,7 @@ def detect_scam(window_text: str):
     """
     # Normalise: punctuation → space, pad with spaces for boundary matching
     window_text = _normalize_stt(window_text)
-    normed_text = " " + _WORD_SEP.sub(" ", window_text.lower()) + " "
+    normed_text = " " + _WORD_SEP.sub(" ", window_text.lower()).replace("ё", "е") + " "
     score = 0
     matched = []
     has_high_signal = False
@@ -568,7 +598,7 @@ def detect_scam(window_text: str):
             # Russian is heavily inflected (suffixes) -> match on word-
             # prefix so a stem like "биржев" matches "биржевой". Hebrew/
             # English stay whole-word to avoid false sub-word matches.
-            found = (f" {kw_s}" in normed_text) if is_ru else (f" {kw_s} " in normed_text)
+            found = bool(_ru_regex(kw_s).search(normed_text)) if is_ru else (f" {kw_s} " in normed_text)
             # Hebrew prefix match: keyword may be preceded by a single
             # grammatical prefix letter (מבנק הפועלים, לביטוח לאומי, etc.)
             if not found:
