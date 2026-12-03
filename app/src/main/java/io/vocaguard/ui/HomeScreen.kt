@@ -886,7 +886,7 @@ private val permissionDefs = listOf(
     PermissionDef("Call Screening",    "Call Screening",       "Extra: blocks known scam numbers before your phone rings", Icons.Default.Shield, optional = true),
     PermissionDef("Draw Overlay",      "Screen Overlay",       "Extra: shows a warning banner during scam calls",         Icons.Default.Layers, optional = true),
     PermissionDef("Contacts",          "Caller Names",         "Extra: shows who's calling and trusts people you know — stays on your phone", Icons.Default.Person, optional = true),
-    PermissionDef("Notification Access","Message Scanning",   "Extra: detects scams in SMS, WhatsApp, Telegram & Facebook Messenger messages", Icons.Default.Notifications, optional = true),
+    PermissionDef("Notification Access","Message Scanning",   "Extra: detects scams in SMS, WhatsApp, Telegram, Facebook Messenger & Instagram messages", Icons.Default.Notifications, optional = true),
 )
 
 @Composable
@@ -977,7 +977,7 @@ private val systemPermDescriptions = mapOf(
             "Please enable \"Display over other apps\" for VocaGuard on the next screen.",
     "Call Screening" to "VocaGuard needs to be set as the default caller ID & spam app to screen incoming calls. " +
             "Please select VocaGuard on the next screen.",
-    "Notification Access" to "VocaGuard needs Notification Access to detect scams in WhatsApp and Telegram messages. " +
+    "Notification Access" to "VocaGuard needs Notification Access to detect scams in SMS, WhatsApp, Telegram, Messenger and Instagram messages. " +
             "Please enable VocaGuard on the next screen."
 )
 
