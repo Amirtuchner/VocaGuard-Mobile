@@ -302,6 +302,9 @@ object VocaGuardSipManager {
     /**
      * Tear down and re-initialize the SIP core with fresh credentials.
      * Call after a successful server registration to switch to the per-user extension.
+     * After an unregister (delete account / change number) it only tears down: without
+     * an account there is nothing to register, and starting the core blocks the main
+     * thread (see VocaGuardApplication).
      */
     fun reinitialize(context: Context) {
         iterateJob?.cancel()
@@ -311,7 +314,7 @@ object VocaGuardSipManager {
         retryCount = 0
         _callState.value = CallState.IDLE
         _registrationState.value = RegistrationState.None
-        initialize(context)
+        if (ServerDetectionManager.isRegistered()) initialize(context)
     }
 
     /**

@@ -19,8 +19,17 @@ class VocaGuardApplication : Application() {
         super.onCreate()
         // Load registration prefs before SIP so credentials are available at init time
         ServerDetectionManager.init(this)
-        // Keep SIP endpoint registered so Asterisk can reach us immediately when a call is accepted
-        VocaGuardSipManager.initialize(this)
+        // Keep SIP endpoint registered so Asterisk can reach us immediately when a call is
+        // accepted — but only once the user has an account. Starting the Linphone core
+        // loads its native libraries on the main thread (~15 s measured on a fresh
+        // emulator install, 2026-12-03); on a new install that froze the first screen
+        // behind the permission prompts and Android killed the app as not responding
+        // (partner report: "crashes at the permissions step"). Before registration
+        // there are no credentials to use anyway; registration calls
+        // VocaGuardSipManager.reinitialize(), which starts the core then.
+        if (ServerDetectionManager.isRegistered()) {
+            VocaGuardSipManager.initialize(this)
+        }
         // Daily server check-in that follows DID changes. Scheduled on every process
         // start (incoming-call push, boot, update), not only when the UI opens.
         // KEEP policy → no-op if already scheduled.
