@@ -24,5 +24,8 @@ enum class ScamType {
     ROMANCE_SCAM,
     DELIVERY_SCAM,
     JOB_SCAM,
-    SOCIAL_ENGINEERING
+    SOCIAL_ENGINEERING,
+    // "Hi Mom, this is my new number… can you transfer me…" / "your daughter is
+    // stuck abroad with no money". Appended last: persisted/ML code may use ordinals.
+    FAMILY_EMERGENCY
 }

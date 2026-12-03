@@ -128,6 +128,11 @@ class HybridScamDetector(private val context: Context) {
         return ruleResult
     }
 
+    /** "Hi Mom, new number, transfer me…" — [recentFromSender] = one unknown sender's
+     *  recent messages joined (the scam is spread over several messages). */
+    fun analyzeFamilyMessages(recentFromSender: String): DetectionResult =
+        FamilyScamRules.analyze(recentFromSender)
+
     /**
      * Analyses the VICTIM's speech for scam signals (used in mic-only mode).
      *

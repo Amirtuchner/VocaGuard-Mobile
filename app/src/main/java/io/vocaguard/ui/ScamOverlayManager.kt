@@ -195,6 +195,7 @@ class ScamOverlayManager(private val context: Context) {
         ScamType.DELIVERY_SCAM -> "Delivery Scam"
         ScamType.JOB_SCAM -> "Job Scam"
         ScamType.SOCIAL_ENGINEERING -> "Social Engineering"
+        ScamType.FAMILY_EMERGENCY -> "Family Emergency Scam"
         ScamType.UNKNOWN -> "Suspicious Call"
     }
 }

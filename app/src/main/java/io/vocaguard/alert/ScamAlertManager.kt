@@ -173,6 +173,7 @@ class ScamAlertManager(private val context: Context) {
             ScamType.DELIVERY_SCAM -> "Warning! Delivery scam detected. Be cautious with this call."
             ScamType.JOB_SCAM -> "Warning! Job scam detected. Be cautious with this call. Legitimate employers never ask for upfront fees."
             ScamType.SOCIAL_ENGINEERING -> "Warning! Social engineering scam detected. Be cautious with this call. Hang up and call your bank directly."
+            ScamType.FAMILY_EMERGENCY -> "Warning! Someone may be pretending to be your relative. Call them on their usual number before sending any money."
             ScamType.UNKNOWN -> "Warning! Suspicious activity detected. Be cautious with this call."
         }
 
@@ -262,6 +263,7 @@ class ScamAlertManager(private val context: Context) {
             ScamType.DELIVERY_SCAM -> "Delivery Scam"
             ScamType.JOB_SCAM -> "Job Scam"
             ScamType.SOCIAL_ENGINEERING -> "Social Engineering Scam"
+            ScamType.FAMILY_EMERGENCY -> "Family Emergency Scam"
             ScamType.UNKNOWN -> "Suspicious Call"
         }
     }

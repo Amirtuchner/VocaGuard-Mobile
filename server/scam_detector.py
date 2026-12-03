@@ -714,17 +714,18 @@ _FAMILY_DISTRESS = [
     "תאונה", "עשה תאונה", "עשתה תאונה", "בית חולים", "בית החולים",
     "גנבו לה", "גנבו לו", "שדדו אותה", "שדדו אותו",
     "איבדה את הארנק", "איבד את הארנק", "בצרות", "בצרה",
-    "צריכה כסף", "צריך כסף", "חייבת כסף", "חייב כסף",
+    # NOT "צריכה כסף"/"needs money": "your daughter needs money for the class
+    # trip, transfer to me" is a legit class-parent message.
     # en
     "stranded", "no money", "without money", "in jail", "arrested", "bail",
     "accident", "in the hospital", "in hospital", "lost her wallet",
     "lost his wallet", "lost my wallet", "got robbed", "was robbed",
-    "in trouble", "stuck abroad", "needs money", "need money",
+    "in trouble", "stuck abroad",
 ]
 _FAMILY_DISTRESS_RU = [
     "без денег", "застрял", "застряла", "авари", "арестов", "задержа",
     "в больниц", "залог", "в беде", "попал в беду", "попала в беду",
-    "украли", "ограбил", "нужны деньги",
+    "украли", "ограбил",
 ]
 _FAMILY_MONEY_ASK = [
     # he

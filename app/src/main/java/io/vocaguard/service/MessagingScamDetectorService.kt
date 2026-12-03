@@ -63,6 +63,11 @@ class MessagingScamDetectorService : NotificationListenerService() {
          */
         private const val MIN_TEXT_LENGTH = 30
 
+        /** Family-emergency check: an unknown sender's messages from the last hour
+         *  (at most this many) are judged together. */
+        private const val FAMILY_WINDOW_MS = 60 * 60 * 1000L
+        private const val FAMILY_MAX_MESSAGES = 10
+
         private val WATCHED_PACKAGES = setOf(
             "com.whatsapp",
             "com.whatsapp.w4b",               // WhatsApp Business
@@ -184,6 +189,11 @@ class MessagingScamDetectorService : NotificationListenerService() {
 
         val text = extractText(sbn.notification) ?: return
 
+        // "Hi Mom, new number… can you transfer me…" arrives as several short
+        // messages, so for unknown senders this one check looks at their recent
+        // messages together (the other rules still look at one message at a time).
+        if (!fromContact && sender.isNotBlank() && checkFamilyScam(sbn.packageName, sender, text)) return
+
         // Messages with links: check the links (needs the network, so off the main
         // thread). Contacts are included — hacked WhatsApp accounts send scam links
         // to their friends — but for them only hard evidence raises a warning.
@@ -232,6 +242,49 @@ class MessagingScamDetectorService : NotificationListenerService() {
 
         // No auto-reply to the sender (removed 2026-11-24): it messaged real people on
         // false positives, tipped off scammers, and acted on the user's behalf unasked.
+    }
+
+    // ── Family-emergency scam (multi-message) ─────────────────────────────────
+
+    /** Recent messages per unknown sender: key = package + sender. Bounded. */
+    private val recentBySender = object : LinkedHashMap<String, ArrayDeque<Pair<Long, String>>>(16, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, ArrayDeque<Pair<Long, String>>>?) =
+            size > 50
+    }
+    /** Senders already warned about, so later messages don't re-alert. */
+    private val familyAlerted = HashSet<String>()
+
+    /** True if an alert was raised (the caller then skips its other checks). */
+    private fun checkFamilyScam(pkg: String, sender: String, text: String): Boolean {
+        val key = pkg + "\u0000" + sender
+        val now = System.currentTimeMillis()
+        val joined = synchronized(recentBySender) {
+            if (key in familyAlerted) return false
+            val q = recentBySender.getOrPut(key) { ArrayDeque() }
+            q.removeAll { now - it.first > FAMILY_WINDOW_MS }
+            // Apps re-post the chat notification as messages arrive; keep each text once.
+            if (q.none { it.second == text }) q.addLast(now to text)
+            while (q.size > FAMILY_MAX_MESSAGES) q.removeFirst()
+            q.joinToString("\n") { it.second }
+        }
+        val result = detector.analyzeFamilyMessages(joined)
+        if (!result.isScam) return false
+        synchronized(recentBySender) {
+            if (!familyAlerted.add(key)) return false
+            if (familyAlerted.size > 200) familyAlerted.clear()
+        }
+
+        val settings = DetectionSettings.getInstance(this)
+        settings.incrementMessagesFlagged()
+        Log.w(TAG, "Family-emergency scam from $pkg: ${result.keywords}")
+        alertManager.triggerScamAlert(
+            scamType   = ScamType.FAMILY_EMERGENCY,
+            transcript = "Message from ${sender}: ${joined.take(450)}",
+            confidence = result.confidence,
+            phoneNumber = ""
+        )
+        overlayManager.show(ScamType.FAMILY_EMERGENCY, result.confidence)
+        return true
     }
 
     // ── Link checking ─────────────────────────────────────────────────────────

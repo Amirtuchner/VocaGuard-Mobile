@@ -1296,6 +1296,7 @@ private fun ScamType.displayName(): String = when (this) {
     ScamType.DELIVERY_SCAM -> "Delivery / Package Scam"
     ScamType.JOB_SCAM -> "Job / Recruitment Scam"
     ScamType.SOCIAL_ENGINEERING -> "Social Engineering Scam"
+    ScamType.FAMILY_EMERGENCY -> "Family Emergency Scam"
 }
 
 // ---------------------------------------------------------------------------

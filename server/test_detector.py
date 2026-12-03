@@ -61,6 +61,8 @@ FAMILY_CASES = [
      False, "daughter stuck in traffic, pass a message — no false positive"),
     ("שלום, לגבי הטיול של הבן שלך, אפשר לשלם בכרטיס אשראי, תן לי את מספר הכרטיס ואת התוקף",
      False, "school trip payment by card — no false positive"),
+    ("שלום, הבת שלך צריכה כסף לטיול השנתי, אפשר להעביר לי בביט 120 שקל",
+     False, "class parent collecting trip money — no false positive"),
     ("הבן שלך בבית חולים לבדיקה שגרתית, הכל בסדר, אתה יכול לבוא לאסוף אותו",
      False, "son in hospital, no money ask — no false positive"),
     ("Can I get your card number and expiry date for the delivery order",
