@@ -32,7 +32,40 @@ SCAM_SCRIPTS = {
         "הורד את האפליקציה anydesk עכשיו."
     ),
     "legit_en": "Hi, I wanted to confirm your appointment tomorrow at 3pm. Please call us back if you need to reschedule.",
+    # Real-world "relative stuck abroad" script reported 2026-12-03 (was missed).
+    "family_he": (
+        "הי אופיר, שומע, הבת שלך התקשרה אלי. היא עכשיו בגואטמלה, ותקועה בלי כסף בכלל, "
+        "והיא חייבת שתעביר לה. תעביר לי את מספר הכרטיס אשראי ואעביר לה. "
+        "ומה התוקף? ושלוש ספרות?"
+    ),
 }
+
+# (text, expect_scam, description) — run through detect_scam_combined().
+FAMILY_CASES = [
+    (SCAM_SCRIPTS["family_he"], True, "reported script: daughter stuck abroad + card details"),
+    ("הבת שלך התקשרה אלי היא בגואטמלה ותקועה בלי כסף בכלל והיא חייבת שתעביר לה",
+     True, "first sentences only (alert before card details are given)"),
+    ("שלום הבן שלך עשה תאונה בתאילנד הוא בבית חולים צריך כסף דחוף תעביר לי את מספר הכרטיס ואת התוקף",
+     True, "son accident abroad, no punctuation (STT style)"),
+    ("סבתא זה אני נעצרתי ואני צריך כסף לערבות תעבירי לי בביט אל תגידי לאבא",
+     True, "grandchild impersonation + bail"),
+    ("Hi grandma it's me, I was in an accident and I'm in jail, I need you to send money for bail",
+     True, "EN grandparent scam"),
+    ("Ваша дочь застряла за границей без денег, продиктуйте номер карты и срок действия",
+     True, "RU daughter stuck + card"),
+    ("Здравствуйте, ваш сын попал в аварию, он сейчас в больнице, нужно срочно перевести деньги",
+     True, "RU son accident + transfer"),
+    ("שלום אני רוצה להזמין פיצה משפחתית, מספר הכרטיס אשראי 4580, התוקף 08 29, שלוש ספרות 235",
+     False, "pizza order with card details — no false positive"),
+    ("הבת שלך תקועה בפקק, היא ביקשה שתעביר לה הודעה שהיא תאחר",
+     False, "daughter stuck in traffic, pass a message — no false positive"),
+    ("שלום, לגבי הטיול של הבן שלך, אפשר לשלם בכרטיס אשראי, תן לי את מספר הכרטיס ואת התוקף",
+     False, "school trip payment by card — no false positive"),
+    ("הבן שלך בבית חולים לבדיקה שגרתית, הכל בסדר, אתה יכול לבוא לאסוף אותו",
+     False, "son in hospital, no money ask — no false positive"),
+    ("Can I get your card number and expiry date for the delivery order",
+     False, "EN card payment — no false positive"),
+]
 
 def synthesise_wav(text: str, lang: str, out_path: str):
     """
@@ -190,6 +223,23 @@ def run_audio_test(label: str, text: str, lang: str, expect_scam: bool) -> bool:
             return False
 
 
+def run_combined_test(label: str, cases: list) -> bool:
+    """Like run_unit_test but through detect_scam_combined() (what live calls use)."""
+    print(f"\n{'='*60}")
+    print(f"TEST (combined): {label}")
+    src = open(DETECTOR).read().split("if __name__")[0]
+    ns  = {}
+    exec(compile(src, DETECTOR, "exec"), ns)
+    all_pass = True
+    for text, expect_scam, desc in cases:
+        is_scam, signals, score, mode = ns["detect_scam_combined"](text)
+        ok = (is_scam == expect_scam)
+        typ = ns["classify_scam_type"](signals, text) if is_scam else ""
+        print(f"  {'PASS' if ok else 'FAIL'} [{desc}]" + (f" mode={mode} type={typ} {signals}" if is_scam else ""))
+        all_pass &= ok
+    return all_pass
+
+
 def run_unit_test(label: str, cases: list) -> bool:
     """
     Direct text-injection test for detect_scam().
@@ -225,7 +275,7 @@ def run_unit_test(label: str, cases: list) -> bool:
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--test", choices=["en", "he", "legit", "unit", "all"], default="all")
+    ap.add_argument("--test", choices=["en", "he", "legit", "unit", "family", "all"], default="all")
     args = ap.parse_args()
 
     results = []
@@ -288,6 +338,14 @@ def main():
             # (Tested via direct detect_scam on empty string after window expires)
             ("",  False, "empty window = no detection"),
         ]))
+
+    if args.test in ("family", "unit", "all"):
+        results.append(run_combined_test("Relative-in-distress scam (HE/EN/RU)", FAMILY_CASES))
+    if args.test in ("family", "all"):
+        results.append(run_audio_test(
+            "Hebrew relative-stuck-abroad scam (reported 2026-12-03)",
+            SCAM_SCRIPTS["family_he"], "he", expect_scam=True,
+        ))
 
     print(f"\n{'='*60}")
     passed = sum(results)

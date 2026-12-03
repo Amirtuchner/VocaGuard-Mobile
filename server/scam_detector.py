@@ -514,6 +514,11 @@ _TYPE_SIGNALS = [
 
 def classify_scam_type(matched_keywords: list, transcript: str = "") -> str:
     # Check both matched keyword names AND transcript text for type signals
+    # Relative-in-distress scam: checked first, otherwise "כרטיס אשראי" in the
+    # transcript would label it BANK_FRAUD. SOCIAL_ENGINEERING because every
+    # shipped app build knows that type (an unknown one degrades to nothing).
+    if detect_family_emergency(" ".join(matched_keywords) + " " + transcript)[0]:
+        return "SOCIAL_ENGINEERING"
     joined = (" ".join(matched_keywords) + " " + transcript).lower()
     for scam_type, signals in _TYPE_SIGNALS:
         if any(sig in joined for sig in signals):
@@ -673,6 +678,121 @@ def score_social_engineering(text: str):
     return se_score, se_signals
 
 
+# ---------------------------------------------------------------------------
+# "Relative in distress" scam (added 2026-12-03 after a missed real-world script):
+#   "Your daughter called me, she's stuck in Guatemala with no money, you must
+#    transfer to her -> give me your card number / expiry / 3 digits."
+# No single phrase is suspicious, so the keyword tables never reach threshold.
+# Fires only on the CONJUNCTION of a relative + money distress + a money ask
+# (transfer/send, or card-detail harvesting). Card details alone never fire
+# (Israelis read card details over the phone to legit businesses all the time).
+# Hebrew/English phrases are whole-word with Hebrew one-letter prefixes allowed
+# ("שתעביר לה", "בבית חולים"); Russian phrases are stems (prefix match).
+# ---------------------------------------------------------------------------
+
+_FAMILY_RELATIVE = [
+    # he — third party talking about the victim's relative
+    "הבת שלך", "הבן שלך", "הנכד שלך", "הנכדה שלך", "הבת שלכם", "הבן שלכם",
+    "הנכד שלכם", "הנכדה שלכם", "בתך", "בנך", "נכדך", "נכדתך",
+    # he — impersonating the relative
+    "סבתא זה אני", "סבא זה אני", "אמא זה אני", "אבא זה אני",
+    # en
+    "your daughter", "your son", "your grandson", "your granddaughter",
+    "your grandchild", "grandma it s me", "grandpa it s me", "mom it s me",
+    "dad it s me", "it s your grandson", "it s your granddaughter",
+]
+_FAMILY_RELATIVE_RU = [
+    "ваша дочь", "ваша дочка", "вашей дочер", "ваш сын", "вашего сын",
+    "ваш внук", "вашего внук", "ваша внучк", "вашей внучк",
+    "бабушка это я", "дедушка это я", "мама это я", "папа это я",
+]
+_FAMILY_DISTRESS = [
+    # he — money/serious trouble (bare "תקועה" is NOT here: "stuck in traffic")
+    "בלי כסף", "אין לה כסף", "אין לו כסף", "בלי שקל", "אין לה שקל", "אין לו שקל",
+    "תקוע בחו ל", "תקועה בחו ל", "תקועים בחו ל", "נתקע בחו ל", "נתקעה בחו ל",
+    "נעצר", "נעצרה", "עצרו אותו", "עצרו אותה", "במעצר", "ערבות",
+    "תאונה", "עשה תאונה", "עשתה תאונה", "בית חולים", "בית החולים",
+    "גנבו לה", "גנבו לו", "שדדו אותה", "שדדו אותו",
+    "איבדה את הארנק", "איבד את הארנק", "בצרות", "בצרה",
+    "צריכה כסף", "צריך כסף", "חייבת כסף", "חייב כסף",
+    # en
+    "stranded", "no money", "without money", "in jail", "arrested", "bail",
+    "accident", "in the hospital", "in hospital", "lost her wallet",
+    "lost his wallet", "lost my wallet", "got robbed", "was robbed",
+    "in trouble", "stuck abroad", "needs money", "need money",
+]
+_FAMILY_DISTRESS_RU = [
+    "без денег", "застрял", "застряла", "авари", "арестов", "задержа",
+    "в больниц", "залог", "в беде", "попал в беду", "попала в беду",
+    "украли", "ограбил", "нужны деньги",
+]
+_FAMILY_MONEY_ASK = [
+    # he
+    "תעביר לה", "תעביר לו", "תעביר לי", "תעבירי לה", "תעבירי לו", "תעבירי לי",
+    "תעבירו לה", "תעבירו לו", "להעביר לה", "להעביר לו", "להעביר לי",
+    "תעביר כסף", "להעביר כסף", "תשלח לה", "תשלח לו", "תשלחי לה", "תשלחי לו",
+    "תשלח כסף", "לשלוח כסף", "לשלוח לה", "לשלוח לו", "העברה בנקאית",
+    "ווסטרן יוניון", "כרטיס אשראי", "כרטיס האשראי", "הכרטיס אשראי",
+    # en
+    "send money", "send her", "send him", "wire", "transfer", "western union",
+    "moneygram", "gift card", "credit card", "card number", "pay for",
+]
+_FAMILY_MONEY_ASK_RU = [
+    "переведи", "перевест", "перевод", "отправь", "пришли", "скинь",
+    "номер карт", "кредитн", "вестерн юнион",
+]
+_CARD_NUMBER = [
+    "מספר הכרטיס", "מספר כרטיס", "מספר האשראי", "פרטי האשראי", "פרטי הכרטיס",
+    "card number",
+]
+_CARD_NUMBER_RU = ["номер карт", "номер вашей карт"]
+_CARD_EXPIRY = ["תוקף", "תאריך תפוגה", "תאריך התפוגה", "expiry", "expiration",
+                "срок действия"]
+_CARD_CVV = ["שלוש ספרות", "3 ספרות", "שלושת הספרות", "ספרות בגב", "cvv", "cvc",
+             "security code", "три цифры"]
+
+
+def _norm_phrase(p: str) -> str:
+    return " ".join(_WORD_SEP.sub(" ", p.lower()).split())
+
+
+def _first_hit(normed: str, phrases, stem: bool = False):
+    """First phrase found in normed (' '-padded, single-spaced). Whole-word with an
+    optional Hebrew one-letter prefix; stem=True matches word-prefix (Russian)."""
+    for p in phrases:
+        ps = _norm_phrase(p)
+        if not ps:
+            continue
+        if stem:
+            if f" {ps}" in normed:
+                return p
+            continue
+        if f" {ps} " in normed:
+            return p
+        if any(f" {pfx}{ps} " in normed for pfx in _HE_PREFIXES):
+            return p
+    return None
+
+
+def detect_family_emergency(window_text: str):
+    """Returns (is_scam, signals)."""
+    normed = " " + " ".join(_WORD_SEP.sub(" ", _normalize_stt(window_text).lower()).split()) + " "
+    rel = _first_hit(normed, _FAMILY_RELATIVE) or _first_hit(normed, _FAMILY_RELATIVE_RU, stem=True)
+    if not rel:
+        return False, []
+    distress = _first_hit(normed, _FAMILY_DISTRESS) or _first_hit(normed, _FAMILY_DISTRESS_RU, stem=True)
+    ask = _first_hit(normed, _FAMILY_MONEY_ASK) or _first_hit(normed, _FAMILY_MONEY_ASK_RU, stem=True)
+    card = _first_hit(normed, _CARD_NUMBER) or _first_hit(normed, _CARD_NUMBER_RU, stem=True)
+    card_extra = _first_hit(normed, _CARD_EXPIRY) or _first_hit(normed, _CARD_CVV)
+    harvest = bool(card and card_extra)
+    # Distress is always required: "your son's school trip — card number and
+    # expiry please" is a legit call shape; harvesting only stands in for the ask.
+    if distress and (ask or harvest):
+        signals = [s for s in (rel, distress, ask, card, card_extra) if s]
+        return True, list(dict.fromkeys(signals))
+    return False, []
+
+
 def detect_scam_combined(window_text: str):
     is_scam_kw, kw_signals, kw_score = detect_scam(window_text)
     se_score, se_signals             = score_social_engineering(window_text)
@@ -681,6 +801,9 @@ def detect_scam_combined(window_text: str):
 
     if is_scam_kw:
         return True, all_signals, total_score, "keyword"
+    fam, fam_signals = detect_family_emergency(window_text)
+    if fam:
+        return True, fam_signals, max(total_score, SCAM_SCORE_THRESHOLD + 3), "family_emergency"
     if se_score >= SE_SCORE_THRESHOLD:
         return True, all_signals, total_score, "social_engineering"
     if kw_score >= SE_COMBO_KW and se_score >= SE_COMBO_SE:
