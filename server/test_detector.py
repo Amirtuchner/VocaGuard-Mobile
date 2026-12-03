@@ -73,6 +73,17 @@ FAMILY_CASES = [
      True, "RU Bituach Leumi caregiver-hours offer (garbled STT)"),
     ("שלום, מדברת מהסניף המרכזי של ביטוח לאומי, לגבי המטפלת שלך, מגיעה לך תוספת שעות",
      True, "HE Bituach Leumi caregiver-hours offer"),
+    # Fake EU-citizenship service (real RU call 2026-12-03)
+    ("Вы оставляли заявку на оформление гражданства Румынии, сейчас действует черная пятница, "
+     "минус 25% от стоимости, пришлите копию паспорта для верификации личности",
+     True, "RU fake EU-citizenship + Black Friday + passport copy"),
+    ("השארת פרטים לגבי אזרחות רומנית, יש עכשיו בלאק פריידי, הנחה של 25 אחוז, רק תשלח צילום דרכון לאימות זהות",
+     True, "HE fake EU-citizenship + Black Friday + passport copy"),
+    ("Здравствуйте, это адвокатская контора, по поводу оформления гражданства Румынии через бабушку, "
+     "пришлите, пожалуйста, копию паспорта и свидетельство о рождении",
+     False, "RU legit citizenship lawyer asking passport copy — no false positive"),
+    ("שלום, מדברים ממשרד עורכי הדין לגבי אזרחות רומנית, תשלח בבקשה צילום דרכון ותעודת לידה של סבא",
+     False, "HE legit citizenship lawyer — no false positive"),
     ("Мама, Битуах Леуми одобрил дополнительные часы для метапелет, она будет приходить чаще",
      False, "RU family talk about NII caregiver hours — no false positive"),
     ("אמא, ביטוח לאומי אישר תוספת שעות למטפלת, היא תבוא גם ביום שלישי",
