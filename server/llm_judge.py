@@ -1,0 +1,149 @@
+"""LLM scam judge (2026-12-03).
+
+Reads the rolling transcript of a phone call (noisy speech-to-text, both speakers
+mixed, Hebrew/Russian/English/Arabic) and decides whether the CALLER is running a
+scam. Runs next to the keyword engine (server/scam_detector.py): Haiku screens
+every check, Opus confirms (see cascade()).
+
+Used by llm_judge_service.py (live calls, only for numbers in the allow-list —
+sending call text to an external API needs a privacy policy + Play Data safety
+update before it can be enabled for everyone) and by ml_training/llm_judge/
+(offline evaluation), so both always use the same prompt and policy.
+"""
+from __future__ import annotations
+
+import time
+from enum import Enum
+from typing import List
+
+import anthropic
+from pydantic import BaseModel, Field
+
+MODEL = "claude-opus-5-5"
+
+
+class ScamType(str, Enum):
+    # Same names as the app's io.vocaguard.data.ScamType, so the server can
+    # pass the verdict straight through in the FCM alert.
+    IRS_SCAM = "IRS_SCAM"
+    TECH_SUPPORT = "TECH_SUPPORT"
+    BANK_FRAUD = "BANK_FRAUD"
+    LOTTERY_PRIZE = "LOTTERY_PRIZE"
+    SOCIAL_SECURITY = "SOCIAL_SECURITY"
+    ROBOCALL = "ROBOCALL"
+    PHISHING = "PHISHING"
+    INSURANCE = "INSURANCE"
+    INVESTMENT_SCAM = "INVESTMENT_SCAM"
+    DONATION_FRAUD = "DONATION_FRAUD"
+    ROMANCE_SCAM = "ROMANCE_SCAM"
+    DELIVERY_SCAM = "DELIVERY_SCAM"
+    JOB_SCAM = "JOB_SCAM"
+    SOCIAL_ENGINEERING = "SOCIAL_ENGINEERING"
+    FAMILY_EMERGENCY = "FAMILY_EMERGENCY"
+    NONE = "NONE"
+
+
+class Verdict(BaseModel):
+    is_scam: bool = Field(description="True only if the caller is pursuing money, codes, card/bank details, ID documents, account access or remote access under a false pretext.")
+    confidence: float = Field(description="0.0-1.0 confidence that this call is a scam.")
+    scam_type: ScamType
+    evidence: List[str] = Field(description="Up to 3 short verbatim quotes from the transcript that support the verdict. Empty if not a scam.")
+    explanation: str = Field(description="One short English sentence.")
+
+
+SYSTEM = """You protect elderly people in Israel from phone scams. You read the live transcript of an incoming phone call and decide whether the caller is a scammer.
+
+About the transcript:
+- It is automatic speech-to-text of a phone call: noisy, partly wrong, no punctuation guarantees, and both speakers are mixed together without labels. Infer who says what from context.
+- It may be in Hebrew, Russian, English or Arabic, or a mix. Names of Israeli institutions are often garbled (e.g. "Битвы Охлеумии" = Bituach Leumi / ביטוח לאומי).
+- It is only the last minute or two of the call so far; the call may still be in progress. Judge on what is there.
+
+A call is a scam when the caller uses a false identity or a false story to get the person to hand over something of value: money or transfers (bank transfer, Bit, PayBox, gift cards, crypto), card numbers / expiry / CVV, one-time codes or passwords, ID or passport copies, account access, or installing remote-access apps. Common Israeli patterns: fake bank/police/Bituach Leumi/tax authority/Israel Post, a "relative in trouble" needing money, fake investment managers and trading platforms, refund/recovery services, fake EU-citizenship or benefit offers, prize or delivery fees, "your account is blocked" codes.
+
+Strong signals: an unexpected offer or threat that leads to a request for money, codes, card or ID details; pressure, urgency or secrecy ("don't tell the bank", "don't hang up"); claims of prior contact or an existing "client card" the person doesn't recognise; impersonating relatives or officials.
+
+First calls of many scams end before anything is requested — the request comes in a later call. These patterns are scams on their own, even when nothing has been requested yet, so flag them when the transcript clearly shows them:
+- an unsolicited offer to recover money the person lost to a broker, investment platform or earlier scam ("recovery" services), or a claim that money or crypto is waiting for them;
+- the caller claims the person filed a complaint, application or registration that the person does not recognise;
+- an unsolicited tax-refund, benefit or grant offer that goes on to collect personal, family, income or bank details;
+- the caller asks the person to read out codes, serial numbers or numbers from their router, phone, SMS messages or cards.
+
+Legitimate calls also mention money, banks, cards and family. These are NOT scams on their own: a business taking card details for an order the person placed; a bank confirming a transaction without asking for codes or passwords; a lawyer or service the person contacted asking for documents; a real family member asking for money; a doctor, courier, school or agency arranging something; surveys and sales calls that don't ask for sensitive data. A false alarm frightens a vulnerable person and erodes trust in the app, so flag only when the caller's goal of extracting something of value under a pretext is clear from the transcript. If it is ambiguous so far, answer is_scam=false with a moderate confidence; you will see more of the call later.
+
+Quote evidence verbatim from the transcript (in its original language)."""
+
+
+def make_client() -> anthropic.Anthropic:
+    return anthropic.Anthropic()
+
+
+HAIKU = "claude-haiku-5-5"
+
+# $ per million tokens: input, output, cache read, cache write (5-min)
+PRICES = {
+    "claude-opus-5-5": (4.0, 20.0, 0.20, 5.0),
+    "claude-haiku-5-5": (0.10, 0.50, 0.01, 0.125),
+}
+
+
+def judge(client: anthropic.Anthropic, transcript_window: str,
+          model: str = MODEL) -> tuple[Verdict | None, float, dict]:
+    """Returns (verdict or None on refusal, seconds, usage dict)."""
+    t0 = time.monotonic()
+    # Server-side refusal fallback where the model supports it (not Haiku 5.5).
+    extra = ({"betas": ["server-side-fallback-2026-07-01"], "fallbacks": "default"}
+             if model != HAIKU else {})
+    response = client.beta.messages.parse(
+        model=model,
+        max_tokens=4000,
+        **extra,
+        cache_control={"type": "ephemeral"},
+        output_config={"effort": "low"},
+        system=SYSTEM,
+        messages=[{
+            "role": "user",
+            "content": f"<call_transcript>\n{transcript_window}\n</call_transcript>\n\nIs the caller running a scam?",
+        }],
+        output_format=Verdict,
+    )
+    elapsed = time.monotonic() - t0
+    u = response.usage
+    usage = {"in": u.input_tokens, "out": u.output_tokens,
+             "cache_read": u.cache_read_input_tokens or 0,
+             "cache_write": u.cache_creation_input_tokens or 0}
+    if response.stop_reason == "refusal":
+        return None, elapsed, usage
+    return response.parsed_output, elapsed, usage
+
+
+# ---------------------------------------------------------------------------
+# Cascade policy (chosen from ml_training/llm_judge/eval_cascade.py, 2026-12-03:
+# with the keyword engine, 10/10 real scams, 0/19 hard legit false alarms).
+# Haiku sees the last 90 s every check; Opus is asked only when Haiku is
+# suspicious, with a longer window so it keeps earlier context.
+# ---------------------------------------------------------------------------
+HAIKU_ALONE = 0.9      # Haiku this sure alerts without Opus
+ESCALATE = 0.6         # Haiku at least this suspicious -> ask Opus
+OPUS_CONFIRM = 0.7     # Opus at least this sure -> alert
+
+
+def _scam_conf(v: Verdict | None) -> float:
+    return v.confidence if v and v.is_scam else 0.0
+
+
+def cascade(client: anthropic.Anthropic, short_window: str, long_window: str) -> dict:
+    """One live check. Returns a dict with the decision and per-model metadata
+    (no transcript text, so it is safe to log)."""
+    out = {"alert": False, "verdict": None, "haiku": None, "opus": None}
+    hv, hs, hu = judge(client, short_window, HAIKU)
+    out["haiku"] = {"conf": _scam_conf(hv), "secs": round(hs, 2), "usage": hu,
+                    "type": hv.scam_type.value if hv else "REFUSAL"}
+    if _scam_conf(hv) >= HAIKU_ALONE:
+        out["alert"], out["verdict"] = True, hv
+    elif _scam_conf(hv) >= ESCALATE:
+        ov, os_, ou = judge(client, long_window, MODEL)
+        out["opus"] = {"conf": _scam_conf(ov), "secs": round(os_, 2), "usage": ou,
+                       "type": ov.scam_type.value if ov else "REFUSAL"}
+        if _scam_conf(ov) >= OPUS_CONFIRM:
+            out["alert"], out["verdict"] = True, ov
+    return out

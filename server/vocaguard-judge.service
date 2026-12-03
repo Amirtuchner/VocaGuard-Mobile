@@ -1,0 +1,16 @@
+[Unit]
+Description=VocaGuard LLM scam judge (Haiku screen, Opus confirm)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=asterisk
+Group=asterisk
+ExecStart=/opt/vocaguard-judge-venv/bin/python3 /opt/vocaguard/llm_judge_service.py
+Restart=always
+RestartSec=5
+Environment=JUDGE_DAILY_BUDGET_USD=3
+
+[Install]
+WantedBy=multi-user.target

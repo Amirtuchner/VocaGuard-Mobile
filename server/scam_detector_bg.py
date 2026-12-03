@@ -125,6 +125,45 @@ def _whisper_rpc(audio_np, language, timeout=120):
     finally:
         s.close()
 
+# ---------------------------------------------------------------------------
+# LLM judge (vocaguard-judge.service, 2026-12-03). Runs next to the keyword
+# engine, ONLY for user numbers listed in JUDGE_NUMBERS_FILE: sending call text
+# to an external API needs a privacy-policy update before it can be enabled for
+# everyone. Any failure here just leaves the keyword engine working alone.
+# ---------------------------------------------------------------------------
+JUDGE_SOCK         = "/var/lib/asterisk/judge.sock"
+JUDGE_NUMBERS_FILE = "/opt/vocaguard/llm_judge_numbers.txt"
+JUDGE_EVERY_S      = 16
+JUDGE_LONG_WINDOW_S = 300
+JUDGE_MIN_CHARS    = 40
+
+
+def judge_enabled_for(user_phone: str) -> bool:
+    """user_phone may lack the country code (DIDWW), so compare the last 9 digits."""
+    digits = "".join(c for c in (user_phone or "") if c.isdigit())
+    if len(digits) < 7 or not os.path.exists(JUDGE_SOCK):
+        return False
+    try:
+        with open(JUDGE_NUMBERS_FILE) as fh:
+            listed = ["".join(c for c in line if c.isdigit()) for line in fh]
+    except OSError:
+        return False
+    return any(n and n[-9:] == digits[-9:] for n in listed)
+
+
+def _judge_rpc(short_text: str, long_text: str, timeout=45):
+    s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+    s.settimeout(timeout)
+    try:
+        s.connect(JUDGE_SOCK)
+        data = json.dumps({"short": short_text, "long": long_text}, ensure_ascii=False).encode("utf-8")
+        s.sendall(struct.pack(">I", len(data)) + data)
+        n = struct.unpack(">I", _recvall(s, 4))[0]
+        return json.loads(_recvall(s, n).decode("utf-8"))
+    finally:
+        s.close()
+
+
 MODEL_PATH_EN       = "/opt/vocaguard/model-en"
 SAMPLE_RATE         = 16000
 WHISPER_CHUNK_BYTES   = 16000 * 2 * 8   # 8-second chunks at 16 kHz — more context = better accuracy; ~8-10s detection latency
@@ -195,9 +234,12 @@ def main():
         return
 
     alerted        = False
+    alert_lock     = threading.Lock()   # keyword path and LLM judge thread both alert
     resample_state = None
     whisper_buf    = bytearray()
     transcript_win  = deque()   # entries: (timestamp, text, source)  source: "vosk" | "whisper"
+    transcript_long = deque()   # same, kept JUDGE_LONG_WINDOW_S for the LLM judge
+    text_seq       = [0]        # bumps on every new piece of text
     # transcript_disp: combined Vosk+Whisper text for scam detection (max recall)
     transcript_disp = ""
     # whisper_transcript: Whisper-only text for the user-facing history (accuracy)
@@ -224,6 +266,8 @@ def main():
         nonlocal transcript_disp, whisper_transcript
         source = "whisper" if "ML" in label else "vosk"
         transcript_win.append((time.monotonic(), text, source))
+        transcript_long.append((time.monotonic(), text, source))
+        text_seq[0] += 1
         transcript_disp += " " + text
         if source == "whisper":
             whisper_transcript += " " + text
@@ -239,18 +283,75 @@ def main():
             if not (call_is_non_english and source == "vosk")
         )
 
-    def check_and_alert(label):
+    def get_long_text():
+        now = time.monotonic()
+        while transcript_long and now - transcript_long[0][0] > JUDGE_LONG_WINDOW_S:
+            transcript_long.popleft()
+        return " ".join(
+            t for _, t, source in transcript_long
+            if not (call_is_non_english and source == "vosk")
+        )
+
+    def claim_alert() -> bool:
+        """True for exactly one caller: the first path to detect the scam."""
         nonlocal alerted
+        with alert_lock:
+            if alerted:
+                return False
+            alerted = True
+            return True
+
+    def check_and_alert(label):
         if alerted:
             return
         is_scam, all_signals, total_score, mode = detect_scam_combined(get_window_text())
-        if is_scam:
+        if is_scam and claim_alert():
             conf = score_to_confidence(total_score)
             scam_type = classify_scam_type(all_signals, transcript_disp)
             log.warning(f"BG SCAM ({label}): {scam_type} mode={mode} score={total_score} signals={all_signals}")
             send_fcm_with_token(fcm_token, all_signals, transcript_disp.strip(),
                                 scam_type, caller_number, conf)
-            alerted = True
+
+    # LLM judge thread (allow-listed users only): every JUDGE_EVERY_S, if new
+    # text arrived, ask vocaguard-judge about the last 90 s (Haiku) / 300 s (Opus).
+    call_done = threading.Event()
+    use_judge = judge_enabled_for(user_phone)
+    log.info(f"BG: LLM judge {'ON' if use_judge else 'off'} for this call")
+
+    judge_seen = [0]   # text_seq value at the last judge check
+
+    def judge_check(label) -> None:
+        """One LLM judge check if new text arrived since the last one."""
+        if alerted or text_seq[0] == judge_seen[0]:
+            return
+        judge_seen[0] = text_seq[0]
+        short_text = get_window_text()
+        if len(short_text) < JUDGE_MIN_CHARS:
+            return
+        try:
+            r = _judge_rpc(short_text, get_long_text())
+        except Exception as e:
+            log.warning(f"BG LLM judge unavailable: {type(e).__name__}")
+            return
+        # Scores only — never transcript text or evidence quotes in logs.
+        log.info(f"BG LLM judge ({label}): alert={r.get('alert')} type={r.get('raw_type')} "
+                 f"haiku={r.get('haiku')} opus={r.get('opus')} err={r.get('error')}")
+        if r.get("alert") and claim_alert():
+            log.warning(f"BG SCAM (llm-judge {label}): {r.get('scam_type')} conf={r.get('confidence')}")
+            send_fcm_with_token(fcm_token, r.get("evidence") or ["AI check"],
+                                transcript_disp.strip(), r.get("scam_type", "UNKNOWN"),
+                                caller_number, r.get("confidence", 0.9))
+
+    def _judge_worker():
+        while not call_done.wait(JUDGE_EVERY_S):
+            if alerted:
+                return
+            judge_check("live")
+
+    judge_thread = None
+    if use_judge:
+        judge_thread = threading.Thread(target=_judge_worker, daemon=True)
+        judge_thread.start()
 
     # Run Whisper in a background thread so it never blocks the FIFO read loop.
     # Without this, transcribing a 4s chunk takes several seconds on CPU, the
@@ -338,13 +439,12 @@ def main():
                         is_scam, all_signals, total_score, mode = detect_scam_combined(
                             partial + " " + get_window_text()
                         )
-                        if is_scam and not alerted:
+                        if is_scam and claim_alert():
                             conf = score_to_confidence(total_score)
                             scam_type = classify_scam_type(all_signals, partial + " " + get_window_text())
                             log.warning(f"BG SCAM (vosk-partial): {scam_type} mode={mode} score={total_score}")
                             send_fcm_with_token(fcm_token, all_signals, partial,
                                                 scam_type, caller_number, conf)
-                            alerted = True
 
                 whisper_buf.extend(resampled)
                 if len(whisper_buf) >= WHISPER_CHUNK_BYTES:
@@ -359,6 +459,8 @@ def main():
 
     except Exception as e:
         log.info(f"BG audio closed: {e}")
+
+    call_done.set()   # stops the LLM judge thread
 
     # Final flush
     final_en = json.loads(rec_en.FinalResult()).get("text", "").strip()
@@ -377,6 +479,12 @@ def main():
             log.warning("BG: Whisper worker still busy after 300s — transcript may be incomplete")
 
     check_and_alert("final")
+    # Whisper runs ~20 s behind the audio, so the end of the call is often
+    # transcribed only after hang-up: give the judge one last look at it.
+    if use_judge:
+        if judge_thread:
+            judge_thread.join(timeout=60)
+        judge_check("final")
 
     # Send the Whisper-only transcript to the app for accurate history display.
     # Vosk is kept for real-time scam detection but excluded from user-facing text.
