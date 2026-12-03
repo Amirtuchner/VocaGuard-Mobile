@@ -143,10 +143,23 @@ fun HomeTab(
     // call shows just a silent notification (2026-11-24). Re-checked on every resume
     // so the warning disappears as soon as the user allows it.
     var canFullScreen by remember { mutableStateOf(canUseFullScreenIntent(context)) }
+
+    // Message protection needs Notification Access. New users are offered it during
+    // onboarding (since 1.0.32); users who onboarded earlier never saw that page, so
+    // offer it here once. Hidden for good by "Not now", if the user turned message
+    // scanning off in Settings, or as soon as access is granted (re-checked on resume).
+    val detectionSettings = remember { DetectionSettings.getInstance(context) }
+    var hasMessageAccess by remember { mutableStateOf(permissionsManager.hasNotificationListenerAccess()) }
+    var messageCardDismissed by remember { mutableStateOf(detectionSettings.messageProtectionCardDismissed) }
+    val showMessageCard = !hasMessageAccess && !messageCardDismissed && detectionSettings.messageScanEnabled
+
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME) canFullScreen = canUseFullScreenIntent(context)
+            if (event == Lifecycle.Event.ON_RESUME) {
+                canFullScreen = canUseFullScreenIntent(context)
+                hasMessageAccess = permissionsManager.hasNotificationListenerAccess()
+            }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
@@ -313,6 +326,60 @@ fun HomeTab(
                         )
                     ) {
                         Text("Allow full-screen calls")
+                    }
+                }
+            }
+        }
+
+        // Offer message protection to users who onboarded before it existed
+        if (showMessageCard) item {
+            Card(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp),
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.primaryContainer
+                )
+            ) {
+                Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            imageVector = Icons.Default.Shield,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                        Spacer(modifier = Modifier.width(12.dp))
+                        Column {
+                            Text(
+                                text = "New: protect your messages too",
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer
+                            )
+                            Text(
+                                text = "VocaGuard can warn you about scam messages and links " +
+                                    "on WhatsApp, SMS, Telegram, Messenger and Instagram — " +
+                                    "like \"Hi Mom, this is my new number\". Messages are " +
+                                    "checked on your phone.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer
+                            )
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.End,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        TextButton(onClick = {
+                            detectionSettings.messageProtectionCardDismissed = true
+                            messageCardDismissed = true
+                        }) { Text("Not now") }
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Button(onClick = { permissionsManager.openNotificationListenerSettings() }) {
+                            Text("Turn on")
+                        }
                     }
                 }
             }

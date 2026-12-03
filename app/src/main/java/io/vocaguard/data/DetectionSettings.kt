@@ -66,6 +66,11 @@ class DetectionSettings private constructor(context: Context) {
         get() = prefs.getBoolean(KEY_MESSAGE_SCAN, true)
         set(value) = prefs.edit().putBoolean(KEY_MESSAGE_SCAN, value).apply()
 
+    /** The user tapped "Not now" on the home-screen card offering message protection. */
+    var messageProtectionCardDismissed: Boolean
+        get() = prefs.getBoolean(KEY_MESSAGE_CARD_DISMISSED, false)
+        set(value) = prefs.edit().putBoolean(KEY_MESSAGE_CARD_DISMISSED, value).apply()
+
     /**
      * Opt-in: whether VocaGuard may use the device contacts — to show the caller's name
      * and trust known callers. OFF by default for privacy (pilot feedback 2026-11-12: users
@@ -168,6 +173,7 @@ class DetectionSettings private constructor(context: Context) {
         private const val KEY_ENABLE_SOUND = "enable_sound"
         private const val KEY_ENABLE_VIBRATION = "enable_vibration"
         private const val KEY_MESSAGE_SCAN = "message_scan_enabled"
+        private const val KEY_MESSAGE_CARD_DISMISSED = "message_protection_card_dismissed"
         private const val KEY_SHOW_CALLER_NAMES = "show_caller_names"
         private const val KEY_REPORT_ENDPOINT = "report_endpoint_url"
         private const val KEY_THEME = "theme_preference"
