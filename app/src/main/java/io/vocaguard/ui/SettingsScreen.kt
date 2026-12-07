@@ -936,6 +936,83 @@ fun SettingsTab(
             }
         )
     }
+    // The cancel code went through the dialer, so only the user saw the carrier's
+    // answer. Ask before deleting anything; offer fixes if it didn't work.
+    val fwdCheck by viewModel.forwardingCheck.collectAsStateWithLifecycle()
+    fwdCheck?.let { check ->
+        val ctx = androidx.compose.ui.platform.LocalContext.current
+        if (!check.showFixes) {
+            AlertDialog(
+                onDismissRequest = { viewModel.cancelForwardingCheck() },
+                title = { Text("Is call forwarding off?") },
+                text = {
+                    Text("Your phone just showed a message from your carrier. Did it say call " +
+                        "forwarding was cancelled, erased or deactivated?")
+                },
+                confirmButton = {
+                    TextButton(onClick = { viewModel.forwardingCheckAnswer(true) }) { Text("Yes, it's off") }
+                },
+                dismissButton = {
+                    TextButton(onClick = { viewModel.forwardingCheckAnswer(false) }) { Text("No / Not sure") }
+                }
+            )
+        } else {
+            AlertDialog(
+                onDismissRequest = { viewModel.cancelForwardingCheck() },
+                title = { Text("Let's turn call forwarding off") },
+                text = {
+                    Column(
+                        Modifier.verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text("While it's on, your calls go to VocaGuard instead of to you. " +
+                            "Make sure you have mobile signal (and on a dual-SIM phone, use the " +
+                            "SIM you take calls on), then:")
+                        OutlinedButton(
+                            onClick = { viewModel.retryForwardingOff(viewModel.deactivationCode()) },
+                            modifier = Modifier.fillMaxWidth()
+                        ) { Text("Try again") }
+                        viewModel.strongDeactivationCode?.let { strong ->
+                            OutlinedButton(
+                                onClick = { viewModel.retryForwardingOff(strong) },
+                                modifier = Modifier.fillMaxWidth()
+                            ) { Text("Cancel all forwarding ($strong)") }
+                        }
+                        OutlinedButton(
+                            onClick = {
+                                try {
+                                    ctx.startActivity(Intent(android.telecom.TelecomManager.ACTION_SHOW_CALL_SETTINGS)
+                                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                                } catch (_: Exception) { }
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) { Text("Open phone call settings") }
+                        Text("In call settings, look for Call forwarding (on Samsung: Supplementary " +
+                            "services → Call forwarding) and turn \"Always forward\" off. If nothing " +
+                            "works, your carrier can turn it off for you.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(
+                            if (check.thenUninstall)
+                                "If you uninstall anyway, we'll text you how to turn it off."
+                            else
+                                "If you delete anyway and calls still come to us, we'll text you how to turn it off.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                },
+                confirmButton = {
+                    TextButton(onClick = { viewModel.forwardingCheckAnswer(true) }) { Text("It's off now") }
+                },
+                dismissButton = {
+                    TextButton(onClick = { viewModel.proceedWithForwardingOn() }) {
+                        Text(if (check.thenUninstall) "Uninstall anyway" else "Delete anyway",
+                            color = MaterialTheme.colorScheme.error)
+                    }
+                }
+            )
+        }
+    }
     SnackbarHost(
         hostState = snackbarHostState,
         modifier = Modifier.align(Alignment.BottomCenter)

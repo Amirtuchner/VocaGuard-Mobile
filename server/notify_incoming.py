@@ -73,21 +73,75 @@ def get_fcm_token_for_number(phone_number: str) -> str:
             if row and row[0]:
                 _log(f"token source=DB for '{phone_number}' tail={row[0][-10:]}")
                 return row[0]
-            _log(f"token source=DB MISS for '{phone_number}' -> using fallback file")
+            _log(f"token source=DB MISS for '{phone_number}'")
         except Exception as e:
             sys.stdout.write(f'VERBOSE "DB lookup warning: {e}" 1\n')
             sys.stdout.flush()
-            _log(f"token DB error: {e} -> using fallback file")
+            _log(f"token DB error: {e}")
     else:
-        _log("token: EMPTY diversion_number -> using fallback file")
-    # Fallback: single-user token file
+        _log("token: EMPTY diversion_number")
+    # No single-user fallback file any more (2026-12-07): it held a long-dead token,
+    # and pushing a call for an unknown number to whoever's token sat in it could
+    # only misroute (a deleted user's stale forwarding hit it that day).
+    return ""
+
+
+DELETED_SMS_WINDOW = 30 * 86400   # matches token_server.DELETED_NUMBER_DAYS
+
+
+def _handle_deleted_number(diversion_number: str, called_did: str) -> bool:
+    """A forwarded call for nobody: is it a recently deleted account whose ##21#
+    didn't take? If so, text them ONCE how to stop forwarding. True if it matched."""
+    div = re.sub(r"[^0-9]", "", diversion_number or "")
+    did = re.sub(r"[^0-9]", "", called_did or "")
+    since = time.time() - DELETED_SMS_WINDOW
     try:
-        t = open(FCM_TOKEN_FILE).read().strip()
-        _log(f"token source=FALLBACK_FILE tail={t[-10:]}")
-        return t
-    except Exception:
-        _log("token: no fallback file, returning EMPTY")
-        return ""
+        conn = sqlite3.connect(DB_PATH, timeout=30)
+        row = None
+        if len(div) >= 8:
+            row = conn.execute(
+                "SELECT phone_number, sms_at FROM deleted_numbers "
+                "WHERE phone_number LIKE ? AND deleted_at > ?",
+                (f"%{div[-9:]}", since)).fetchone()
+        if not row and did:
+            # Dedicated DID, Diversion stripped: only trust a DID no one else claims.
+            rows = conn.execute(
+                "SELECT phone_number, sms_at FROM deleted_numbers "
+                "WHERE replace(replace(did_number,'+',''),' ','') = ? AND deleted_at > ?",
+                (did, since)).fetchall()
+            row = rows[0] if len(rows) == 1 else None
+        if not row:
+            conn.close()
+            return False
+        phone, sms_at = row
+        if not sms_at:
+            conn.execute("UPDATE deleted_numbers SET sms_at=? WHERE phone_number=?",
+                         (time.time(), phone))
+            conn.commit()
+        conn.close()
+        _log(f"call for DELETED account …{phone[-4:]} sms_already={bool(sms_at)}")
+        if not sms_at:
+            _send_deleted_sms(phone)
+        return True
+    except Exception as e:
+        _log(f"deleted-number check error: {e}")
+        return False
+
+
+def _send_deleted_sms(phone_digits: str):
+    try:
+        sid      = open("/opt/vocaguard/twilio_sid.txt").read().strip()
+        tok      = open("/opt/vocaguard/twilio_token.txt").read().strip()
+        from_num = open("/opt/vocaguard/twilio_number.txt").read().strip()
+        from twilio.rest import Client
+        body = ("VocaGuard: your VocaGuard account was deleted, but your phone is still "
+                "forwarding calls to VocaGuard, so callers can't reach you. To fix it, "
+                "dial ##002# from your phone, or turn off Call forwarding in your "
+                "phone's call settings.")
+        sms = Client(sid, tok).messages.create(to=f"+{phone_digits}", from_=from_num, body=body)
+        _log(f"deleted-account SMS sent to …{phone_digits[-4:]} sid={sms.sid}")
+    except Exception as e:
+        _log(f"deleted-account SMS error: {e}")
 
 
 def cleanup_stale_vocaguard_channels():
@@ -333,6 +387,8 @@ def _send_fcm(diversion_number: str, data: dict, called_did: str) -> tuple[str, 
         token = get_token_by_did(called_did) or get_fcm_token_for_number(diversion_number)
         if not token:
             _log("FCM NOT sent: no token")
+            if data.get("type") == "incoming_call":
+                _handle_deleted_number(diversion_number, called_did)
             return "no_token", ""
         if diversion_number:
             data["diversion_number"] = diversion_number
@@ -560,8 +616,10 @@ def main():
     if status == "sent":
         _start_watcher(channel, caller, diversion_number)
 
-    if status == "dead_token":
-        # App is gone — nobody can ever accept. Tell the dialplan to fail fast
+    if status in ("dead_token", "no_token"):
+        # no_token: no account for this number (e.g. deleted, and its ##21# didn't
+        # take). Same fail-fast as before, when such calls hit the dead fallback token.
+        # dead_token: app is gone — nobody can ever accept. Tell the dialplan to fail fast
         # (answer briefly + hang up) instead of fake-ringing the caller for 60s;
         # the short answered call makes the carrier drop the stale *21* rule.
         agi_set_variable("VG_DEAD_TOKEN", "1")

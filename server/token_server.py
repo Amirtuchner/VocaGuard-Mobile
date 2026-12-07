@@ -334,6 +334,18 @@ def init_db():
             created_at  REAL NOT NULL
         )
     """)
+    # Numbers whose account was deleted, kept DELETED_NUMBER_DAYS (2026-12-07).
+    # If the app's ##21# didn't take, the carrier keeps forwarding their calls to us
+    # after the account is gone; notify_incoming.py then texts them once how to stop
+    # it. Phone + their old DID only — nothing else about the account survives.
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS deleted_numbers (
+            phone_number TEXT PRIMARY KEY,
+            did_number   TEXT,
+            deleted_at   REAL NOT NULL,
+            sms_at       REAL
+        )
+    """)
     conn.execute("""
         CREATE TABLE IF NOT EXISTS did_pool (
             did_number  TEXT PRIMARY KEY,
@@ -544,6 +556,8 @@ def register_user(phone: str, fcm_token: str, srtp: bool = False) -> dict:
 
     # A number that had an account before keeps its original trial start.
     prior_trial = _prior_trial_start(conn, phone)
+    # Back with a new account: forwarding to us is wanted again.
+    conn.execute("DELETE FROM deleted_numbers WHERE phone_number=?", (phone,))
     conn.execute(
         "INSERT INTO users (phone_number, fcm_token, sip_extension, sip_password, created_at) "
         "VALUES (?, ?, ?, ?, COALESCE(?, CURRENT_TIMESTAMP))",
@@ -1234,6 +1248,7 @@ def update_fcm_token(phone: str, fcm_token: str) -> bool:
     return updated
 
 
+DELETED_NUMBER_DAYS = 30   # privacy policy §2: stale-forwarding safety net
 TRIAL_HISTORY_DAYS = 730   # how long a deleted account's trial start is remembered
 
 
@@ -1277,6 +1292,13 @@ def delete_user(phone: str) -> bool:
             return False
         ext = row[0]
         _remember_trial(conn, phone)
+        # Safety net for a ##21# that didn't take: remember the number (and the DID
+        # its forwarding points at) so a stale forwarded call can text them once.
+        did = conn.execute("SELECT did_number FROM users WHERE phone_number=?", (phone,)).fetchone()
+        conn.execute("DELETE FROM deleted_numbers WHERE deleted_at < ?",
+                     (time.time() - DELETED_NUMBER_DAYS * 86400,))
+        conn.execute("INSERT OR REPLACE INTO deleted_numbers (phone_number, did_number, deleted_at) "
+                     "VALUES (?, ?, ?)", (phone, did[0] if did else None, time.time()))
         conn.execute("DELETE FROM users WHERE phone_number=?", (phone,))
         # Return their dedicated DID to the pool. It is only re-assigned after
         # DID_QUARANTINE_DAYS without calls (stale forwarding protection).

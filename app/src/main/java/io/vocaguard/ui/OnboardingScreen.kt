@@ -18,6 +18,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
 import android.telephony.TelephonyManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -39,8 +41,25 @@ import io.vocaguard.service.ServerDetectionManager
 // 2026-12-02: message protection (notification access) is back as an OPTIONAL page —
 // link checking is useless if nobody grants access — with a plain Skip, no warning.
 // The page also serves as Play's required disclosure before notification access.
-private const val TOTAL_STEPS = 5  // Terms · Activate · Keep-running (battery) · Messages · Done
-private const val MESSAGES_STEP = 3
+// 2026-12-07: + Permissions step (explained, instead of system dialogs on first launch).
+private const val TOTAL_STEPS = 6  // Terms · Permissions · Activate · Keep-running · Messages · Done
+private const val PERMISSIONS_STEP = 1
+private const val ACTIVATE_STEP = 2
+private const val BATTERY_STEP = 3
+private const val MESSAGES_STEP = 4
+
+/** Android 14+: may this app show a full-screen ring on the lock screen? */
+private fun canFullScreen(context: android.content.Context): Boolean =
+    android.os.Build.VERSION.SDK_INT < 34 ||
+        context.getSystemService(android.app.NotificationManager::class.java).canUseFullScreenIntent()
+
+private fun missingPermissions(context: android.content.Context): List<String> =
+    PermissionsManager.REQUIRED_PERMISSIONS.filter {
+        // POST_NOTIFICATIONS is only a runtime permission from Android 13.
+        (it != android.Manifest.permission.POST_NOTIFICATIONS || android.os.Build.VERSION.SDK_INT >= 33) &&
+        androidx.core.content.ContextCompat.checkSelfPermission(context, it) !=
+            android.content.pm.PackageManager.PERMISSION_GRANTED
+    }
 
 /** True if the app is exempt from battery optimization (won't be frozen in the background). */
 private fun isBatteryUnrestricted(context: android.content.Context): Boolean {
@@ -68,9 +87,25 @@ fun OnboardingScreen(
     var callScreeningOk  by remember { mutableStateOf(permissionsManager.isCallScreeningEnabled()) }
     var notificationListenerOk by remember { mutableStateOf(permissionsManager.hasNotificationListenerAccess()) }
     var batteryUnrestricted by remember { mutableStateOf(isBatteryUnrestricted(context)) }
+    var missingPerms by remember { mutableStateOf(missingPermissions(context)) }
+    var fullScreenOk by remember { mutableStateOf(canFullScreen(context)) }
+    // After a request comes back still missing something with no rationale to show,
+    // Android won't ask again: only the app's settings page can grant it now.
+    var permsBlocked by remember { mutableStateOf(false) }
+    val permissionsLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) {
+        missingPerms = missingPermissions(context)
+        val act = context as? android.app.Activity
+        permsBlocked = missingPerms.isNotEmpty() && act != null &&
+            missingPerms.none { p -> act.shouldShowRequestPermissionRationale(p) }
+    }
     DisposableEffect(lifecycleOwner) {
         val obs = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
+                missingPerms = missingPermissions(context)
+                if (missingPerms.isEmpty()) permsBlocked = false
+                fullScreenOk = canFullScreen(context)
                 callScreeningOk = permissionsManager.isCallScreeningEnabled()
                 notificationListenerOk = permissionsManager.hasNotificationListenerAccess()
                 batteryUnrestricted = isBatteryUnrestricted(context)
@@ -146,8 +181,18 @@ fun OnboardingScreen(
     }
     // Soft-gate: if the user tries to move past the battery step without granting it,
     // warn once that calls may be missed — but let them proceed (no hard block).
-    val BATTERY_STEP = 2
     var showBatteryWarning by remember { mutableStateOf(false) }
+    var showPermsWarning by remember { mutableStateOf(false) }
+    val requestPerms: () -> Unit = {
+        if (permsBlocked) {
+            context.startActivity(
+                Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                    Uri.fromParts("package", context.packageName, null))
+            )
+        } else {
+            permissionsLauncher.launch(PermissionsManager.REQUIRED_PERMISSIONS)
+        }
+    }
 
     val totalSteps = TOTAL_STEPS
     val displayStep = step
@@ -190,7 +235,21 @@ fun OnboardingScreen(
                     accepted       = termsAccepted,
                     onAcceptChange = { termsAccepted = it }
                 )
-                1 -> RegistrationStep(
+                PERMISSIONS_STEP -> PermissionsStep(
+                    allGranted    = missingPerms.isEmpty(),
+                    blocked       = permsBlocked,
+                    onAllow       = requestPerms,
+                    fullScreenOk  = fullScreenOk,
+                    onAllowFullScreen = {
+                        try {
+                            context.startActivity(
+                                Intent(android.provider.Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT,
+                                    Uri.fromParts("package", context.packageName, null))
+                            )
+                        } catch (_: Exception) { }
+                    }
+                )
+                ACTIVATE_STEP -> RegistrationStep(
                     phoneInput      = serverPhoneInput,
                     onPhoneChange   = viewModel::updateServerPhoneInput,
                     // Manual "Register this number" also enables forwarding silently.
@@ -214,7 +273,7 @@ fun OnboardingScreen(
                     onResendCode    = viewModel::resendSmsCode,
                     onCancelCode    = viewModel::cancelSmsVerification
                 )
-                2 -> BatteryOptimizationStep(
+                BATTERY_STEP -> BatteryOptimizationStep(
                     isDone   = batteryUnrestricted,
                     onEnable = enableBattery
                 )
@@ -222,7 +281,7 @@ fun OnboardingScreen(
                     isDone   = notificationListenerOk,
                     onEnable = { permissionsManager.openNotificationListenerSettings() }
                 )
-                4 -> AllSetStep(
+                TOTAL_STEPS - 1 -> AllSetStep(
                     isRegistered         = serverRegistered,
                     callScreeningOk      = callScreeningOk,
                     onEnableCallScreening = { callScreeningLauncher.launch(permissionsManager.createCallScreeningIntent()) }
@@ -249,12 +308,19 @@ fun OnboardingScreen(
                 onClick = {
                     when {
                         // Soft-gate: skipping the battery step un-granted risks missed calls.
+                        step == PERMISSIONS_STEP && missingPerms.isNotEmpty() -> showPermsWarning = true
                         step == BATTERY_STEP && !batteryUnrestricted -> showBatteryWarning = true
                         step < lastStep -> nextStep()
                         else -> onFinish()
                     }
                 },
-                enabled = step != 0 || termsAccepted,
+                // Activate is the one step the app can't work without: no account,
+                // no forwarding, no protection. (It offers manual entry if detection fails.)
+                enabled = when (step) {
+                    0 -> termsAccepted
+                    ACTIVATE_STEP -> serverRegistered
+                    else -> true
+                },
                 modifier = Modifier.defaultMinSize(minWidth = 120.dp)
             ) {
                 Text(when {
@@ -265,6 +331,24 @@ fun OnboardingScreen(
                 })
             }
         }
+    }
+
+    if (showPermsWarning) {
+        AlertDialog(
+            onDismissRequest = { showPermsWarning = false },
+            icon = { Icon(Icons.Default.Warning, contentDescription = null) },
+            title = { Text("VocaGuard can't connect calls yet") },
+            text = {
+                Text("Without these permissions your protected calls can't ring or be answered. " +
+                    "You can allow them now, or later from the home screen.")
+            },
+            confirmButton = {
+                TextButton(onClick = { showPermsWarning = false; requestPerms() }) { Text("Allow") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showPermsWarning = false; nextStep() }) { Text("Skip anyway") }
+            }
+        )
     }
 
     if (showBatteryWarning) {
@@ -314,6 +398,11 @@ private fun TermsStep(accepted: Boolean, onAcceptChange: (Boolean) -> Unit) {
         val langCtx = LocalContext.current
         val langDs = remember { io.vocaguard.data.DetectionSettings.getInstance(langCtx) }
         val selectedLang = io.vocaguard.LocaleHelper.uiLanguage(langDs.locale)
+        // Only the spoken alerts change for now (screens are English until the UI is
+        // translated), so say so — an unlabelled "עברית" that changed nothing on
+        // screen looked broken (2026-12-07 setup review).
+        Text("Voice alert language", style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf(
                 Triple("English", "en-US", "en"),
@@ -338,12 +427,25 @@ private fun TermsStep(accepted: Boolean, onAcceptChange: (Boolean) -> Unit) {
             }
         }
 
-        StepIcon(icon = Icons.Default.Description, isDone = accepted)
+        // Staff access hides behind a long-press on the title: a visible "Employee /
+        // admin access" button on every new user's first screen was just noise.
+        var showAdminDialog by remember { mutableStateOf(false) }
+        StepIcon(icon = Icons.Default.Shield, isDone = accepted)
         Text(
-            "Terms of Use and Privacy Policy",
+            "Welcome to VocaGuard",
             style = MaterialTheme.typography.headlineSmall,
             fontWeight = FontWeight.Bold,
-            textAlign = TextAlign.Center
+            textAlign = TextAlign.Center,
+            modifier = Modifier.pointerInput(Unit) {
+                detectTapGestures(onLongPress = { showAdminDialog = true })
+            }
+        )
+        Text(
+            "VocaGuard listens to calls from unknown numbers and warns you the moment it " +
+            "hears a scam.",
+            style = MaterialTheme.typography.bodyLarge,
+            textAlign = TextAlign.Center,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         // Prominent, plain-language privacy promise — directly addresses users' top
         // concern: that granting permissions gives the app "control of my contacts"
@@ -372,7 +474,11 @@ private fun TermsStep(accepted: Boolean, onAcceptChange: (Boolean) -> Unit) {
                 )
             }
         }
-        Surface(
+        var showFullTerms by remember { mutableStateOf(false) }
+        TextButton(onClick = { showFullTerms = !showFullTerms }) {
+            Text(if (showFullTerms) "Hide the full terms" else "Read the full Terms of Use and Privacy Policy")
+        }
+        if (showFullTerms) Surface(
             modifier = Modifier.fillMaxWidth(),
             color = MaterialTheme.colorScheme.surfaceVariant,
             shape = MaterialTheme.shapes.medium
@@ -386,8 +492,7 @@ private fun TermsStep(accepted: Boolean, onAcceptChange: (Boolean) -> Unit) {
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.fillMaxWidth(),
-                    textAlign = TextAlign.End
+                    modifier = Modifier.fillMaxWidth()
                 )
                 TermsBullet("VocaGuard routes your calls through a secure server to detect scams in real time.")
                 TermsBullet("No call audio is stored. Audio is processed in memory and discarded immediately after the call.")
@@ -403,8 +508,7 @@ private fun TermsStep(accepted: Boolean, onAcceptChange: (Boolean) -> Unit) {
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.fillMaxWidth(),
-                    textAlign = TextAlign.End
+                    modifier = Modifier.fillMaxWidth()
                 )
                 TermsBullet("Your phone number and FCM device token are stored on our server (Hetzner, Germany) to route scam alerts to your device. You can request deletion at any time.")
                 TermsBullet("Call transcripts of flagged calls are stored locally on your device only and are never uploaded to our servers.")
@@ -434,7 +538,7 @@ private fun TermsStep(accepted: Boolean, onAcceptChange: (Boolean) -> Unit) {
 
         // Employee / admin access — VocaGuard staff enter a key to use the app for
         // free (no payment details; skips the paywall). Internal; English-only.
-        var showAdminDialog by remember { mutableStateOf(false) }
+        // Opened by long-pressing the title above.
         var adminKey by remember { mutableStateOf("") }
         var adminError by remember { mutableStateOf(false) }
         var adminOk by remember { mutableStateOf(false) }
@@ -444,10 +548,6 @@ private fun TermsStep(accepted: Boolean, onAcceptChange: (Boolean) -> Unit) {
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.primary
             )
-        } else {
-            TextButton(onClick = { showAdminDialog = true }) {
-                Text("Employee / admin access")
-            }
         }
         if (showAdminDialog) {
             AlertDialog(
@@ -489,13 +589,11 @@ private fun TermsStep(accepted: Boolean, onAcceptChange: (Boolean) -> Unit) {
 @Composable
 private fun TermsBullet(text: String) {
     Row(verticalAlignment = Alignment.Top, modifier = Modifier.fillMaxWidth()) {
+        Text("•  ", style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(text, style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.End,
             modifier = Modifier.weight(1f))
-        Spacer(Modifier.width(4.dp))
-        Text("  •", style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
@@ -574,9 +672,6 @@ private fun RegistrationStep(
     // Manual entry only once automatic detection has failed (or a typed number needs
     // fixing): the detection call is reliable and proves the number, typing isn't.
     val showManual = detectionFailed || phoneWarning != null
-    // Carrier-aware cancel code for the uninstall note: ##21# on GSM, *73 on Verizon.
-    val stepContext = LocalContext.current
-    val deactivationCode = remember { ServerDetectionManager.getDeactivationCode(stepContext) }
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(16.dp)
@@ -672,37 +767,19 @@ private fun RegistrationStep(
         }
         }
         if (status.isNotEmpty()) {
+            // Progress ("Detecting your number…") used to show in red — everything
+            // that wasn't "registered" counted as an error. Only real failures are red.
+            val failed = Regex("couldn't|could not|failed|invalid|error", RegexOption.IGNORE_CASE)
+                .containsMatchIn(status)
             Text(
                 text = status,
-                style = MaterialTheme.typography.bodySmall,
+                style = MaterialTheme.typography.bodyMedium,
                 color = when {
-                    isRegistered         -> MaterialTheme.colorScheme.primary
-                    smsCodePhone != null -> MaterialTheme.colorScheme.onSurfaceVariant
-                    else                 -> MaterialTheme.colorScheme.error
+                    isRegistered -> MaterialTheme.colorScheme.primary
+                    failed       -> MaterialTheme.colorScheme.error
+                    else         -> MaterialTheme.colorScheme.onSurfaceVariant
                 },
                 textAlign = TextAlign.Center
-            )
-        }
-        // Forwarding survives uninstall (it lives at the carrier, not on the phone),
-        // so users must be told to turn it off BEFORE removing the app.
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            color = MaterialTheme.colorScheme.surfaceVariant,
-            shape = MaterialTheme.shapes.medium
-        ) {
-            Text(
-                // Bold label only: draws the eye to the one note whose miss costs calls.
-                text = androidx.compose.ui.text.buildAnnotatedString {
-                    withStyle(androidx.compose.ui.text.SpanStyle(fontWeight = FontWeight.Bold)) {
-                        append("Important:")
-                    }
-                    append(" to remove VocaGuard, use Settings → Uninstall VocaGuard. It turns " +
-                        "off call forwarding for you. If you remove the app another way, first " +
-                        "dial $deactivationCode, or your calls won't reach you.")
-                },
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(12.dp)
             )
         }
     }
@@ -815,6 +892,101 @@ private fun AllSetStep(
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center
+        )
+        // Forwarding lives at the carrier and survives uninstall. Said here, after
+        // setup, as a tip — on the Activate screen it read as "this app can break your
+        // calls" at the moment people decide whether to trust it (2026-12-07).
+        if (isRegistered) {
+            val ctx = LocalContext.current
+            val code = remember { ServerDetectionManager.getDeactivationCode(ctx) }
+            Spacer(Modifier.height(8.dp))
+            Text(
+                text = "Tip: to remove VocaGuard later, use Settings → Uninstall VocaGuard. It " +
+                    "switches your calls back to normal for you. (Removing it another way? " +
+                    "Dial $code first.)",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center
+            )
+        }
+    }
+}
+
+/** Explains the runtime permissions BEFORE Android's dialogs appear, and recovers
+ *  when they were denied for good (only the app's settings page can grant them). */
+@Composable
+private fun PermissionsStep(
+    allGranted: Boolean,
+    blocked: Boolean,
+    onAllow: () -> Unit,
+    fullScreenOk: Boolean,
+    onAllowFullScreen: () -> Unit,
+) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        StepIcon(icon = Icons.Default.Security, isDone = allGranted && fullScreenOk)
+        Text(
+            "Let VocaGuard handle your calls",
+            style = MaterialTheme.typography.headlineSmall,
+            fontWeight = FontWeight.Bold,
+            textAlign = TextAlign.Center
+        )
+        Text(
+            "Android will ask you to allow a few things. Here's why:",
+            style = MaterialTheme.typography.bodyLarge,
+            textAlign = TextAlign.Center,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        PermissionReason(Icons.Default.Phone, "Phone calls",
+            "to ring you and connect your protected calls")
+        PermissionReason(Icons.Default.Mic, "Microphone",
+            "so the caller can hear you on protected calls")
+        PermissionReason(Icons.Default.Notifications, "Notifications",
+            "to ring for incoming calls and warn you about scams")
+        if (!allGranted) {
+            Button(onClick = onAllow, modifier = Modifier.fillMaxWidth()) {
+                Text(if (blocked) "Open settings to allow" else "Allow")
+            }
+            if (blocked) {
+                Text(
+                    "Android won't ask again. In settings, tap Permissions and allow Phone, " +
+                        "Microphone and Notifications, then come back.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    textAlign = TextAlign.Center,
+                    color = MaterialTheme.colorScheme.error
+                )
+            }
+        } else if (!fullScreenOk) {
+            // Android 14+: without this, a call on a locked phone is only a notification.
+            Text(
+                "One more: let calls appear on your lock screen.",
+                style = MaterialTheme.typography.bodyMedium,
+                textAlign = TextAlign.Center
+            )
+            Button(onClick = onAllowFullScreen, modifier = Modifier.fillMaxWidth()) {
+                Text("Allow full-screen calls")
+            }
+        } else {
+            Text("✓ Done", style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+        }
+    }
+}
+
+@Composable
+private fun PermissionReason(icon: ImageVector, title: String, why: String) {
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(24.dp))
+        Spacer(Modifier.width(12.dp))
+        Text(
+            androidx.compose.ui.text.buildAnnotatedString {
+                withStyle(androidx.compose.ui.text.SpanStyle(fontWeight = FontWeight.Bold)) { append(title) }
+                append(" — $why")
+            },
+            style = MaterialTheme.typography.bodyMedium
         )
     }
 }

@@ -214,10 +214,15 @@ class MainActivity : ComponentActivity() {
         // Back in the app: the "tap to finish setup" notification has done its job.
         VocaGuardFcmService.cancelSetupNotification(this)
         BillingManager.getInstance(this).refresh()
+        // During setup the permissions step asks, with an explanation first. Popping
+        // the system dialogs over the Terms screen on first launch, unexplained, was
+        // the first thing a new user saw (2026-12-07 setup review).
         val missing = PermissionsManager.REQUIRED_PERMISSIONS.filter { perm ->
             checkSelfPermission(perm) != android.content.pm.PackageManager.PERMISSION_GRANTED
         }.toTypedArray()
-        if (missing.isNotEmpty()) requestPermissionsLauncher.launch(missing)
+        if (missing.isNotEmpty() && DetectionSettings.getInstance(this).onboardingComplete) {
+            requestPermissionsLauncher.launch(missing)
+        }
 
         VocaGuardSipManager.ensureRegistered()
         maybePromptForwardingUpdate()

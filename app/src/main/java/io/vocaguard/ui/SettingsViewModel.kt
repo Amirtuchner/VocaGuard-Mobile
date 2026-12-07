@@ -412,6 +412,76 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     private val _accountDeleted = MutableStateFlow(false)
     val accountDeleted: StateFlow<Boolean> = _accountDeleted.asStateFlow()
 
+    /** A delete/uninstall paused because the app couldn't see whether the carrier
+     *  accepted the cancel code (it went through the dialer). The UI asks the user
+     *  what their phone showed, then calls [forwardingCheckAnswer]. 2026-12-07: a
+     *  user's ##21# silently failed; their account was deleted and calls kept being
+     *  forwarded to a number with nothing behind it. */
+    data class ForwardingCheck(
+        val thenUninstall: Boolean,
+        val reason: String?,
+        val note: String,
+        /** The user already said it didn't work / wasn't sure: show the fix steps. */
+        val showFixes: Boolean = false,
+    )
+    private val _forwardingCheck = MutableStateFlow<ForwardingCheck?>(null)
+    val forwardingCheck: StateFlow<ForwardingCheck?> = _forwardingCheck.asStateFlow()
+
+    /** ##21# on GSM; ##002# (cancel EVERY forwarding type) is the stronger retry. */
+    fun deactivationCode(): String = sdm.getDeactivationCode(getApplication())
+    val strongDeactivationCode: String? get() =
+        deactivationCode().takeIf { it.startsWith("##") }?.let { "##002#" }
+
+    /** The user's answer to "did your phone say forwarding was cancelled?". */
+    fun forwardingCheckAnswer(cancelled: Boolean) {
+        val c = _forwardingCheck.value ?: return
+        if (cancelled) {
+            _forwardingCheck.value = null
+            deleteAccount(c.thenUninstall, c.reason, c.note, forwardingOff = true)
+        } else {
+            _forwardingCheck.value = c.copy(showFixes = true)
+        }
+    }
+
+    /** "Try again" from the fix steps: re-send a cancel code, then ask again. */
+    fun retryForwardingOff(code: String) {
+        val c = _forwardingCheck.value ?: return
+        viewModelScope.launch {
+            _forwardingCheck.value = null
+            _accountBusy.value = true
+            _deleteDataStatus.value = "Turning off call forwarding…"
+            val r = disableForwardingNow(code)
+            _accountBusy.value = false
+            when (r) {
+                ForwardingOff.CONFIRMED -> {
+                    setCallForwardingEnabled(false)
+                    deleteAccount(c.thenUninstall, c.reason, c.note, forwardingOff = true)
+                }
+                // Back to the question: what did the phone show this time?
+                else -> { _deleteDataStatus.value = ""; _forwardingCheck.value = c.copy(showFixes = false) }
+            }
+        }
+    }
+
+    /** Gave up on turning forwarding off. Delete: go ahead (the server remembers the
+     *  number 30 days and texts them if a forwarded call still arrives). Uninstall:
+     *  KEEP the account, so the server's uninstall SMS (dead push token) still fires. */
+    fun proceedWithForwardingOn() {
+        val c = _forwardingCheck.value ?: return
+        _forwardingCheck.value = null
+        if (c.thenUninstall) {
+            _deleteDataStatus.value = ""
+            openUninstallPrompt()
+        } else {
+            deleteAccount(false, c.reason, c.note, forwardingOff = true)
+        }
+    }
+
+    fun cancelForwardingCheck() {
+        _forwardingCheck.value = null
+        _deleteDataStatus.value = ""
+    }
+
     /**
      * "Delete my account" (and the first part of "Uninstall VocaGuard"):
      *  1. turn off call forwarding — it lives at the carrier and would otherwise keep
@@ -423,21 +493,34 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
      * that can delete the account later. With [thenUninstall], Android's uninstall
      * prompt opens at the end.
      */
-    fun deleteAccount(thenUninstall: Boolean, reason: String? = null, note: String = "") {
+    fun deleteAccount(
+        thenUninstall: Boolean, reason: String? = null, note: String = "",
+        forwardingOff: Boolean = false,
+    ) {
         if (_accountBusy.value) return
         viewModelScope.launch {
             _accountBusy.value = true
             try {
-                if (sdm.isRegistered() || detectionSettings.callForwardingEnabled) {
+                if (!forwardingOff && (sdm.isRegistered() || detectionSettings.callForwardingEnabled)) {
                     _deleteDataStatus.value = "Turning off call forwarding…"
-                    if (!disableForwardingNow()) {
-                        _deleteDataStatus.value =
-                            "Couldn't turn off call forwarding. Dial ${sdm.getDeactivationCode(getApplication())} " +
-                            "from your phone, then try again."
-                        return@launch
+                    when (disableForwardingNow()) {
+                        ForwardingOff.FAILED -> {
+                            _deleteDataStatus.value =
+                                "Couldn't turn off call forwarding. Dial ${sdm.getDeactivationCode(getApplication())} " +
+                                "from your phone, then try again."
+                            return@launch
+                        }
+                        // Went through the dialer: only the user saw the carrier's answer.
+                        ForwardingOff.UNCONFIRMED -> {
+                            _deleteDataStatus.value = ""
+                            _forwardingCheck.value = ForwardingCheck(thenUninstall, reason, note)
+                            return@launch
+                        }
+                        ForwardingOff.CONFIRMED -> Unit
                     }
                     setCallForwardingEnabled(false)
                 }
+                if (forwardingOff) setCallForwardingEnabled(false)
                 _deleteDataStatus.value = "Deleting your account…"
                 if (!sdm.deleteFromServer(reason, note)) {
                     _deleteDataStatus.value =
@@ -479,21 +562,27 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
 
     /** Cancel call forwarding: silent USSD first; if the carrier rejects that, dial the
      *  code (the dialer shows the carrier's answer). False only if neither could run. */
-    private suspend fun disableForwardingNow(): Boolean {
-        val code = sdm.getDeactivationCode(getApplication())
+    enum class ForwardingOff { CONFIRMED, UNCONFIRMED, FAILED }
+
+    /** Send the cancel code. CONFIRMED only when the carrier answered the silent
+     *  request; via the dialer the answer is on screen where the app can't read it
+     *  (Android lets only the system phone app query forwarding status). */
+    private suspend fun disableForwardingNow(
+        code: String = sdm.getDeactivationCode(getApplication())
+    ): ForwardingOff {
         val silentOk = kotlinx.coroutines.withTimeoutOrNull(12_000) { trySilentUssd(code) } ?: false
         Log.i("VGAccount", "cancel forwarding silent ok=$silentOk code=$code")
-        if (silentOk) return true
+        if (silentOk) return ForwardingOff.CONFIRMED
         return try {
             context.startActivity(
                 Intent(Intent.ACTION_CALL, Uri.fromParts("tel", code, null))
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             )
-            kotlinx.coroutines.delay(6_000)   // let the carrier answer before moving on
-            true
+            kotlinx.coroutines.delay(6_000)   // let the carrier answer before asking the user
+            ForwardingOff.UNCONFIRMED
         } catch (e: Exception) {
             Log.w("VGAccount", "dialing $code failed: ${e.message}")
-            false
+            ForwardingOff.FAILED
         }
     }
 
@@ -875,7 +964,13 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
                 tm.sendUssdRequest(code, object : android.telephony.TelephonyManager.UssdResponseCallback() {
                     override fun onReceiveUssdResponse(
                         t: android.telephony.TelephonyManager, request: String, response: CharSequence
-                    ) { if (cont.isActive) cont.resume(true) }
+                    ) {
+                        // A reply isn't a yes: carriers answer "Erasure unsuccessful" too.
+                        val failed = Regex("unsuccess|fail|error|not |denied|נכשל|שגיאה|не ",
+                            RegexOption.IGNORE_CASE).containsMatchIn(response)
+                        Log.i("VGAccount", "USSD $request reply='$response' failed=$failed")
+                        if (cont.isActive) cont.resume(!failed)
+                    }
                     override fun onReceiveUssdResponseFailed(
                         t: android.telephony.TelephonyManager, request: String, failureCode: Int
                     ) { if (cont.isActive) cont.resume(false) }
@@ -909,7 +1004,7 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch {
             _forwardingBusy.value = true
             try {
-                if (disableForwardingNow()) setCallForwardingEnabled(false)
+                if (disableForwardingNow() != ForwardingOff.FAILED) setCallForwardingEnabled(false)
             } finally {
                 _forwardingBusy.value = false
             }
