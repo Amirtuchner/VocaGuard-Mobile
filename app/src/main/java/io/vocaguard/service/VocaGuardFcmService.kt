@@ -46,6 +46,35 @@ class VocaGuardFcmService : FirebaseMessagingService() {
          *  out of "Connecting" instead of bridging into a dead call. */
         val callGoneFlow = MutableStateFlow<String?>(null)
 
+        /** Channels of calls that are over before being answered (call_cancelled
+         *  push or 410 call_gone). A ring screen must never ring for one of these:
+         *  when Android blocks a background launch it can still keep that launch
+         *  around and surface it later — e.g. when the user taps the NEXT call's
+         *  notification (2026-12-07). Bounded; only recent channels matter. */
+        private val goneChannels = java.util.Collections.synchronizedSet(LinkedHashSet<String>())
+
+        fun markCallGone(channel: String) {
+            if (channel.isBlank()) return
+            synchronized(goneChannels) {
+                goneChannels.add(channel)
+                while (goneChannels.size > 20) goneChannels.remove(goneChannels.first())
+            }
+        }
+
+        fun isCallGone(channel: String): Boolean = channel in goneChannels
+
+        /** The newest incoming call pushed to this phone (caller, channel, elapsed-
+         *  realtime ms). A stale ring screen switches to it instead of a dead call. */
+        @Volatile var latestCall: Triple<String, String, Long>? = null
+            private set
+
+        /** The newest call if it's recent and still ringing, else null. */
+        fun liveLatestCall(): Pair<String, String>? {
+            val c = latestCall ?: return null
+            val age = android.os.SystemClock.elapsedRealtime() - c.third
+            return if (age < 90_000 && !isCallGone(c.second)) c.first to c.second else null
+        }
+
         /** The device's own number as verified by the server through the onboarding
          *  CLI-capture call (a brief call that reveals the ANI), plus the ticket that
          *  proves it to /register. SettingsViewModel collects this to register without
@@ -169,6 +198,7 @@ class VocaGuardFcmService : FirebaseMessagingService() {
                             if (response.code == 410) {
                                 // Caller hung up while we were still ringing — no
                                 // bridge is coming, tell the UI the call is gone.
+                                markCallGone(channel)
                                 callGoneFlow.value = channel
                             } else if (response.code == 401 || response.code == 403) {
                                 // Not authorized for this call (no retry will help).
@@ -228,6 +258,7 @@ class VocaGuardFcmService : FirebaseMessagingService() {
                 val callerNumber    = message.data["caller_number"] ?: ""
                 val asteriskChannel = message.data["asterisk_channel"] ?: ""
                 Log.i(TAG, "Call cancelled by server: caller=$callerNumber channel=$asteriskChannel")
+                markCallGone(asteriskChannel)
                 // Dismiss the full-screen/heads-up incoming notification either way
                 getSystemService(NotificationManager::class.java)
                     .cancel(io.vocaguard.ui.IncomingCallActivity.NOTIFICATION_ID)
@@ -375,6 +406,7 @@ class VocaGuardFcmService : FirebaseMessagingService() {
         // arrives in the milliseconds before onCreate() fires is already blocked.
         // Expires after a few seconds, so a launch Android blocks can't wedge it.
         io.vocaguard.ui.IncomingCallActivity.markLaunchRequested()
+        latestCall = Triple(callerNumber, asteriskChannel, android.os.SystemClock.elapsedRealtime())
         // Fresh call — clear any decline flag left over from a previous call so a
         // genuine miss on THIS call still raises a missed-call notification.
         io.vocaguard.ui.IncomingCallActivity.userDeclined = false

@@ -122,6 +122,9 @@ class IncomingCallActivity : ComponentActivity() {
          *  push does NOT raise a "missed call" for a call they deliberately rejected.
          *  Reset by VocaGuardFcmService when a fresh incoming_call arrives. */
         @Volatile var userDeclined = false
+
+        /** Channel the last "shown" call-event was sent for (one ack per call). */
+        @Volatile private var lastShownChannel = ""
     }
 
     private var ringtone: Ringtone? = null
@@ -140,6 +143,9 @@ class IncomingCallActivity : ComponentActivity() {
     /** Set when onCreate bails out on a stale relaunch: onDestroy then skips the
      *  end-of-call work (clean-call record, re-enabling forwarding). */
     private var staleLaunch = false
+
+    /** The call this ring screen is for. */
+    private var ringingChannel = ""
 
     /** Close the call screen. When it's the root of its own task (the app wasn't open
      *  when the call came in), also drop that task: otherwise it stays in Recents, and
@@ -162,6 +168,29 @@ class IncomingCallActivity : ComponentActivity() {
             staleLaunch = true
             closeScreen()
             return
+        }
+
+        // A launch Android blocked earlier can surface later (e.g. when the user taps
+        // the NEXT call's notification) still carrying a call that is already over
+        // (2026-12-07). Never ring for a dead call: switch to the newest live call,
+        // or close if there is none.
+        if (!intent.getBooleanExtra(EXTRA_DEMO, false) &&
+            VocaGuardSipManager.callState.value != VocaGuardSipManager.CallState.ACTIVE
+        ) {
+            val launchChannel = intent.getStringExtra(EXTRA_CHANNEL) ?: ""
+            if (VocaGuardFcmService.isCallGone(launchChannel)) {
+                val live = VocaGuardFcmService.liveLatestCall()
+                if (live != null) {
+                    android.util.Log.i("IncomingCallActivity", "Launch was for ended call $launchChannel — showing ${live.second}")
+                    intent.putExtra(EXTRA_CALLER_NUMBER, live.first)
+                    intent.putExtra(EXTRA_CHANNEL, live.second)
+                } else {
+                    android.util.Log.i("IncomingCallActivity", "Launch was for ended call $launchChannel — closing")
+                    staleLaunch = true
+                    closeScreen()
+                    return
+                }
+            }
         }
 
         // Opt in to edge-to-edge explicitly (Android 15 / targetSdk 35+ forces it
@@ -202,9 +231,12 @@ class IncomingCallActivity : ComponentActivity() {
         val asteriskChannel = intent.getStringExtra(EXTRA_CHANNEL) ?: ""
         val demoMode        = intent.getBooleanExtra(EXTRA_DEMO, false)
 
+        ringingChannel = asteriskChannel
+
         // Call-delivery tracking: the ring screen really came up for this call.
-        // Only on a fresh launch — a config-change recreate is the same ring.
-        if (!demoMode && savedInstanceState == null) {
+        // Once per call — a config-change recreate is the same ring.
+        if (!demoMode && asteriskChannel != lastShownChannel) {
+            lastShownChannel = asteriskChannel
             VocaGuardFcmService.reportCallEvent(asteriskChannel, "shown")
         }
 
@@ -541,6 +573,22 @@ class IncomingCallActivity : ComponentActivity() {
     private fun releaseProximityLock() {
         try { proximityWakeLock?.let { if (it.isHeld) it.release() } } catch (_: Exception) {}
         proximityWakeLock = null
+    }
+
+    /**
+     * singleTop: a newer call's launch (or its notification tapped) lands here while
+     * this screen is still up for an older call that never got answered — switch to
+     * the new call rather than keep showing the old one.
+     */
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        if (callActive || intent.getBooleanExtra(EXTRA_DEMO, false)) return
+        val channel = intent.getStringExtra(EXTRA_CHANNEL) ?: return
+        if (channel.isBlank() || channel == ringingChannel || VocaGuardFcmService.isCallGone(channel)) return
+        android.util.Log.i("IncomingCallActivity", "Switching ring screen from $ringingChannel to newer call $channel")
+        setIntent(intent)
+        staleLaunch = true   // this instance's teardown is not a call ending
+        recreate()
     }
 
     override fun onDestroy() {
