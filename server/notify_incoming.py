@@ -274,9 +274,57 @@ def _record_call_channel(channel: str, token: str):
         _log(f"call_channels write failed: {e}")
 
 
+CALL_EVENTS_DAYS = 90
+
+
+def _track_push(channel: str, token: str, called_did: str, status: str):
+    """Call-delivery tracking: one call_events row per forwarded call (no caller
+    number). Best-effort — must never affect routing. See token_server.init_db."""
+    if not channel:
+        return
+    try:
+        conn = sqlite3.connect(DB_PATH, timeout=30)
+        row = conn.execute("SELECT phone_number FROM users WHERE fcm_token=?",
+                           (token,)).fetchone() if token else None
+        conn.execute("DELETE FROM call_events WHERE pushed_at < ?",
+                     (time.time() - CALL_EVENTS_DAYS * 86400,))
+        conn.execute(
+            "INSERT OR IGNORE INTO call_events (channel, phone_number, called_did, pushed_at, push_status) "
+            "VALUES (?, ?, ?, ?, ?)",
+            (channel, row[0] if row else None, re.sub(r"[^0-9]", "", called_did or ""),
+             time.time(), status))
+        conn.commit()
+        conn.close()
+    except Exception as e:
+        _log(f"call_events write failed: {e}")
+
+
+def _track_stamp(channel: str, column: str):
+    """Stamp cancelled_at / ended_at on this call's call_events row."""
+    if not channel or column not in ("cancelled_at", "ended_at"):
+        return
+    try:
+        conn = sqlite3.connect(DB_PATH, timeout=30)
+        conn.execute(f"UPDATE call_events SET {column}=COALESCE({column}, ?) WHERE channel=?",
+                     (time.time(), channel))
+        conn.commit()
+        conn.close()
+    except Exception as e:
+        _log(f"call_events {column} write failed: {e}")
+
+
 def send_fcm(diversion_number: str, data: dict, called_did: str = "") -> str:
     """Send the push. Returns 'sent', 'dead_token' (UNREGISTERED — app gone),
     'no_token' or 'error' so main() can fail-fast the dialplan."""
+    status, token = _send_fcm(diversion_number, data, called_did)
+    if data.get("type") == "incoming_call":
+        _track_push(data.get("asterisk_channel", ""), token, called_did, status)
+    return status
+
+
+def _send_fcm(diversion_number: str, data: dict, called_did: str) -> tuple[str, str]:
+    """send_fcm's worker: returns (status, token it resolved — '' if none)."""
+    token = ""
     try:
         cred = credentials.Certificate(SERVICE_ACCOUNT)
         firebase_admin.initialize_app(cred)
@@ -285,7 +333,7 @@ def send_fcm(diversion_number: str, data: dict, called_did: str = "") -> str:
         token = get_token_by_did(called_did) or get_fcm_token_for_number(diversion_number)
         if not token:
             _log("FCM NOT sent: no token")
-            return "no_token"
+            return "no_token", ""
         if diversion_number:
             data["diversion_number"] = diversion_number
         msg = messaging.Message(
@@ -298,16 +346,16 @@ def send_fcm(diversion_number: str, data: dict, called_did: str = "") -> str:
             _log(f"FCM sent type={data.get('type')} tail={token[-10:]} id={r}")
             if data.get("type") == "incoming_call":
                 _record_call_channel(data.get("asterisk_channel", ""), token)
-            return "sent"
+            return "sent", token
         except messaging.UnregisteredError:
             _log(f"FCM UNREGISTERED tail={token[-10:]} — app likely uninstalled")
             _handle_dead_token(token)
-            return "dead_token"
+            return "dead_token", token
     except Exception as e:
         sys.stdout.write(f'VERBOSE "FCM notify error: {e}" 1\n')
         sys.stdout.flush()
         _log(f"FCM send error: {e}")
-        return "error"
+        return "error", token
 
 
 def main():
@@ -326,6 +374,7 @@ def main():
     _log(f"CALL mode='{mode}' caller='{caller}' channel='{channel}' called_did='{called_did}' ORIGINAL_CALLED='{diversion_number}'")
 
     if mode == "ended":
+        _track_stamp(channel, "ended_at")
         # An accepted call is over: the same caller calling again is a new call,
         # not a DIDWW retry, so it must ring.
         try:
@@ -335,6 +384,7 @@ def main():
         return
 
     if mode == "cancel":
+        _track_stamp(channel, "cancelled_at")
         send_fcm(diversion_number, {
             "type":             "call_cancelled",
             "caller_number":    caller,

@@ -90,6 +90,31 @@ class VocaGuardFcmService : FirebaseMessagingService() {
             }
         }
 
+        /**
+         * Call-delivery tracking: tell the server this call reached the app
+         * ("received"), its ring screen came up ("shown"), the user declined it
+         * ("declined"), or it was dropped because another call was in progress
+         * ("busy"). Lets the server spot calls that never rang. Fire-and-forget:
+         * one attempt, failures ignored, never delays the call.
+         */
+        fun reportCallEvent(channel: String, event: String) {
+            if (channel.isBlank() || channel == "DEMO") return
+            CoroutineScope(Dispatchers.IO).launch {
+                try {
+                    val body = JSONObject().apply {
+                        put("channel", channel)
+                        put("event", event)
+                        val phone = ServerDetectionManager.getPhoneNumber()
+                        if (phone.isNotEmpty()) put("phone_number", phone)
+                    }.toString().toRequestBody("application/json".toMediaType())
+                    val request = ServerApi.request("/call-event").post(body).build()
+                    ServerApi.client.newCall(request).execute().close()
+                } catch (e: Exception) {
+                    Log.w(TAG, "call-event $event not sent: ${e.message}")
+                }
+            }
+        }
+
         // Signal Asterisk to hang up the bridged call
         fun hangupCall(channel: String) {
             CoroutineScope(Dispatchers.IO).launch {
@@ -192,6 +217,7 @@ class VocaGuardFcmService : FirebaseMessagingService() {
                 VocaGuardSipManager.refreshRegistrationNow()
                 val callerNumber    = message.data["caller_number"] ?: ""
                 val asteriskChannel = message.data["asterisk_channel"] ?: ""
+                reportCallEvent(asteriskChannel, "received")
                 showIncomingCallNotification(callerNumber, asteriskChannel)
                 return
             }
@@ -338,6 +364,7 @@ class VocaGuardFcmService : FirebaseMessagingService() {
             sipState == VocaGuardSipManager.CallState.INCOMING ||
             telecomInCall) {
             Log.i(TAG, "Ignoring incoming_call FCM — call already in progress (sip=$sipState, pstn=$telecomInCall, isShowing=${io.vocaguard.ui.IncomingCallActivity.isShowing})")
+            reportCallEvent(asteriskChannel, "busy")
             return
         }
         // Reset stale ENDED state from previous call

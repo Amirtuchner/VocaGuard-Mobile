@@ -423,7 +423,7 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
      * that can delete the account later. With [thenUninstall], Android's uninstall
      * prompt opens at the end.
      */
-    fun deleteAccount(thenUninstall: Boolean) {
+    fun deleteAccount(thenUninstall: Boolean, reason: String? = null, note: String = "") {
         if (_accountBusy.value) return
         viewModelScope.launch {
             _accountBusy.value = true
@@ -439,7 +439,7 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
                     setCallForwardingEnabled(false)
                 }
                 _deleteDataStatus.value = "Deleting your account…"
-                if (!sdm.deleteFromServer()) {
+                if (!sdm.deleteFromServer(reason, note)) {
                     _deleteDataStatus.value =
                         "Couldn't reach the VocaGuard server, so your account wasn't deleted. " +
                         "Check your internet connection and try again."

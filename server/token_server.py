@@ -295,6 +295,41 @@ def init_db():
             created_at   REAL NOT NULL
         )
     """)
+    # Call-delivery tracking (2026-12-07): one row per forwarded call, so we can see
+    # how many calls actually reached the user's phone and rang, instead of finding
+    # "never rings" bugs by luck. Written by notify_incoming.py (pushed/cancelled/
+    # ended), the app's /call-event acks (received/shown/declined) and /accept-call.
+    # No caller number is stored. Rows older than CALL_EVENTS_DAYS are purged; a
+    # user's rows are deleted with their account. Report: server/call_stats.py.
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS call_events (
+            channel       TEXT PRIMARY KEY,
+            phone_number  TEXT,
+            called_did    TEXT,
+            pushed_at     REAL NOT NULL,
+            push_status   TEXT,
+            received_at   REAL,
+            shown_at      REAL,
+            declined_at   REAL,
+            busy_at       REAL,
+            accepted_at   REAL,
+            accept_result TEXT,
+            cancelled_at  REAL,
+            ended_at      REAL
+        )
+    """)
+    # Why people delete their account (optional, chosen in the app's delete dialog).
+    # Deliberately NOT linked to the phone number: only the reason code, an optional
+    # short note, and how long the account existed.
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS deletion_feedback (
+            id          INTEGER PRIMARY KEY AUTOINCREMENT,
+            reason      TEXT NOT NULL,
+            note        TEXT,
+            days_active REAL,
+            created_at  REAL NOT NULL
+        )
+    """)
     conn.execute("""
         CREATE TABLE IF NOT EXISTS did_pool (
             did_number  TEXT PRIMARY KEY,
@@ -681,6 +716,63 @@ def channel_belongs_to(channel: str, phone: str) -> bool:
         return False
     pushed_phone, pushed_fcm, user_fcm = row
     return pushed_phone == phone or (bool(pushed_fcm) and pushed_fcm == user_fcm)
+
+
+# App acks for call-delivery tracking → call_events column they stamp.
+CALL_EVENT_COLUMNS = {
+    "received": "received_at",   # incoming_call push reached the app
+    "shown":    "shown_at",      # ring screen actually came up
+    "declined": "declined_at",   # user tapped Decline
+    "busy":     "busy_at",       # app dropped the push: another call in progress
+}
+
+
+def record_call_event(channel: str, column: str, accept_result: str | None = None) -> None:
+    """Stamp one call_events column (first time only). Best-effort: tracking must
+    never break call handling."""
+    if column not in set(CALL_EVENT_COLUMNS.values()) | {"accepted_at"}:
+        return
+    try:
+        conn = db_connect()
+        try:
+            conn.execute(f"UPDATE call_events SET {column}=COALESCE({column}, ?) WHERE channel=?",
+                         (time.time(), channel))
+            if accept_result:
+                conn.execute("UPDATE call_events SET accept_result=? WHERE channel=?",
+                             (accept_result, channel))
+            conn.commit()
+        finally:
+            conn.close()
+    except Exception as e:
+        log.warning("call_events %s write failed: %s", column, e)
+
+
+DELETION_REASONS = {"no_ring", "audio", "no_scams", "price", "privacy", "battery",
+                    "switching", "other"}
+
+
+def record_deletion_feedback(phone: str, reason: str, note: str) -> None:
+    """Store why an account was deleted — reason + note + account age only, never
+    the phone number (the row can't be tied back to the user)."""
+    reason = (reason or "").strip().lower()
+    if reason not in DELETION_REASONS:
+        return
+    note = re.sub(r"\s+", " ", (note or "")).strip()[:300] or None
+    try:
+        conn = db_connect()
+        try:
+            # created_at is UTC "YYYY-MM-DD HH:MM:SS" (trial start, kept across re-signups).
+            row = conn.execute("SELECT ROUND(julianday('now') - julianday(created_at), 1) "
+                               "FROM users WHERE phone_number=?", (phone,)).fetchone()
+            days = row[0] if row else None
+            conn.execute("INSERT INTO deletion_feedback (reason, note, days_active, created_at) "
+                         "VALUES (?, ?, ?, ?)", (reason, note, days, time.time()))
+            conn.commit()
+        finally:
+            conn.close()
+        log.info("Deletion feedback: reason=%s days_active=%s note=%s", reason, days, bool(note))
+    except Exception as e:
+        log.warning("deletion_feedback write failed: %s", e)
 
 
 # SMS codes cost money and SMS-pumping fraud targets exactly this kind of endpoint,
@@ -1192,6 +1284,7 @@ def delete_user(phone: str) -> bool:
         conn.execute(
             "UPDATE community_blocklist SET reported_by='' "
             "WHERE replace(replace(reported_by,'+',''),' ','') = ?", (phone,))
+        conn.execute("DELETE FROM call_events WHERE phone_number=?", (phone,))
         conn.commit()
     finally:
         conn.close()
@@ -1734,6 +1827,7 @@ class Handler(BaseHTTPRequestHandler):
                 # call (2026-08-02); tell the app the call is gone instead.
                 if not ami_channel_exists(channel):
                     log.warning("accept-call: channel %s is gone (caller hung up)", channel)
+                    record_call_event(channel, "accepted_at", "gone")
                     self._send(410, {"error": "call_gone"})
                     return
 
@@ -1762,6 +1856,7 @@ class Handler(BaseHTTPRequestHandler):
                 if already_accepted:
                     log.warning("accept-call: duplicate request for %s, ignoring", channel)
                 else:
+                    record_call_event(channel, "accepted_at", "ok")
                     threading.Thread(
                         target=_ami_originate_safe,
                         args=(channel, caller, sip_ext, phone),
@@ -1769,6 +1864,29 @@ class Handler(BaseHTTPRequestHandler):
                     ).start()
             except Exception as e:
                 log.error("accept-call error: %s", e)
+                self._send(500)
+
+        elif self.path == "/call-event":
+            # App ack for call-delivery tracking: {channel, phone_number, event}.
+            # Fire-and-forget from the app; always cheap, never affects the call.
+            try:
+                data    = self._read_json()
+                channel = data.get("channel", "")
+                phone   = data.get("phone_number", "").strip()
+                column  = CALL_EVENT_COLUMNS.get(str(data.get("event", "")))
+                if not _CHANNEL_RE.match(channel) or not column:
+                    self._send(400, {"error": "invalid"})
+                    return
+                if not self._caller_ok(phone):
+                    self._deny("call-event", phone)
+                    return
+                if user_has_auth(phone) and not channel_belongs_to(channel, phone):
+                    self._send(403, {"error": "not_your_call"})
+                    return
+                record_call_event(channel, column)
+                self._send(200)
+            except Exception as e:
+                log.error("call-event error: %s", e)
                 self._send(500)
 
         elif self.path == "/hangup":
@@ -2053,6 +2171,10 @@ class Handler(BaseHTTPRequestHandler):
                 if not self._caller_ok(phone):
                     self._deny("delete", phone)
                     return
+                # Optional "why are you leaving?" answer — saved before the account
+                # row goes (it reads the sign-up date), unlinked from the number.
+                if data.get("reason"):
+                    record_deletion_feedback(phone, str(data.get("reason")), str(data.get("note") or ""))
                 found = delete_user(phone)
                 if found:
                     log.info("Data deletion complete for %s", phone)

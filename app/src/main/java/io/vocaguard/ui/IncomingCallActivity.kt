@@ -202,6 +202,12 @@ class IncomingCallActivity : ComponentActivity() {
         val asteriskChannel = intent.getStringExtra(EXTRA_CHANNEL) ?: ""
         val demoMode        = intent.getBooleanExtra(EXTRA_DEMO, false)
 
+        // Call-delivery tracking: the ring screen really came up for this call.
+        // Only on a fresh launch — a config-change recreate is the same ring.
+        if (!demoMode && savedInstanceState == null) {
+            VocaGuardFcmService.reportCallEvent(asteriskChannel, "shown")
+        }
+
         // Resolve the caller's saved contact name, if any. Runs off the main thread
         // since ContentResolver.query() against the contacts provider hits disk.
         if (callerNumber.isNotBlank()) {
@@ -420,7 +426,10 @@ class IncomingCallActivity : ComponentActivity() {
                             VocaGuardFcmService.acceptCall(asteriskChannel, callerNumber)
                         }
                     },
-                    onDecline = { dismiss() }
+                    onDecline = {
+                        if (!demoMode) VocaGuardFcmService.reportCallEvent(asteriskChannel, "declined")
+                        dismiss()
+                    }
                 )
             }
         }

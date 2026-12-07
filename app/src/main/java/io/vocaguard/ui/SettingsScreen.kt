@@ -8,6 +8,10 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.semantics.Role
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -93,6 +97,9 @@ fun SettingsTab(
     var advancedExpanded by remember { mutableStateOf(false) }
     var showDeleteDataDialog by remember { mutableStateOf(false) }
     var showUninstallDialog by remember { mutableStateOf(false) }
+    // Optional "why are you leaving?" answer, shared by both dialogs.
+    var leaveReason by remember { mutableStateOf<String?>(null) }
+    var leaveNote by remember { mutableStateOf("") }
     val deleteDataStatus by viewModel.deleteDataStatus.collectAsStateWithLifecycle()
     val accountBusy by viewModel.accountBusy.collectAsStateWithLifecycle()
     val accountDeleted by viewModel.accountDeleted.collectAsStateWithLifecycle()
@@ -876,15 +883,18 @@ fun SettingsTab(
             onDismissRequest = { showDeleteDataDialog = false },
             title = { Text("Delete your account?") },
             text = {
-                Text("VocaGuard will turn off call forwarding, delete your account from our server, " +
-                    "and erase your call history and settings on this phone. Your calls will no longer " +
-                    "be protected. This cannot be undone.")
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    Text("VocaGuard will turn off call forwarding, delete your account from our server, " +
+                        "and erase your call history and settings on this phone. Your calls will no longer " +
+                        "be protected. This cannot be undone.")
+                    LeavingReasonPicker(leaveReason, { leaveReason = it }, leaveNote, { leaveNote = it })
+                }
             },
             confirmButton = {
                 TextButton(
                     onClick = {
                         showDeleteDataDialog = false
-                        viewModel.deleteAccount(thenUninstall = false)
+                        viewModel.deleteAccount(thenUninstall = false, reason = leaveReason, note = leaveNote)
                     }
                 ) {
                     Text("Delete account", color = MaterialTheme.colorScheme.error)
@@ -903,14 +913,17 @@ fun SettingsTab(
             onDismissRequest = { showUninstallDialog = false },
             title = { Text("Uninstall VocaGuard?") },
             text = {
-                Text("VocaGuard will first turn off call forwarding and delete your account, so your " +
-                    "calls keep reaching you normally. Then Android will ask you to confirm removing the app.")
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    Text("VocaGuard will first turn off call forwarding and delete your account, so your " +
+                        "calls keep reaching you normally. Then Android will ask you to confirm removing the app.")
+                    LeavingReasonPicker(leaveReason, { leaveReason = it }, leaveNote, { leaveNote = it })
+                }
             },
             confirmButton = {
                 TextButton(
                     onClick = {
                         showUninstallDialog = false
-                        viewModel.deleteAccount(thenUninstall = true)
+                        viewModel.deleteAccount(thenUninstall = true, reason = leaveReason, note = leaveNote)
                     }
                 ) {
                     Text("Uninstall", color = MaterialTheme.colorScheme.error)
@@ -1490,6 +1503,58 @@ private fun ServerDetectionCard(
                 )
             }
         }
+    }
+}
+
+/** Reason codes the server accepts (token_server.DELETION_REASONS) → what the user sees. */
+private val leavingReasons = listOf(
+    "no_ring"   to "Calls didn't ring or didn't connect",
+    "audio"     to "Poor call sound",
+    "no_scams"  to "I don't get scam calls",
+    "price"     to "Too expensive",
+    "privacy"   to "Privacy concerns",
+    "battery"   to "Battery or phone problems",
+    "switching" to "I'm using a different app",
+    "other"     to "Something else",
+)
+
+/** Optional "why are you leaving?" question in the delete / uninstall dialogs. */
+@Composable
+private fun LeavingReasonPicker(
+    selected: String?,
+    onSelect: (String) -> Unit,
+    note: String,
+    onNote: (String) -> Unit,
+) {
+    Spacer(Modifier.height(16.dp))
+    Text("Why are you leaving? (optional)", fontWeight = FontWeight.SemiBold)
+    Text(
+        "Your answer helps us improve VocaGuard. It isn't linked to your phone number.",
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant
+    )
+    Spacer(Modifier.height(4.dp))
+    leavingReasons.forEach { (code, label) ->
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .fillMaxWidth()
+                .selectable(selected = selected == code, onClick = { onSelect(code) }, role = Role.RadioButton)
+        ) {
+            RadioButton(selected = selected == code, onClick = null)
+            Spacer(Modifier.width(8.dp))
+            Text(label, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(vertical = 6.dp))
+        }
+    }
+    if (selected != null) {
+        OutlinedTextField(
+            value = note,
+            onValueChange = { onNote(it.take(300)) },
+            label = { Text("Tell us more (optional)") },
+            modifier = Modifier.fillMaxWidth(),
+            minLines = 2,
+            maxLines = 4
+        )
     }
 }
 

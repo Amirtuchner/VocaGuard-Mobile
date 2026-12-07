@@ -357,12 +357,20 @@ object ServerDetectionManager {
     /**
      * Asks the server to delete all data associated with this phone number.
      * Returns true on success or if the user was never registered on the server.
+     * [reason]/[note] are the optional "why are you leaving?" answer; the server
+     * stores them without the phone number.
      */
-    suspend fun deleteFromServer(): Boolean = withContext(Dispatchers.IO) {
+    suspend fun deleteFromServer(reason: String? = null, note: String = ""): Boolean = withContext(Dispatchers.IO) {
         val phone = getPhoneNumber()
         if (phone.isEmpty()) return@withContext true
         try {
-            val body = JSONObject().apply { put("phone_number", phone) }.toString()
+            val body = JSONObject().apply {
+                put("phone_number", phone)
+                if (reason != null) {
+                    put("reason", reason)
+                    if (note.isNotBlank()) put("note", note.trim().take(300))
+                }
+            }.toString()
             val request = ServerApi.request("/delete")
                 .delete(body.toRequestBody("application/json".toMediaType()))
                 .build()
