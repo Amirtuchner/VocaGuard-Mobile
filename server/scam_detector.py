@@ -34,7 +34,6 @@ from firebase_admin import credentials, messaging
 
 MODEL_PATH_EN        = "/opt/vocaguard/model-en"
 SERVICE_ACCOUNT      = "/opt/vocaguard/service-account.json"
-FCM_TOKEN_FILE       = "/opt/vocaguard/fcm_token.txt"
 DB_PATH              = "/opt/vocaguard/data/users.db"   # root:asterisk 0660 in a 2770 dir so AGI helpers (asterisk user) can write
 SAMPLE_RATE          = 16000
 WHISPER_CHUNK_BYTES  = 16000 * 2 * 2   # 2-second chunks (was 3 s)
@@ -893,18 +892,32 @@ def _token_by_did(called_did):
     return ""
 
 
-def send_fcm_alert(keywords, transcript, scam_type, caller_number="", confidence=0.9, called_did=""):
+def _token_by_number(number):
+    """FCM token by the user's own number (the Diversion / ORIGINAL_CALLED value),
+    digits-only suffix match like notify_incoming. '' unless exactly one user."""
+    d = re.sub(r"[^0-9]", "", number or "")
+    if len(d) < 8:
+        return ""
     try:
-        # Dedicated-DID tenant routing first; fall back to the single-user token file.
-        token = _token_by_did(called_did)
+        conn = sqlite3.connect(DB_PATH, timeout=30)
+        rows = conn.execute("SELECT fcm_token FROM users WHERE phone_number LIKE ?",
+                            (f"%{d[-9:]}",)).fetchall()
+        conn.close()
+        if len(rows) == 1 and rows[0][0]:
+            return rows[0][0]
+    except Exception as e:
+        log.warning(f"number token lookup failed: {e}")
+    return ""
+
+
+def send_fcm_alert(keywords, transcript, scam_type, caller_number="", confidence=0.9,
+                   called_did="", user_number=""):
+    try:
+        # Dedicated DID first, then the user's own number. No single-user fallback
+        # file any more: it held a dead token, so alerts silently went nowhere (12-07).
+        token = _token_by_did(called_did) or _token_by_number(user_number)
         if not token:
-            if not os.path.exists(FCM_TOKEN_FILE):
-                log.warning("No FCM token file found")
-                return
-            with open(FCM_TOKEN_FILE) as f:
-                token = f.read().strip()
-        if not token:
-            log.warning("FCM token is empty")
+            log.warning("No FCM token for this call's user — alert not delivered")
             return
         message = messaging.Message(
             data={
@@ -952,7 +965,12 @@ def main():
     # The dialed DID — robust tenant key for dedicated-DID users (the EAGI path has no
     # app-supplied phone number, so without this it falls back to the single-user file).
     called_did = agi_vars.get("agi_extension", "")
-    log.info(f"Call from: {caller_number} called_did={called_did}")
+    # The user's own number (Diversion), for users on the shared DID. Read before any
+    # other AGI command so the reply line is this one.
+    agi_send("GET VARIABLE ORIGINAL_CALLED")
+    _m = re.search(r"\((.*)\)", sys.stdin.readline())
+    user_number = _m.group(1) if _m else ""
+    log.info(f"Call from: {caller_number} called_did={called_did} user=…{user_number[-4:]}")
     agi_send('VERBOSE "VocaGuard scam detector v3 started" 1')
 
     # English Vosk — real-time streaming
@@ -1008,7 +1026,8 @@ def main():
                 f"score={total_score} confidence={conf} signals={all_signals}"
             )
             send_fcm_alert(all_signals, transcript_disp.strip(),
-                           scam_type, caller_number, conf, called_did=called_did)
+                           scam_type, caller_number, conf, called_did=called_did,
+                           user_number=user_number)
             alerted = True
 
     log.info("Audio analysis started")

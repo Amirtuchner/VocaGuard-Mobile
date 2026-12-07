@@ -29,30 +29,30 @@ classify_scam_type   = _sd.classify_scam_type
 send_fcm_alert       = _sd.send_fcm_alert
 
 DB_PATH        = "/opt/vocaguard/data/users.db"   # root:asterisk 0660 in a 2770 dir so AGI helpers (asterisk user) can write
-FCM_TOKEN_FILE = "/opt/vocaguard/fcm_token.txt"
 
 
 def get_fcm_token_for_number(phone_number: str) -> str:
-    """Look up FCM token by original called number (suffix match).
-    DIDWW strips the country code prefix, so we match on trailing digits.
-    Falls back to single-user token file.
-    """
-    if phone_number:
-        try:
-            conn = sqlite3.connect(DB_PATH, timeout=30)
-            row = conn.execute(
-                "SELECT fcm_token FROM users WHERE phone_number LIKE ?",
-                (f"%{phone_number}",)
-            ).fetchone()
-            conn.close()
-            if row and row[0]:
-                return row[0]
-        except Exception:
-            pass
-    try:
-        return open(FCM_TOKEN_FILE).read().strip()
-    except Exception:
+    """FCM token of the user on this call. token_server passes the number as "+972…"
+    while users.phone_number is stored digits-only, so match on digits (last 9, like
+    notify_incoming). 2026-12-07: the "+" made every lookup miss and fall back to a
+    long-dead single-user token file — answered-call scam alerts reached nobody
+    (and before that token died, they went to that one phone). No fallback now."""
+    digits = "".join(c for c in (phone_number or "") if c.isdigit())
+    if len(digits) < 8:
+        log.warning("BG: no usable user number — scam alerts can't be delivered")
         return ""
+    try:
+        conn = sqlite3.connect(DB_PATH, timeout=30)
+        rows = conn.execute(
+            "SELECT fcm_token FROM users WHERE phone_number LIKE ?", (f"%{digits[-9:]}",)
+        ).fetchall()
+        conn.close()
+        if len(rows) == 1 and rows[0][0]:
+            return rows[0][0]
+        log.warning(f"BG: user token lookup matched {len(rows)} rows")
+    except Exception as e:
+        log.warning(f"BG: user token lookup failed: {e}")
+    return ""
 
 
 def _utf8_truncate(text: str, max_bytes: int) -> str:

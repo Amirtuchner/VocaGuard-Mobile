@@ -42,7 +42,10 @@ def _recvall(sock, n):
 def _transcribe(audio, language):
     with _sem:
         segments, info = model.transcribe(
-            audio, beam_size=5, best_of=3, vad_filter=True,
+            # beam 2 (was 5): an 8 s chunk took 10.5 s on this 2-core box, so Hebrew
+            # text fell ~50 s behind a live call and detection came after hang-up
+            # (2026-12-07). beam 2 = 7.1 s, same text in the benchmark.
+            audio, beam_size=2, best_of=1, vad_filter=True,
             vad_parameters=dict(min_silence_duration_ms=1000, speech_pad_ms=400),
             language=language,
         )
