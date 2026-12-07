@@ -95,6 +95,13 @@ class PermissionsManager(private val context: Context) {
         return roleManager.createRequestRoleIntent(RoleManager.ROLE_CALL_SCREENING)
     }
 
+    /** Default apps (where the call-screening app is changed or turned off). */
+    fun openDefaultAppsSettings() {
+        val intent = Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS)
+        intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK
+        try { context.startActivity(intent) } catch (_: Exception) { openAppSettings() }
+    }
+
     fun openAppSettings() {
         val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
         intent.data = Uri.fromParts("package", context.packageName, null)

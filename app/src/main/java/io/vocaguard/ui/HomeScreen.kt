@@ -90,6 +90,19 @@ fun HomeTab(
         permissions = permissionsManager.checkAllPermissions()
     }
 
+    // Caller names (contacts): ask in place. If Android won't show the dialog any
+    // more (denied twice), only the app's settings page can grant it.
+    val homeActivity = LocalContext.current as? android.app.Activity
+    val contactsLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        permissions = permissionsManager.checkAllPermissions()
+        if (!granted && homeActivity?.shouldShowRequestPermissionRationale(
+                android.Manifest.permission.READ_CONTACTS) == false) {
+            permissionsManager.openAppSettings()
+        }
+    }
+
     // Call Screening is an OPTIONAL enhancement (block known scam numbers before the
     // phone rings) — it must NOT auto-prompt on landing after onboarding. Users enable
     // it deliberately by tapping the "Call Screening" row in the permissions list below
@@ -147,7 +160,7 @@ fun HomeTab(
 
     // Message protection needs Notification Access. New users are offered it during
     // onboarding (since 1.0.32); users who onboarded earlier never saw that page, so
-    // offer it here once. Hidden for good by stringResource(R.string.common_not_now), if the user turned message
+    // offer it here once. Hidden for good by "Not now", if the user turned message
     // scanning off in Settings, or as soon as access is granted (re-checked on resume).
     val detectionSettings = remember { DetectionSettings.getInstance(context) }
     var hasMessageAccess by remember { mutableStateOf(permissionsManager.hasNotificationListenerAccess()) }
@@ -158,6 +171,10 @@ fun HomeTab(
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
+                // Back from Android settings (overlay, notification access, app
+                // permissions): show the real state. This list only refreshed on
+                // its own launcher results before, so rows looked stuck (2026-12-07).
+                permissions = permissionsManager.checkAllPermissions()
                 canFullScreen = canUseFullScreenIntent(context)
                 hasMessageAccess = permissionsManager.hasNotificationListenerAccess()
             }
@@ -457,14 +474,21 @@ fun HomeTab(
         if (permissionsExpanded) {
             items(permissions.toList()) { (name, granted) ->
                 Box(modifier = Modifier.padding(horizontal = 16.dp)) {
+                    // Optional extras can be switched on AND off from here (an app can't
+                    // revoke them itself, so "off" opens the matching system page).
+                    val optional = permissionDefs.find { it.key == name }?.optional == true
                     PermissionItem(
                         name = name,
                         granted = granted,
-                        onClick = if (granted) null else ({
+                        onClick = if (granted && !optional) null else ({
                             when (name) {
                                 "Draw Overlay"       -> permissionsManager.openOverlaySettings()
-                                "Call Screening"     -> permissionsManager.openCallScreeningSettings()
+                                // The role dialog only works when started for a result.
+                                "Call Screening"     -> if (granted) permissionsManager.openDefaultAppsSettings()
+                                                        else callScreeningLauncher.launch(permissionsManager.createCallScreeningIntent())
                                 "Notification Access"-> permissionsManager.openNotificationListenerSettings()
+                                "Contacts"           -> if (granted) permissionsManager.openAppSettings()
+                                                        else contactsLauncher.launch(android.Manifest.permission.READ_CONTACTS)
                                 else                 -> permissionsManager.openAppSettings()
                             }
                         })
@@ -941,6 +965,7 @@ fun PermissionItem(name: String, granted: Boolean, onClick: (() -> Unit)? = null
                 }
                 Text(
                     text = when {
+                        granted && optional -> description + " · " + stringResource(R.string.home_tap_turn_off)
                         granted       -> description
                         optional      -> stringResource(R.string.home_tap_turn_on)
                         else          -> stringResource(R.string.home_tap_enable)

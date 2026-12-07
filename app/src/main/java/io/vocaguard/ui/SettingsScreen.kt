@@ -1,6 +1,8 @@
 package io.vocaguard.ui
 
 import android.content.Intent
+import io.vocaguard.R
+import androidx.compose.ui.res.stringResource
 import android.net.Uri
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -155,7 +157,7 @@ fun SettingsTab(
         item {
             Spacer(modifier = Modifier.height(24.dp))
             Text(
-                text = "Settings",
+                text = stringResource(R.string.nav_settings),
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold
             )
@@ -166,13 +168,13 @@ fun SettingsTab(
             Card(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Text(
-                        text = "Try it: demo scam call",
+                        text = stringResource(R.string.set_demo_title),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = "See how VocaGuard protects you: this opens a sample monitored call with a scam warning. No real call is made.",
+                        text = stringResource(R.string.set_demo_body),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -185,7 +187,7 @@ fun SettingsTab(
                                 putExtra(IncomingCallActivity.EXTRA_CALLER_NUMBER, "+1 555-0100")
                             }
                         )
-                    }) { Text("Simulate scam call") }
+                    }) { Text(stringResource(R.string.set_demo_button)) }
                 }
             }
         }
@@ -242,14 +244,14 @@ fun SettingsTab(
                 seniorNameInput  = seniorNameInput,
                 onSeniorNameChange = { seniorNameInput = it; viewModel.updateSeniorName(it) },
                 onSeniorNameSave = {
-                    try { viewModel.saveSeniorName(); android.widget.Toast.makeText(context, "Name saved", android.widget.Toast.LENGTH_SHORT).show() }
-                    catch (e: Exception) { android.widget.Toast.makeText(context, "Failed: ${e.message}", android.widget.Toast.LENGTH_SHORT).show() }
+                    try { viewModel.saveSeniorName(); android.widget.Toast.makeText(context, context.getString(R.string.set_name_saved), android.widget.Toast.LENGTH_SHORT).show() }
+                    catch (e: Exception) { android.widget.Toast.makeText(context, context.getString(R.string.set_failed, e.message), android.widget.Toast.LENGTH_SHORT).show() }
                 },
                 seniorPhoneInput = seniorPhoneInput,
                 onSeniorPhoneChange = { seniorPhoneInput = it; viewModel.updateSeniorPhoneNumber(it) },
                 onSeniorPhoneSave = {
-                    try { viewModel.saveSeniorPhoneNumber(); android.widget.Toast.makeText(context, "Phone number saved", android.widget.Toast.LENGTH_SHORT).show() }
-                    catch (e: Exception) { android.widget.Toast.makeText(context, "Failed: ${e.message}", android.widget.Toast.LENGTH_SHORT).show() }
+                    try { viewModel.saveSeniorPhoneNumber(); android.widget.Toast.makeText(context, context.getString(R.string.set_phone_saved), android.widget.Toast.LENGTH_SHORT).show() }
+                    catch (e: Exception) { android.widget.Toast.makeText(context, context.getString(R.string.set_failed, e.message), android.widget.Toast.LENGTH_SHORT).show() }
                 },
                 callAlert        = callAlertEnabled,
                 onCallAlert      = { viewModel.setCallAlertEnabled(it) },
@@ -276,13 +278,13 @@ fun SettingsTab(
             Card(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Text(
-                        text = "Detection Sensitivity",
+                        text = stringResource(R.string.set_sensitivity),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = "Higher sensitivity flags more calls but may produce false positives.",
+                        text = stringResource(R.string.set_sensitivity_body),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -298,9 +300,9 @@ fun SettingsTab(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Text("Fewer alerts", style = MaterialTheme.typography.labelSmall,
+                        Text(stringResource(R.string.set_fewer_alerts), style = MaterialTheme.typography.labelSmall,
                              color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Text("More alerts", style = MaterialTheme.typography.labelSmall,
+                        Text(stringResource(R.string.set_more_alerts), style = MaterialTheme.typography.labelSmall,
                              color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
@@ -311,13 +313,13 @@ fun SettingsTab(
             Card(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Text(
-                        text = "Language / Locale",
+                        text = stringResource(R.string.set_language_title),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = "Sets the language used for speech recognition and spoken alerts.",
+                        text = stringResource(R.string.set_language_body),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -332,7 +334,7 @@ fun SettingsTab(
                             value = localeLabel,
                             onValueChange = {},
                             readOnly = true,
-                            label = { Text("Language") },
+                            label = { Text(stringResource(R.string.ob_language)) },
                             trailingIcon = {
                                 ExposedDropdownMenuDefaults.TrailingIcon(expanded = localeDropdownExpanded)
                             },
@@ -363,32 +365,32 @@ fun SettingsTab(
             Card(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Text(
-                        text = "Alert Sounds",
+                        text = stringResource(R.string.set_alert_sounds),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = "Choose how VocaGuard notifies you when a scam is detected.",
+                        text = stringResource(R.string.set_alert_sounds_body),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     AlertToggleRow(
-                        label = "Spoken alert (TTS)",
-                        description = "Reads the scam type aloud during the call",
+                        label = stringResource(R.string.set_tts),
+                        description = stringResource(R.string.set_tts_body),
                         checked = enableTts,
                         onCheckedChange = { viewModel.setEnableTts(it) }
                     )
                     AlertToggleRow(
-                        label = "Alarm tone",
-                        description = "Plays three warning beeps",
+                        label = stringResource(R.string.set_alarm),
+                        description = stringResource(R.string.set_alarm_body),
                         checked = enableSound,
                         onCheckedChange = { viewModel.setEnableSound(it) }
                     )
                     AlertToggleRow(
-                        label = "Vibration",
-                        description = "Vibrates the phone on detection",
+                        label = stringResource(R.string.set_vibration),
+                        description = stringResource(R.string.set_vibration_body),
                         checked = enableVibration,
                         onCheckedChange = { viewModel.setEnableVibration(it) }
                     )
@@ -403,21 +405,15 @@ fun SettingsTab(
             if (showMessengerTipDialog) {
                 AlertDialog(
                     onDismissRequest = { showMessengerTipDialog = false },
-                    title = { Text("Enable Messenger Previews") },
+                    title = { Text(stringResource(R.string.set_messenger_title)) },
                     text = {
                         Text(
-                            "VocaGuard scans your Facebook Messenger notifications to detect scam " +
-                            "messages before you open them.\n\n" +
-                            "For this to work, Messenger must show message previews in notifications:\n\n" +
-                            "1. Open Facebook Messenger\n" +
-                            "2. Tap your profile picture (top left)\n" +
-                            "3. Scroll down and tap Notifications & Sounds\n" +
-                            "4. Make sure Preview in notifications is turned ON"
+                            stringResource(R.string.set_messenger_body)
                         )
                     },
                     confirmButton = {
                         TextButton(onClick = { showMessengerTipDialog = false }) {
-                            Text("Got it")
+                            Text(stringResource(R.string.set_got_it))
                         }
                     }
                 )
@@ -426,21 +422,19 @@ fun SettingsTab(
             Card(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Text(
-                        text = "Message Scanning",
+                        text = stringResource(R.string.perm_message_scanning),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = "Scans SMS, WhatsApp, Telegram, Instagram, and Facebook Messenger notifications for " +
-                            "scam patterns and dangerous links. When a scam is detected you receive a " +
-                            "VocaGuard warning alongside the message. Requires Notification Access.",
+                        text = stringResource(R.string.set_msgscan_body),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     AlertToggleRow(
-                        label = "Scan messages",
+                        label = stringResource(R.string.set_scan_messages),
                         description = "SMS, WhatsApp, Telegram, Instagram, Messenger",
                         checked = messageScanEnabled,
                         onCheckedChange = { enabled ->
@@ -458,16 +452,14 @@ fun SettingsTab(
                         ) {
                             Column(modifier = Modifier.padding(12.dp)) {
                                 Text(
-                                    text = "Notification Access required",
+                                    text = stringResource(R.string.set_notif_access_required),
                                     style = MaterialTheme.typography.labelLarge,
                                     color = MaterialTheme.colorScheme.error,
                                     fontWeight = FontWeight.Bold
                                 )
                                 Spacer(modifier = Modifier.height(4.dp))
                                 Text(
-                                    text = "Grant VocaGuard Notification Access so it can read message " +
-                                        "notification text. Messages are analysed on your phone; only " +
-                                        "links in them are checked with VocaGuard's server.",
+                                    text = stringResource(R.string.set_notif_access_body),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onErrorContainer
                                 )
@@ -475,7 +467,7 @@ fun SettingsTab(
                                 OutlinedButton(
                                     onClick = { permissionsManager.openNotificationListenerSettings() }
                                 ) {
-                                    Text("Open Notification Access")
+                                    Text(stringResource(R.string.set_open_notif_access))
                                 }
                             }
                         }
@@ -489,14 +481,14 @@ fun SettingsTab(
             Card(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Text(
-                        text = "Caller Names",
+                        text = stringResource(R.string.perm_label_contacts),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     AlertToggleRow(
-                        label = "Show caller names",
-                        description = "Optional. Uses your contacts only to show who's calling — stays on your phone, never uploaded or shared.",
+                        label = stringResource(R.string.set_show_caller_names),
+                        description = stringResource(R.string.set_caller_names_body),
                         checked = showCallerNames,
                         onCheckedChange = { enabled ->
                             when {
@@ -518,22 +510,20 @@ fun SettingsTab(
             Card(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Text(
-                        text = "Call Screening",
+                        text = stringResource(R.string.perm_label_screening),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = "Optional. Lets VocaGuard screen incoming calls and block numbers " +
-                            "reported as scams before your phone rings. Your call protection works " +
-                            "without this — it's an extra layer.",
+                        text = stringResource(R.string.set_screening_body),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     AlertToggleRow(
-                        label = "Block known scam numbers",
-                        description = "You'll be asked to set VocaGuard as your call-screening app.",
+                        label = stringResource(R.string.ob_block_known),
+                        description = stringResource(R.string.set_screening_ask),
                         checked = callScreeningOn,
                         onCheckedChange = { enabled ->
                             if (enabled) {
@@ -559,21 +549,21 @@ fun SettingsTab(
             Card(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Text(
-                        text = "App Theme",
+                        text = stringResource(R.string.set_theme),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = "Choose light, dark, or follow your system setting.",
+                        text = stringResource(R.string.set_theme_body),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Spacer(modifier = Modifier.height(12.dp))
                     val themeOptions = listOf(
-                        io.vocaguard.data.DetectionSettings.THEME_SYSTEM to "System default",
-                        io.vocaguard.data.DetectionSettings.THEME_LIGHT  to "Light",
-                        io.vocaguard.data.DetectionSettings.THEME_DARK   to "Dark"
+                        io.vocaguard.data.DetectionSettings.THEME_SYSTEM to stringResource(R.string.set_theme_system),
+                        io.vocaguard.data.DetectionSettings.THEME_LIGHT  to stringResource(R.string.set_theme_light),
+                        io.vocaguard.data.DetectionSettings.THEME_DARK   to stringResource(R.string.set_theme_dark)
                     )
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -602,16 +592,16 @@ fun SettingsTab(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "Alert Filters",
+                            text = stringResource(R.string.set_alert_filters),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = androidx.compose.ui.text.font.FontWeight.Bold
                         )
                         TextButton(onClick = { alertTypeExpanded = !alertTypeExpanded }) {
-                            Text(if (alertTypeExpanded) "Hide" else "Customize")
+                            Text(if (alertTypeExpanded) stringResource(R.string.set_hide) else stringResource(R.string.set_customize))
                         }
                     }
                     Text(
-                        text = "Silence alerts for specific scam categories.",
+                        text = stringResource(R.string.set_alert_filters_body),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -636,13 +626,13 @@ fun SettingsTab(
             Card(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Text(
-                        text = "Detection Model",
+                        text = stringResource(R.string.set_model),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = androidx.compose.ui.text.font.FontWeight.Bold
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = "Check for an updated scam detection model. The app must be restarted to use a newly downloaded model.",
+                        text = stringResource(R.string.set_model_body),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -652,7 +642,7 @@ fun SettingsTab(
                         enabled = modelUpdateStatus != "Checking…",
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Text(if (modelUpdateStatus == "Checking…") "Checking…" else "Check for Model Update")
+                        Text(if (modelUpdateStatus == "Checking…") stringResource(R.string.set_checking) else stringResource(R.string.set_check_model))
                     }
                     if (modelUpdateStatus.isNotEmpty() && modelUpdateStatus != "Checking…") {
                         Spacer(modifier = Modifier.height(6.dp))
@@ -672,7 +662,7 @@ fun SettingsTab(
                 onClick = { advancedExpanded = !advancedExpanded },
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text(if (advancedExpanded) "Hide Advanced Settings" else "Advanced Settings")
+                Text(if (advancedExpanded) stringResource(R.string.set_hide_advanced) else stringResource(R.string.set_advanced))
             }
         }
 
@@ -680,13 +670,13 @@ fun SettingsTab(
             Card(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Text(
-                        text = "Community Blocklist",
+                        text = stringResource(R.string.home_blocklist),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = "Download the latest community-reported scam numbers. Updated at most once every 24 hours.",
+                        text = stringResource(R.string.set_blocklist_body),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -703,9 +693,9 @@ fun SettingsTab(
                                 color = MaterialTheme.colorScheme.onPrimary
                             )
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text("Syncing…")
+                            Text(stringResource(R.string.set_syncing))
                         } else {
-                            Text("Sync Now")
+                            Text(stringResource(R.string.set_sync_now))
                         }
                     }
                     if (syncStatus.isNotEmpty()) {
@@ -724,13 +714,13 @@ fun SettingsTab(
             Card(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Text(
-                        text = "Report Aggregation",
+                        text = stringResource(R.string.set_report_agg),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = androidx.compose.ui.text.font.FontWeight.Bold
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = "Optional: enter an HTTPS endpoint to contribute your scam reports to a community database. Only the phone number and scam type are sent — no transcript or personal data.",
+                        text = stringResource(R.string.set_report_agg_body),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -741,7 +731,7 @@ fun SettingsTab(
                             reportEndpointInput = it
                             viewModel.updateReportEndpointUrl(it)
                         },
-                        label = { Text("Endpoint URL (https://…)") },
+                        label = { Text(stringResource(R.string.set_endpoint_label)) },
                         modifier = Modifier.fillMaxWidth(),
                         singleLine = true
                     )
@@ -750,7 +740,7 @@ fun SettingsTab(
                         onClick = { viewModel.saveReportEndpointUrl() },
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Text(if (reportEndpointSaved) "Saved!" else "Save Endpoint")
+                        Text(if (reportEndpointSaved) stringResource(R.string.set_saved) else stringResource(R.string.set_save_endpoint))
                     }
                 }
             }
@@ -760,13 +750,13 @@ fun SettingsTab(
             Card(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Text(
-                        text = "Backup & Restore",
+                        text = stringResource(R.string.set_backup),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = "Export your settings to share or restore them on another device.",
+                        text = stringResource(R.string.set_backup_body),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -780,15 +770,15 @@ fun SettingsTab(
                                         type = "application/json"
                                         putExtra(Intent.EXTRA_TEXT, json)
                                         putExtra(Intent.EXTRA_SUBJECT, "VocaGuard Settings Backup")
-                                    }, "Export settings"
+                                    }, context.getString(R.string.set_export_settings)
                                 ))
                             },
                             modifier = Modifier.weight(1f)
-                        ) { Text("Export") }
+                        ) { Text(stringResource(R.string.set_export)) }
                         OutlinedButton(
                             onClick = { importLauncher.launch(arrayOf("application/json", "text/plain", "*/*")) },
                             modifier = Modifier.weight(1f)
-                        ) { Text("Import") }
+                        ) { Text(stringResource(R.string.set_import)) }
                     }
                     if (importResult.isNotEmpty()) {
                         Spacer(modifier = Modifier.height(6.dp))
@@ -810,22 +800,22 @@ fun SettingsTab(
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Text(
-                        text = "System Settings",
+                        text = stringResource(R.string.set_system_settings),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )
                     OutlinedButton(
                         onClick = { permissionsManager.openOverlaySettings() },
                         modifier = Modifier.fillMaxWidth()
-                    ) { Text("Configure Overlay Permission") }
+                    ) { Text(stringResource(R.string.set_overlay_perm)) }
                     OutlinedButton(
                         onClick = { permissionsManager.openAppSettings() },
                         modifier = Modifier.fillMaxWidth()
-                    ) { Text("App Permissions") }
+                    ) { Text(stringResource(R.string.set_app_perms)) }
                     OutlinedButton(
                         onClick = { showPrivacyPolicy = true },
                         modifier = Modifier.fillMaxWidth()
-                    ) { Text("Privacy Policy") }
+                    ) { Text(stringResource(R.string.ob_privacy_heading)) }
                 }
             }
         }
@@ -838,13 +828,12 @@ fun SettingsTab(
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Text(
-                        text = "Data & Privacy",
+                        text = stringResource(R.string.set_data_privacy),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = "Delete my account turns off call forwarding, deletes your account from " +
-                            "the VocaGuard server, and erases your call history and settings on this phone.",
+                        text = stringResource(R.string.set_delete_body),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -866,7 +855,7 @@ fun SettingsTab(
                         colors = ButtonDefaults.buttonColors(
                             containerColor = MaterialTheme.colorScheme.error
                         )
-                    ) { Text("Delete my account") }
+                    ) { Text(stringResource(R.string.set_delete_my_account)) }
                     OutlinedButton(
                         onClick = { showUninstallDialog = true },
                         enabled = !accountBusy,
@@ -874,7 +863,7 @@ fun SettingsTab(
                         colors = ButtonDefaults.outlinedButtonColors(
                             contentColor = MaterialTheme.colorScheme.error
                         )
-                    ) { Text("Uninstall VocaGuard") }
+                    ) { Text(stringResource(R.string.set_uninstall)) }
                 }
             }
         }
@@ -883,12 +872,10 @@ fun SettingsTab(
     if (showDeleteDataDialog) {
         AlertDialog(
             onDismissRequest = { showDeleteDataDialog = false },
-            title = { Text("Delete your account?") },
+            title = { Text(stringResource(R.string.set_delete_title)) },
             text = {
                 Column(Modifier.verticalScroll(rememberScrollState())) {
-                    Text("VocaGuard will turn off call forwarding, delete your account from our server, " +
-                        "and erase your call history and settings on this phone. Your calls will no longer " +
-                        "be protected. This cannot be undone.")
+                    Text(stringResource(R.string.set_delete_dialog))
                     LeavingReasonPicker(leaveReason, { leaveReason = it }, leaveNote, { leaveNote = it })
                 }
             },
@@ -899,12 +886,12 @@ fun SettingsTab(
                         viewModel.deleteAccount(thenUninstall = false, reason = leaveReason, note = leaveNote)
                     }
                 ) {
-                    Text("Delete account", color = MaterialTheme.colorScheme.error)
+                    Text(stringResource(R.string.set_delete_account), color = MaterialTheme.colorScheme.error)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showDeleteDataDialog = false }) {
-                    Text("Cancel")
+                    Text(stringResource(R.string.common_cancel))
                 }
             }
         )
@@ -913,11 +900,10 @@ fun SettingsTab(
     if (showUninstallDialog) {
         AlertDialog(
             onDismissRequest = { showUninstallDialog = false },
-            title = { Text("Uninstall VocaGuard?") },
+            title = { Text(stringResource(R.string.set_uninstall_title)) },
             text = {
                 Column(Modifier.verticalScroll(rememberScrollState())) {
-                    Text("VocaGuard will first turn off call forwarding and delete your account, so your " +
-                        "calls keep reaching you normally. Then Android will ask you to confirm removing the app.")
+                    Text(stringResource(R.string.set_uninstall_dialog))
                     LeavingReasonPicker(leaveReason, { leaveReason = it }, leaveNote, { leaveNote = it })
                 }
             },
@@ -928,12 +914,12 @@ fun SettingsTab(
                         viewModel.deleteAccount(thenUninstall = true, reason = leaveReason, note = leaveNote)
                     }
                 ) {
-                    Text("Uninstall", color = MaterialTheme.colorScheme.error)
+                    Text(stringResource(R.string.set_uninstall_button), color = MaterialTheme.colorScheme.error)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showUninstallDialog = false }) {
-                    Text("Cancel")
+                    Text(stringResource(R.string.common_cancel))
                 }
             }
         )
@@ -946,39 +932,36 @@ fun SettingsTab(
         if (!check.showFixes) {
             AlertDialog(
                 onDismissRequest = { viewModel.cancelForwardingCheck() },
-                title = { Text("Is call forwarding off?") },
+                title = { Text(stringResource(R.string.set_fwd_check_title)) },
                 text = {
-                    Text("Your phone just showed a message from your carrier. Did it say call " +
-                        "forwarding was cancelled, erased or deactivated?")
+                    Text(stringResource(R.string.set_fwd_check_body))
                 },
                 confirmButton = {
-                    TextButton(onClick = { viewModel.forwardingCheckAnswer(true) }) { Text("Yes, it's off") }
+                    TextButton(onClick = { viewModel.forwardingCheckAnswer(true) }) { Text(stringResource(R.string.set_fwd_yes_off)) }
                 },
                 dismissButton = {
-                    TextButton(onClick = { viewModel.forwardingCheckAnswer(false) }) { Text("No / Not sure") }
+                    TextButton(onClick = { viewModel.forwardingCheckAnswer(false) }) { Text(stringResource(R.string.set_fwd_not_sure)) }
                 }
             )
         } else {
             AlertDialog(
                 onDismissRequest = { viewModel.cancelForwardingCheck() },
-                title = { Text("Let's turn call forwarding off") },
+                title = { Text(stringResource(R.string.set_fwd_fix_title)) },
                 text = {
                     Column(
                         Modifier.verticalScroll(rememberScrollState()),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Text("While it's on, your calls go to VocaGuard instead of to you. " +
-                            "Make sure you have mobile signal (and on a dual-SIM phone, use the " +
-                            "SIM you take calls on), then:")
+                        Text(stringResource(R.string.set_fwd_fix_body))
                         OutlinedButton(
                             onClick = { viewModel.retryForwardingOff(viewModel.deactivationCode()) },
                             modifier = Modifier.fillMaxWidth()
-                        ) { Text("Try again") }
+                        ) { Text(stringResource(R.string.set_try_again)) }
                         viewModel.strongDeactivationCode?.let { strong ->
                             OutlinedButton(
                                 onClick = { viewModel.retryForwardingOff(strong) },
                                 modifier = Modifier.fillMaxWidth()
-                            ) { Text("Cancel all forwarding ($strong)") }
+                            ) { Text(stringResource(R.string.set_cancel_all_fwd, strong)) }
                         }
                         OutlinedButton(
                             onClick = {
@@ -988,27 +971,25 @@ fun SettingsTab(
                                 } catch (_: Exception) { }
                             },
                             modifier = Modifier.fillMaxWidth()
-                        ) { Text("Open phone call settings") }
-                        Text("In call settings, look for Call forwarding (on Samsung: Supplementary " +
-                            "services → Call forwarding) and turn \"Always forward\" off. If nothing " +
-                            "works, your carrier can turn it off for you.",
+                        ) { Text(stringResource(R.string.set_open_call_settings)) }
+                        Text(stringResource(R.string.set_fwd_fix_hint),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Text(
                             if (check.thenUninstall)
-                                "If you uninstall anyway, we'll text you how to turn it off."
+                                stringResource(R.string.set_fwd_uninstall_anyway_note)
                             else
-                                "If you delete anyway and calls still come to us, we'll text you how to turn it off.",
+                                stringResource(R.string.set_fwd_delete_anyway_note),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 },
                 confirmButton = {
-                    TextButton(onClick = { viewModel.forwardingCheckAnswer(true) }) { Text("It's off now") }
+                    TextButton(onClick = { viewModel.forwardingCheckAnswer(true) }) { Text(stringResource(R.string.set_fwd_off_now)) }
                 },
                 dismissButton = {
                     TextButton(onClick = { viewModel.proceedWithForwardingOn() }) {
-                        Text(if (check.thenUninstall) "Uninstall anyway" else "Delete anyway",
+                        Text(if (check.thenUninstall) stringResource(R.string.set_uninstall_anyway) else stringResource(R.string.set_delete_anyway),
                             color = MaterialTheme.colorScheme.error)
                     }
                 }
@@ -1047,11 +1028,11 @@ fun PrivacyPolicyDialog(onDismiss: () -> Unit) {
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "Privacy Policy",
+                        text = stringResource(R.string.ob_privacy_heading),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )
-                    TextButton(onClick = onDismiss) { Text("Close") }
+                    TextButton(onClick = onDismiss) { Text(stringResource(R.string.set_close)) }
                 }
                 HorizontalDivider()
                 AndroidView(
@@ -1095,12 +1076,12 @@ private fun SeniorModeCard(
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "Senior Mode",
+                    text = stringResource(R.string.set_senior),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold
                 )
                 Text(
-                    text = "Simplified home screen with larger text, voice guidance, and one-tap emergency access.",
+                    text = stringResource(R.string.set_senior_body),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -1155,12 +1136,12 @@ private fun FamilyGuardCard(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Family Guard Mode",
+                        text = stringResource(R.string.set_family),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = "Notify caregivers by SMS and phone call when a scam is detected.",
+                        text = stringResource(R.string.set_family_body),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -1183,23 +1164,23 @@ private fun FamilyGuardCard(
                     ) {
                         Column(modifier = Modifier.padding(12.dp)) {
                             Text(
-                                text = "Permissions required",
+                                text = stringResource(R.string.set_perms_required),
                                 style = MaterialTheme.typography.labelLarge,
                                 color = MaterialTheme.colorScheme.error,
                                 fontWeight = FontWeight.Bold
                             )
                             Spacer(modifier = Modifier.height(4.dp))
                             if (!hasSmsPermission)
-                                Text("• Send SMS — for text alerts",
+                                Text(stringResource(R.string.set_perm_sms),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onErrorContainer)
                             if (!hasCallPermission)
-                                Text("• Call Phone — for voice alerts",
+                                Text(stringResource(R.string.set_perm_call),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onErrorContainer)
                             Spacer(modifier = Modifier.height(8.dp))
                             OutlinedButton(onClick = onGrantPermissions) {
-                                Text("Open App Permissions")
+                                Text(stringResource(R.string.set_open_app_perms))
                             }
                         }
                     }
@@ -1208,12 +1189,12 @@ private fun FamilyGuardCard(
 
                 // ── Name of the senior ─────────────────────────────────────
                 Text(
-                    text = "Protected person's name",
+                    text = stringResource(R.string.set_protected_name),
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.SemiBold
                 )
                 Text(
-                    text = "Used in SMS alert messages (e.g. \"Grandma's phone detected a scam\").",
+                    text = stringResource(R.string.set_protected_name_body),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -1222,12 +1203,12 @@ private fun FamilyGuardCard(
                     OutlinedTextField(
                         value = seniorNameInput,
                         onValueChange = onSeniorNameChange,
-                        label = { Text("Name (e.g. Grandma)") },
+                        label = { Text(stringResource(R.string.set_name_hint)) },
                         singleLine = true,
                         modifier = Modifier.weight(1f)
                     )
                     Button(onClick = onSeniorNameSave, modifier = Modifier.align(Alignment.CenterVertically)) {
-                        Text("Save")
+                        Text(stringResource(R.string.set_save))
                     }
                 }
 
@@ -1235,13 +1216,13 @@ private fun FamilyGuardCard(
 
                 // ── Phone number of the senior (caller ID) ─────────────────
                 Text(
-                    text = "Protected person's phone number",
+                    text = stringResource(R.string.set_protected_phone),
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.SemiBold
                 )
                 Text(
-                    text = if (isUS) "Used as the caller ID when alerting the caregiver (e.g. +12025551234)."
-                           else "Used as the caller ID when alerting the caregiver (e.g. +972501234567).",
+                    text = if (isUS) stringResource(R.string.set_protected_phone_us)
+                           else stringResource(R.string.set_protected_phone_il),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -1255,7 +1236,7 @@ private fun FamilyGuardCard(
                         modifier = Modifier.weight(1f)
                     )
                     Button(onClick = onSeniorPhoneSave, modifier = Modifier.align(Alignment.CenterVertically)) {
-                        Text("Save")
+                        Text(stringResource(R.string.set_save))
                     }
                 }
 
@@ -1263,8 +1244,8 @@ private fun FamilyGuardCard(
 
                 // ── Phone call alert toggle ────────────────────────────────
                 AlertToggleRow(
-                    label = "Phone call alert",
-                    description = "After a scam call ends, VocaGuard calls the primary contact and plays a voice message.",
+                    label = stringResource(R.string.set_call_alert),
+                    description = stringResource(R.string.set_call_alert_body),
                     checked = callAlert,
                     onCheckedChange = onCallAlert
                 )
@@ -1275,12 +1256,12 @@ private fun FamilyGuardCard(
 
                 // ── Contact list ───────────────────────────────────────────
                 Text(
-                    text = "Family Contacts",
+                    text = stringResource(R.string.set_family_contacts),
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.SemiBold
                 )
                 Text(
-                    text = "All contacts receive an SMS alert. Only the first contact also gets a phone call.",
+                    text = stringResource(R.string.set_family_contacts_body),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -1288,7 +1269,7 @@ private fun FamilyGuardCard(
 
                 if (contacts.isEmpty()) {
                     Text(
-                        text = "No contacts added yet.",
+                        text = stringResource(R.string.set_no_contacts),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -1306,14 +1287,14 @@ private fun FamilyGuardCard(
                                 Text(contact.phoneNumber, style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 Text(
-                                    text = if (index == 0) "Primary — SMS + phone call" else "SMS only",
+                                    text = if (index == 0) stringResource(R.string.set_primary_contact) else stringResource(R.string.set_sms_only),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = if (index == 0) MaterialTheme.colorScheme.primary
                                             else MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
                             TextButton(onClick = { onRemoveContact(contact.phoneNumber) }) {
-                                Text("Remove", color = MaterialTheme.colorScheme.error)
+                                Text(stringResource(R.string.set_remove), color = MaterialTheme.colorScheme.error)
                             }
                         }
                         HorizontalDivider(thickness = 0.5.dp)
@@ -1327,14 +1308,14 @@ private fun FamilyGuardCard(
                     OutlinedTextField(
                         value = newContactName,
                         onValueChange = onNewContactName,
-                        label = { Text("Name") },
+                        label = { Text(stringResource(R.string.set_name)) },
                         singleLine = true,
                         modifier = Modifier.weight(1f)
                     )
                     OutlinedTextField(
                         value = newContactPhone,
                         onValueChange = onNewContactPhone,
-                        label = { Text("Phone") },
+                        label = { Text(stringResource(R.string.set_phone)) },
                         singleLine = true,
                         modifier = Modifier.weight(1f)
                     )
@@ -1344,7 +1325,7 @@ private fun FamilyGuardCard(
                     onClick = onAddContact,
                     enabled = newContactName.isNotBlank() && newContactPhone.isNotBlank(),
                     modifier = Modifier.fillMaxWidth()
-                ) { Text("Add Contact") }
+                ) { Text(stringResource(R.string.set_add_contact)) }
 
                 Spacer(modifier = Modifier.height(16.dp))
                 HorizontalDivider()
@@ -1355,10 +1336,10 @@ private fun FamilyGuardCard(
                     onClick = onTestAlert,
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text("Send Test Alert")
+                    Text(stringResource(R.string.set_send_test))
                 }
                 Text(
-                    text = "Sends a simulated IRS Scam alert to all contacts without making a real phone call.",
+                    text = stringResource(R.string.set_send_test_body),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 4.dp)
@@ -1372,23 +1353,24 @@ private fun FamilyGuardCard(
 // ScamType display name helper
 // ---------------------------------------------------------------------------
 
+@Composable
 private fun ScamType.displayName(): String = when (this) {
-    ScamType.UNKNOWN -> "Suspicious / Unknown"
-    ScamType.IRS_SCAM -> "IRS / Tax Scam"
-    ScamType.TECH_SUPPORT -> "Tech Support Scam"
-    ScamType.BANK_FRAUD -> "Bank Fraud"
-    ScamType.LOTTERY_PRIZE -> "Lottery / Prize Scam"
-    ScamType.SOCIAL_SECURITY -> "Social Security Scam"
-    ScamType.ROBOCALL -> "Robocall"
-    ScamType.PHISHING -> "Phishing"
-    ScamType.INSURANCE -> "Insurance Scam"
-    ScamType.INVESTMENT_SCAM -> "Investment Scam"
-    ScamType.DONATION_FRAUD -> "Donation Fraud"
-    ScamType.ROMANCE_SCAM -> "Romance / Pig-Butchering Scam"
-    ScamType.DELIVERY_SCAM -> "Delivery / Package Scam"
-    ScamType.JOB_SCAM -> "Job / Recruitment Scam"
-    ScamType.SOCIAL_ENGINEERING -> "Social Engineering Scam"
-    ScamType.FAMILY_EMERGENCY -> "Family Emergency Scam"
+    ScamType.UNKNOWN -> stringResource(R.string.scam_unknown)
+    ScamType.IRS_SCAM -> stringResource(R.string.scam_irs)
+    ScamType.TECH_SUPPORT -> stringResource(R.string.scam_tech)
+    ScamType.BANK_FRAUD -> stringResource(R.string.scam_bank)
+    ScamType.LOTTERY_PRIZE -> stringResource(R.string.scam_lottery)
+    ScamType.SOCIAL_SECURITY -> stringResource(R.string.scam_social_security)
+    ScamType.ROBOCALL -> stringResource(R.string.scam_robocall)
+    ScamType.PHISHING -> stringResource(R.string.scam_phishing)
+    ScamType.INSURANCE -> stringResource(R.string.scam_insurance)
+    ScamType.INVESTMENT_SCAM -> stringResource(R.string.scam_investment)
+    ScamType.DONATION_FRAUD -> stringResource(R.string.scam_donation)
+    ScamType.ROMANCE_SCAM -> stringResource(R.string.scam_romance)
+    ScamType.DELIVERY_SCAM -> stringResource(R.string.scam_delivery)
+    ScamType.JOB_SCAM -> stringResource(R.string.scam_job)
+    ScamType.SOCIAL_ENGINEERING -> stringResource(R.string.scam_social_eng)
+    ScamType.FAMILY_EMERGENCY -> stringResource(R.string.scam_family)
 }
 
 // ---------------------------------------------------------------------------
@@ -1414,16 +1396,16 @@ private fun CallForwardingCard(
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Text(
-                text = "Call Forwarding",
+                text = stringResource(R.string.set_fwd_title),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold
             )
             Spacer(modifier = Modifier.height(4.dp))
             Text(
                 text = if (enabled)
-                    "Active — incoming calls are routed through the VocaGuard server."
+                    stringResource(R.string.set_fwd_active)
                 else
-                    "Inactive — calls ring your phone directly without server analysis.",
+                    stringResource(R.string.set_fwd_inactive),
                 style = MaterialTheme.typography.bodySmall,
                 color = if (enabled)
                     MaterialTheme.colorScheme.onSecondaryContainer
@@ -1440,19 +1422,19 @@ private fun CallForwardingCard(
                     onClick = onEnable,
                     enabled = !enabled && registered && !busy,
                     modifier = Modifier.weight(1f)
-                ) { Text("Enable") }
+                ) { Text(stringResource(R.string.common_enable)) }
                 OutlinedButton(
                     onClick = onDisable,
                     enabled = enabled && !busy,
                     modifier = Modifier.weight(1f)
-                ) { Text("Disable") }
+                ) { Text(stringResource(R.string.set_disable)) }
             }
             Spacer(modifier = Modifier.height(4.dp))
             Text(
                 text = when {
-                    busy        -> "Updating call forwarding with your carrier…"
-                    !registered -> "Activate protection first, then you can turn forwarding on and off here."
-                    else        -> "Disable pauses protection without deleting your account."
+                    busy        -> stringResource(R.string.set_fwd_updating)
+                    !registered -> stringResource(R.string.set_fwd_activate_first)
+                    else        -> stringResource(R.string.set_fwd_disable_note)
                 },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -1498,13 +1480,13 @@ private fun ServerDetectionCard(
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Text(
-                text = "Server Detection",
+                text = stringResource(R.string.set_server_detection),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold
             )
             Spacer(modifier = Modifier.height(4.dp))
             Text(
-                text = "Register your phone number so the VocaGuard server knows which device to alert.",
+                text = stringResource(R.string.set_server_body),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -1522,7 +1504,7 @@ private fun ServerDetectionCard(
                 OutlinedTextField(
                     value = phoneField,
                     onValueChange = onPhoneChange,
-                    label = { Text("Your Phone Number") },
+                    label = { Text(stringResource(R.string.set_your_phone)) },
                     placeholder = { Text(if (isUS) "+12025551234" else "+972501234567") },
                     isError = phoneWarning != null,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
@@ -1531,8 +1513,8 @@ private fun ServerDetectionCard(
                 )
                 Text(
                     text = phoneWarning
-                        ?: if (isUS) "Include the country code (e.g. +12025551234)."
-                           else "Include the country code (e.g. +972501234567).",
+                        ?: if (isUS) stringResource(R.string.set_include_cc_us)
+                           else stringResource(R.string.set_include_cc_il),
                     style = MaterialTheme.typography.bodySmall,
                     color = if (phoneWarning != null) MaterialTheme.colorScheme.error
                             else MaterialTheme.colorScheme.onSurfaceVariant
@@ -1544,28 +1526,28 @@ private fun ServerDetectionCard(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(when {
-                        isRegistering        -> "Registering…"
-                        phoneWarning != null -> "Use this number anyway"
-                        else                 -> "Register with Server"
+                        isRegistering        -> stringResource(R.string.st_registering)
+                        phoneWarning != null -> stringResource(R.string.ob_use_anyway)
+                        else                 -> stringResource(R.string.set_register)
                     })
                 }
             } else {
                 Text(
-                    text = "Registered",
+                    text = stringResource(R.string.set_registered),
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.secondary,
                     fontWeight = FontWeight.Bold
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = "SIP extension: $sipExtension",
+                    text = stringResource(R.string.set_sip_ext, sipExtension),
                     style = MaterialTheme.typography.bodySmall
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 OutlinedButton(
                     onClick = onUnregister,
                     modifier = Modifier.fillMaxWidth()
-                ) { Text("Unregister") }
+                ) { Text(stringResource(R.string.set_unregister)) }
             }
 
             if (status.isNotEmpty()) {
@@ -1573,10 +1555,12 @@ private fun ServerDetectionCard(
                 Text(
                     text = status,
                     style = MaterialTheme.typography.bodySmall,
-                    color = if (status.startsWith("Registered") || status.startsWith("Registering"))
-                        MaterialTheme.colorScheme.secondary
-                    else if (status.startsWith("Registration failed") || status.startsWith("Could not"))
+                    // Status text may be Hebrew now: judge failure by wording in either language.
+                    color = if (Regex("failed|could not|couldn't|can't|invalid|error|" +
+                            "לא הצלחנו|לא ניתן|נכשלה|שגוי", RegexOption.IGNORE_CASE).containsMatchIn(status))
                         MaterialTheme.colorScheme.error
+                    else if (registered)
+                        MaterialTheme.colorScheme.secondary
                     else
                         MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -1587,14 +1571,14 @@ private fun ServerDetectionCard(
 
 /** Reason codes the server accepts (token_server.DELETION_REASONS) → what the user sees. */
 private val leavingReasons = listOf(
-    "no_ring"   to "Calls didn't ring or didn't connect",
-    "audio"     to "Poor call sound",
-    "no_scams"  to "I don't get scam calls",
-    "price"     to "Too expensive",
-    "privacy"   to "Privacy concerns",
-    "battery"   to "Battery or phone problems",
-    "switching" to "I'm using a different app",
-    "other"     to "Something else",
+    "no_ring"   to R.string.leave_no_ring,
+    "audio"     to R.string.leave_audio,
+    "no_scams"  to R.string.leave_no_scams,
+    "price"     to R.string.leave_price,
+    "privacy"   to R.string.leave_privacy,
+    "battery"   to R.string.leave_battery,
+    "switching" to R.string.leave_switching,
+    "other"     to R.string.leave_other,
 )
 
 /** Optional "why are you leaving?" question in the delete / uninstall dialogs. */
@@ -1606,9 +1590,9 @@ private fun LeavingReasonPicker(
     onNote: (String) -> Unit,
 ) {
     Spacer(Modifier.height(16.dp))
-    Text("Why are you leaving? (optional)", fontWeight = FontWeight.SemiBold)
+    Text(stringResource(R.string.set_leave_title), fontWeight = FontWeight.SemiBold)
     Text(
-        "Your answer helps us improve VocaGuard. It isn't linked to your phone number.",
+        stringResource(R.string.set_leave_body),
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant
     )
@@ -1622,14 +1606,14 @@ private fun LeavingReasonPicker(
         ) {
             RadioButton(selected = selected == code, onClick = null)
             Spacer(Modifier.width(8.dp))
-            Text(label, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(vertical = 6.dp))
+            Text(stringResource(label), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(vertical = 6.dp))
         }
     }
     if (selected != null) {
         OutlinedTextField(
             value = note,
             onValueChange = { onNote(it.take(300)) },
-            label = { Text("Tell us more (optional)") },
+            label = { Text(stringResource(R.string.set_leave_more)) },
             modifier = Modifier.fillMaxWidth(),
             minLines = 2,
             maxLines = 4

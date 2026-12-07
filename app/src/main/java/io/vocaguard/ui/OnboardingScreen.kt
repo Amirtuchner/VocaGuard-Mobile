@@ -165,7 +165,7 @@ fun OnboardingScreen(
         )
     }
 
-    // Battery-optimization exemption prompt (a single system stringResource(R.string.common_allow) dialog) — hoisted
+    // Battery-optimization exemption prompt (a single system "Allow" dialog) — hoisted
     // so the nav bar's soft-gate can trigger it too.
     val enableBattery: () -> Unit = {
         try {
@@ -843,7 +843,7 @@ private fun CallForwardingStep(
 /**
  * Final onboarding screen. Confirms protection is on, and offers the previously-forced
  * permissions (call screening, battery) as CLEARLY OPTIONAL one-taps — a senior can just
- * tap stringResource(R.string.onboarding_get_started), while a caregiver can switch on the extras. Nothing here blocks finishing.
+ * tap "Get Started", while a caregiver can switch on the extras. Nothing here blocks finishing.
  */
 @Composable
 private fun AllSetStep(

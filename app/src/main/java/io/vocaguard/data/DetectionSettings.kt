@@ -194,9 +194,10 @@ class DetectionSettings private constructor(context: Context) {
         // UI itself isn't translated to Arabic.
         val SUPPORTED_LOCALES = listOf(
             "en-US" to "English",
-            "he-IL" to "Hebrew",
-            "ru-RU" to "Russian",
-            "ar-SA" to "Arabic"
+            // Each language in its own name, readable whatever the app language is.
+            "he-IL" to "עברית",
+            "ru-RU" to "Русский",
+            "ar-SA" to "العربية"
         )
 
         @Volatile
