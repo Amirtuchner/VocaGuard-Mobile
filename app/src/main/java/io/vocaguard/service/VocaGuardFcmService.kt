@@ -3,6 +3,7 @@ package io.vocaguard.service
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
+import android.content.Context
 import android.content.Intent
 import android.media.AudioAttributes
 import android.media.RingtoneManager
@@ -62,6 +63,90 @@ class VocaGuardFcmService : FirebaseMessagingService() {
         }
 
         fun isCallGone(channel: String): Boolean = channel in goneChannels
+
+        private const val RING_CHANNEL_ID = "incoming_call_ring"
+
+        fun incomingCallIntent(context: Context, callerNumber: String, channel: String, action: String? = null) =
+            Intent(context, io.vocaguard.ui.IncomingCallActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                putExtra(io.vocaguard.ui.IncomingCallActivity.EXTRA_CALLER_NUMBER, callerNumber)
+                putExtra(io.vocaguard.ui.IncomingCallActivity.EXTRA_CHANNEL, channel)
+                if (action != null) putExtra(io.vocaguard.ui.IncomingCallActivity.EXTRA_ACTION, action)
+            }
+
+        /**
+         * The incoming-call notification. With [ringing] it plays the ringtone on loop
+         * (FLAG_INSISTENT) and shows Answer / Decline — this is what rings when the
+         * phone is in use: Android then shows a full-screen intent only as a heads-up
+         * and blocks our background launch of the ring screen, so the old notification
+         * just dinged once (2026-12-07, S25). When the ring screen is up it plays the
+         * ringtone itself and re-posts this silently, so it never rings twice.
+         */
+        fun postIncomingCallNotification(
+            context: Context, callerNumber: String, channel: String,
+            contactName: String?, ringing: Boolean,
+        ) {
+            val nm = context.getSystemService(NotificationManager::class.java)
+            if (nm.getNotificationChannel(RING_CHANNEL_ID) == null) {
+                nm.createNotificationChannel(
+                    NotificationChannel(RING_CHANNEL_ID, "Incoming calls", NotificationManager.IMPORTANCE_HIGH).apply {
+                        description = "Rings when a call protected by VocaGuard arrives"
+                        setSound(
+                            android.media.RingtoneManager.getDefaultUri(android.media.RingtoneManager.TYPE_RINGTONE),
+                            android.media.AudioAttributes.Builder()
+                                .setUsage(android.media.AudioAttributes.USAGE_NOTIFICATION_RINGTONE)
+                                .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                                .build()
+                        )
+                        enableVibration(true)
+                        vibrationPattern = longArrayOf(0, 1000, 1000)
+                        lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC
+                    }
+                )
+                // The old channel had a one-shot notification sound; retire it.
+                nm.deleteNotificationChannel("incoming_call_channel")
+            }
+            val flags = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+            val open = PendingIntent.getActivity(context, 0,
+                incomingCallIntent(context, callerNumber, channel), flags)
+            val answer = PendingIntent.getActivity(context, 1,
+                incomingCallIntent(context, callerNumber, channel,
+                    io.vocaguard.ui.IncomingCallActivity.ACTION_ANSWER), flags)
+            val decline = PendingIntent.getBroadcast(context, 2,
+                Intent(context, io.vocaguard.receiver.IncomingCallDeclineReceiver::class.java)
+                    .putExtra(io.vocaguard.ui.IncomingCallActivity.EXTRA_CHANNEL, channel), flags)
+
+            val who = contactName ?: callerNumber.ifBlank { "Unknown caller" }
+            val builder = NotificationCompat.Builder(context, RING_CHANNEL_ID)
+                .setSmallIcon(R.drawable.ic_launcher_foreground)
+                .setContentTitle(who)
+                .setContentText("Incoming call · protected by VocaGuard")
+                .setPriority(NotificationCompat.PRIORITY_MAX)
+                .setCategory(NotificationCompat.CATEGORY_CALL)
+                .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+                .setContentIntent(open)
+                .setFullScreenIntent(open, true)
+                .setOngoing(true)
+                .setSilent(!ringing)
+                .setOnlyAlertOnce(!ringing)
+                // Safety net if the call_cancelled push is lost: stop ringing after the
+                // server's 60 s ring window.
+                .setTimeoutAfter(65_000)
+            val styled = try {
+                builder.setStyle(NotificationCompat.CallStyle.forIncomingCall(
+                    androidx.core.app.Person.Builder().setName(who).setImportant(true).build(),
+                    decline, answer))
+                builder.build()
+            } catch (e: Exception) {
+                Log.w(TAG, "CallStyle unavailable, using plain actions: ${e.message}")
+                builder.setStyle(null)
+                    .addAction(0, "Decline", decline)
+                    .addAction(0, "Answer", answer)
+                    .build()
+            }
+            if (ringing) styled.flags = styled.flags or android.app.Notification.FLAG_INSISTENT
+            nm.notify(io.vocaguard.ui.IncomingCallActivity.NOTIFICATION_ID, styled)
+        }
 
         /** The newest incoming call pushed to this phone (caller, channel, elapsed-
          *  realtime ms). A stale ring screen switches to it instead of a dead call. */
@@ -410,48 +495,18 @@ class VocaGuardFcmService : FirebaseMessagingService() {
         // Fresh call — clear any decline flag left over from a previous call so a
         // genuine miss on THIS call still raises a missed-call notification.
         io.vocaguard.ui.IncomingCallActivity.userDeclined = false
-        val channelId = "incoming_call_channel"
-        val nm = getSystemService(NotificationManager::class.java)
-
-        if (nm.getNotificationChannel(channelId) == null) {
-            val channel = NotificationChannel(channelId, "Incoming Call", NotificationManager.IMPORTANCE_HIGH).apply {
-                description = "Alert when a monitored call arrives"
-                enableVibration(true)
-                vibrationPattern = longArrayOf(0, 500, 300, 500)
-            }
-            nm.createNotificationChannel(channel)
-        }
-
-        fun callIntent() = Intent(this, io.vocaguard.ui.IncomingCallActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
-            putExtra(io.vocaguard.ui.IncomingCallActivity.EXTRA_CALLER_NUMBER, callerNumber)
-            putExtra(io.vocaguard.ui.IncomingCallActivity.EXTRA_CHANNEL, asteriskChannel)
-        }
-
-        val fullScreenIntent = PendingIntent.getActivity(
-            this, 0, callIntent(),
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
-        )
-
-        val displayNumber = if (callerNumber.isNotBlank()) callerNumber else "Unknown"
-        val notification = NotificationCompat.Builder(this, channelId)
-            .setContentTitle("Incoming Call")
-            .setContentText("From: $displayNumber")
-            .setSmallIcon(R.drawable.ic_launcher_foreground)
-            .setPriority(NotificationCompat.PRIORITY_MAX)
-            .setCategory(NotificationCompat.CATEGORY_CALL)
-            .setFullScreenIntent(fullScreenIntent, true)
-            .setAutoCancel(true)
-            .build()
-
-        nm.notify(io.vocaguard.ui.IncomingCallActivity.NOTIFICATION_ID, notification)
+        val contactName = try {
+            if (callerNumber.isNotBlank()) io.vocaguard.data.ContactsHelper.getContactName(this, callerNumber) else null
+        } catch (_: Exception) { null }
+        postIncomingCallNotification(this, callerNumber, asteriskChannel, contactName, ringing = true)
+        fun callIntent() = incomingCallIntent(this, callerNumber, asteriskChannel)
 
         // Also start the activity directly so the ringtone plays immediately,
         // regardless of whether Android fires the full-screen intent.
         // singleTop launch mode prevents a duplicate instance if the activity
         // is already on top (full-screen intent + startActivity → one instance).
         startActivity(callIntent())
-        Log.i(TAG, "Incoming call screen launched for $displayNumber channel=$asteriskChannel")
+        Log.i(TAG, "Incoming call screen launched for $callerNumber channel=$asteriskChannel")
     }
 
     /**

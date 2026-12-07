@@ -198,6 +198,10 @@
 
         <!-- Active call hang-up button in persistent notification -->
         <receiver
+            android:name=".receiver.IncomingCallDeclineReceiver"
+            android:exported="false" />
+
+        <receiver
             android:name=".receiver.ActiveCallReceiver"
             android:exported="false">
             <intent-filter>

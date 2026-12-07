@@ -83,6 +83,32 @@ class IncomingCallActivity : ComponentActivity() {
         // so an app reviewer can see the core feature + FGS on any device.
         const val EXTRA_DEMO          = "demo_mode"
         const val NOTIFICATION_ID     = 2001
+        /** Set by the notification's Answer button: answer as soon as the screen opens. */
+        const val EXTRA_ACTION        = "call_action"
+        const val ACTION_ANSWER       = "answer"
+
+        /**
+         * Decline a ringing call — the ring screen's Decline button and the
+         * notification's (IncomingCallDeclineReceiver) both land here.
+         */
+        fun declineCall(context: android.content.Context, channel: String) {
+            if (!userDeclined) VocaGuardFcmService.reportCallEvent(channel, "declined")
+            userDeclined = true
+            context.getSystemService(NotificationManager::class.java).cancel(NOTIFICATION_ID)
+            // Closes a ring screen showing this call, and keeps a launch Android
+            // blocked for it from surfacing later.
+            VocaGuardFcmService.markCallGone(channel)
+            VocaGuardFcmService.callGoneFlow.value = channel
+            // Asterisk waits 60s then calls Answer() which deactivates *21*.
+            // Schedule a re-enable 70s from now to cover that case.
+            WorkManager.getInstance(context.applicationContext).enqueueUniqueWork(
+                ReEnableForwardingWorker.WORK_NAME,
+                ExistingWorkPolicy.REPLACE,
+                OneTimeWorkRequestBuilder<ReEnableForwardingWorker>()
+                    .setInitialDelay(70, TimeUnit.SECONDS)
+                    .build()
+            )
+        }
 
         /** True while an IncomingCallActivity instance is alive (onCreate → onDestroy). */
         @Volatile private var activityAlive = false
@@ -250,9 +276,18 @@ class IncomingCallActivity : ComponentActivity() {
             }
         }
 
+        val answerNow = !demoMode && intent.getStringExtra(EXTRA_ACTION) == ACTION_ANSWER
+
+        // This screen rings from here on; keep the call notification (so the user can
+        // get back to the call) but stop IT ringing, or the ringtone plays twice.
+        if (!demoMode && !answerNow) {
+            VocaGuardFcmService.postIncomingCallNotification(
+                this, callerNumber, asteriskChannel, contactName = null, ringing = false)
+        }
+
         // Start looping ringtone. In demo it rings briefly then auto-answers (below),
         // so the recorded clip shows the full incoming-call → answer → alert story.
-        run {
+        if (!answerNow) run {
             val uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE)
             ringtone = RingtoneManager.getRingtone(this, uri)?.also {
                 it.isLooping = true
@@ -287,6 +322,9 @@ class IncomingCallActivity : ComponentActivity() {
                     Pair(io.vocaguard.data.ScamType.INVESTMENT_SCAM, 0.92f)
             }
         }
+
+        // Answer was tapped on the notification: go straight to the call.
+        if (answerNow) answer(callerNumber, asteriskChannel)
 
         setContent {
             val sipState by VocaGuardSipManager.callState.collectAsState()
@@ -437,31 +475,8 @@ class IncomingCallActivity : ComponentActivity() {
                 IncomingCallScreen(
                     callerNumber = callerNumber,
                     contactName = contactName,
-                    onAccept = {
-                        // Guard against a double-tap on Accept: callActive flips to true
-                        // synchronously below, before recomposition removes this button,
-                        // so a near-simultaneous second tap lands here and must no-op —
-                        // otherwise it fires a second real AMI Originate on the same
-                        // channel, ringing the user again right after they just answered.
-                        // In demo mode the flow auto-answers (no SIP/AMI), so ignore taps.
-                        if (!callActive && !demoMode) {
-                            ringtone?.stop()
-                            ringtone = null
-                            getSystemService(NotificationManager::class.java).cancel(NOTIFICATION_ID)
-                            activeChannel = asteriskChannel
-                            activeCallerNumber = callerNumber
-                            callActive = true
-                            showActiveCallNotification(asteriskChannel, callerNumber, contactName)
-                            // Tell the embedded SIP SDK to auto-answer the incoming INVITE,
-                            // then trigger Asterisk to originate the call via AMI.
-                            VocaGuardSipManager.acceptCall()
-                            VocaGuardFcmService.acceptCall(asteriskChannel, callerNumber)
-                        }
-                    },
-                    onDecline = {
-                        if (!demoMode) VocaGuardFcmService.reportCallEvent(asteriskChannel, "declined")
-                        dismiss()
-                    }
+                    onAccept = { if (!demoMode) answer(callerNumber, asteriskChannel) },
+                    onDecline = { if (demoMode) closeScreen() else dismiss() }
                 )
             }
         }
@@ -534,20 +549,32 @@ class IncomingCallActivity : ComponentActivity() {
         nm.notify(ActiveCallReceiver.NOTIFICATION_ID, notification)
     }
 
-    private fun dismiss() {
-        userDeclined = true
+    /**
+     * Answer [channel] — the Accept button, or the notification's Answer.
+     * Guard against a double-tap on Accept: callActive flips to true synchronously,
+     * before recomposition removes the button, so a near-simultaneous second tap
+     * must no-op — otherwise it fires a second real AMI Originate on the same
+     * channel, ringing the user again right after they just answered.
+     */
+    private fun answer(callerNumber: String, channel: String) {
+        if (callActive) return
         ringtone?.stop()
         ringtone = null
         getSystemService(NotificationManager::class.java).cancel(NOTIFICATION_ID)
-        // Asterisk waits 60s then calls Answer() which deactivates *21*.
-        // Schedule a re-enable 70s from now to cover that case.
-        WorkManager.getInstance(applicationContext).enqueueUniqueWork(
-            ReEnableForwardingWorker.WORK_NAME,
-            ExistingWorkPolicy.REPLACE,
-            OneTimeWorkRequestBuilder<ReEnableForwardingWorker>()
-                .setInitialDelay(70, TimeUnit.SECONDS)
-                .build()
-        )
+        activeChannel = channel
+        activeCallerNumber = callerNumber
+        callActive = true
+        showActiveCallNotification(channel, callerNumber, contactName)
+        // Tell the embedded SIP SDK to auto-answer the incoming INVITE,
+        // then trigger Asterisk to originate the call via AMI.
+        VocaGuardSipManager.acceptCall()
+        VocaGuardFcmService.acceptCall(channel, callerNumber)
+    }
+
+    private fun dismiss() {
+        ringtone?.stop()
+        ringtone = null
+        declineCall(this, ringingChannel)
         closeScreen()
     }
 
@@ -584,6 +611,11 @@ class IncomingCallActivity : ComponentActivity() {
         super.onNewIntent(intent)
         if (callActive || intent.getBooleanExtra(EXTRA_DEMO, false)) return
         val channel = intent.getStringExtra(EXTRA_CHANNEL) ?: return
+        // Answer tapped on the notification while this screen is ringing for that call.
+        if (channel == ringingChannel && intent.getStringExtra(EXTRA_ACTION) == ACTION_ANSWER) {
+            answer(intent.getStringExtra(EXTRA_CALLER_NUMBER) ?: "", channel)
+            return
+        }
         if (channel.isBlank() || channel == ringingChannel || VocaGuardFcmService.isCallGone(channel)) return
         android.util.Log.i("IncomingCallActivity", "Switching ring screen from $ringingChannel to newer call $channel")
         setIntent(intent)
