@@ -520,7 +520,7 @@ class IncomingCallActivity : ComponentActivity() {
         val nm = getSystemService(NotificationManager::class.java)
         if (nm.getNotificationChannel(channelId) == null) {
             nm.createNotificationChannel(
-                NotificationChannel(channelId, "Active Call", NotificationManager.IMPORTANCE_LOW)
+                NotificationChannel(channelId, getString(R.string.notif_ch_active), NotificationManager.IMPORTANCE_LOW)
             )
         }
         val hangUpPi = PendingIntent.getBroadcast(
@@ -542,8 +542,8 @@ class IncomingCallActivity : ComponentActivity() {
         val displayNumber = if (callerNumber.isNotBlank()) callerNumber else getString(R.string.common_unknown)
         val displayCaller = if (contactName != null) "$contactName ($displayNumber)" else displayNumber
         val notification = NotificationCompat.Builder(this, channelId)
-            .setContentTitle("VocaGuard: Monitoring Call")
-            .setContentText("Tap to open • From: $displayCaller")
+            .setContentTitle(getString(R.string.notif_monitoring))
+            .setContentText(getString(R.string.notif_tap_open_from, displayCaller))
             .setSmallIcon(R.drawable.ic_launcher_foreground)
             .setOngoing(true)
             .setContentIntent(openVocaGuardPi)

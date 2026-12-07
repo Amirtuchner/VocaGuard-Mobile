@@ -25,7 +25,20 @@ object PhoneValidation {
 
     private val TRUNK_ZERO_AFTER_IL_CC = Regex("^(?:\\+|00)?9720")
 
-    fun check(context: Context, raw: String): Result = check(raw, simRegion(context))
+    fun check(context: Context, raw: String): Result {
+        val r = check(raw, simRegion(context))
+        // The pure check (unit-tested, no Context) speaks English; show it in the
+        // app's language.
+        val id = MESSAGE_IDS[r.message] ?: return r
+        return r.copy(message = io.vocaguard.LocaleHelper.wrap(context).getString(id))
+    }
+
+    private val MESSAGE_IDS = mapOf(
+        "Enter your phone number." to io.vocaguard.R.string.phone_enter,
+        "This looks like a landline. Enter the mobile number of this phone." to io.vocaguard.R.string.phone_landline,
+        "This doesn't look like a valid phone number. Check the digits and the country code (e.g. +1 202 555 1234)." to io.vocaguard.R.string.phone_invalid,
+        "This doesn't look like a valid mobile number. Check the digits and the country code (e.g. +972 50 123 4567)." to io.vocaguard.R.string.phone_invalid_mobile,
+    )
 
     /** [region] = ISO country used for numbers typed without a country code. */
     fun check(raw: String, region: String): Result {

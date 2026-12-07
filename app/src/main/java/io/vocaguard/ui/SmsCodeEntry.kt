@@ -1,6 +1,8 @@
 package io.vocaguard.ui
 
 import androidx.compose.foundation.layout.Arrangement
+import io.vocaguard.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -38,7 +40,7 @@ fun SmsCodeEntry(
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Text(
-            text = "Enter the 6-digit code we sent by SMS to $phone",
+            text = stringResource(R.string.sms_enter_code, phone),
             style = MaterialTheme.typography.bodyMedium,
             textAlign = TextAlign.Center,
             modifier = Modifier.fillMaxWidth()
@@ -46,7 +48,7 @@ fun SmsCodeEntry(
         OutlinedTextField(
             value = code,
             onValueChange = { v -> code = v.filter(Char::isDigit).take(6) },
-            label = { Text("Verification code") },
+            label = { Text(stringResource(R.string.sms_code_label)) },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
             singleLine = true,
             modifier = Modifier.fillMaxWidth()
@@ -55,13 +57,13 @@ fun SmsCodeEntry(
             onClick = { onSubmit(code) },
             enabled = !busy && code.length == 6,
             modifier = Modifier.fillMaxWidth()
-        ) { Text("Verify") }
+        ) { Text(stringResource(R.string.sms_verify)) }
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            TextButton(onClick = onCancel, enabled = !busy) { Text("Change number") }
-            TextButton(onClick = onResend, enabled = !busy) { Text("Send a new code") }
+            TextButton(onClick = onCancel, enabled = !busy) { Text(stringResource(R.string.common_change_number)) }
+            TextButton(onClick = onResend, enabled = !busy) { Text(stringResource(R.string.sms_send_new)) }
         }
     }
 }

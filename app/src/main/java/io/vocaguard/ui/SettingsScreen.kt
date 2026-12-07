@@ -348,6 +348,8 @@ fun SettingsTab(
                                     onClick = {
                                         viewModel.setLocale(tag)
                                         localeDropdownExpanded = false
+                                        // Reload so screen text and layout direction follow now.
+                                        (context as? android.app.Activity)?.recreate()
                                     }
                                 )
                             }

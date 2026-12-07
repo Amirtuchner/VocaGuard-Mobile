@@ -1,6 +1,8 @@
 package io.vocaguard.ui
 
 import android.content.Intent
+import io.vocaguard.R
+import androidx.compose.ui.res.stringResource
 import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -86,13 +88,13 @@ fun SeniorHomeScreen(
                 ) {
                     Icon(
                         Icons.Default.Warning,
-                        contentDescription = "Scam alert",
+                        contentDescription = stringResource(R.string.senior_scam_alert),
                         tint = MaterialTheme.colorScheme.error,
                         modifier = Modifier.size(72.dp)
                     )
                     Spacer(modifier = Modifier.height(12.dp))
                     Text(
-                        text = "⚠️ DANGER",
+                        text = stringResource(R.string.senior_danger),
                         style = MaterialTheme.typography.titleLarge,
                         color = MaterialTheme.colorScheme.error,
                         fontWeight = FontWeight.ExtraBold
@@ -100,7 +102,7 @@ fun SeniorHomeScreen(
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
                         text = if (scamAlertMessage.isNotBlank()) scamAlertMessage
-                               else "Someone on this call may be trying to scam you.\nHang up now.",
+                               else stringResource(R.string.senior_danger_body),
                         style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.onErrorContainer,
                         textAlign = TextAlign.Center,
@@ -129,14 +131,14 @@ fun SeniorHomeScreen(
             ) {
                 Icon(
                     Icons.Default.Security,
-                    contentDescription = "Protection status",
+                    contentDescription = stringResource(R.string.senior_status),
                     tint = if (isProtected) MaterialTheme.colorScheme.tertiary
                            else MaterialTheme.colorScheme.outline,
                     modifier = Modifier.size(80.dp)
                 )
                 Spacer(modifier = Modifier.height(16.dp))
                 Text(
-                    text = if (isProtected) "You Are Protected" else "Protection Not Active",
+                    text = if (isProtected) stringResource(R.string.home_protection_active) else stringResource(R.string.senior_not_active),
                     style = MaterialTheme.typography.titleLarge,
                     textAlign = TextAlign.Center,
                     fontWeight = FontWeight.Bold,
@@ -146,9 +148,9 @@ fun SeniorHomeScreen(
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
                     text = if (isProtected)
-                        "VocaGuard is watching over your calls."
+                        stringResource(R.string.senior_watching)
                     else
-                        "Open the Settings tab to finish setup.",
+                        stringResource(R.string.senior_finish_setup),
                     style = MaterialTheme.typography.bodyLarge,
                     textAlign = TextAlign.Center,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -182,12 +184,12 @@ fun SeniorHomeScreen(
                 Spacer(modifier = Modifier.width(16.dp))
                 Column {
                     Text(
-                        text = "Call ${primaryContact.name}",
+                        text = stringResource(R.string.senior_call_contact, primaryContact.name),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = "Your family contact",
+                        text = stringResource(R.string.senior_family_contact),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.8f)
                     )
@@ -228,13 +230,13 @@ fun SeniorHomeScreen(
                 Spacer(modifier = Modifier.width(16.dp))
                 Column {
                     Text(
-                        text = if (panicSent) "Alert sent!" else "I'm being scammed!",
+                        text = if (panicSent) stringResource(R.string.senior_alert_sent) else stringResource(R.string.senior_panic),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.ExtraBold
                     )
                     Text(
-                        text = if (panicSent) "Your family has been notified"
-                               else "Tap to alert your family now",
+                        text = if (panicSent) stringResource(R.string.senior_family_notified)
+                               else stringResource(R.string.senior_tap_alert),
                         style = MaterialTheme.typography.bodySmall,
                         color = if (panicSent) MaterialTheme.colorScheme.onSurfaceVariant
                                 else MaterialTheme.colorScheme.onError.copy(alpha = 0.8f)
@@ -245,7 +247,7 @@ fun SeniorHomeScreen(
 
         // ── Reassurance message ───────────────────────────────────────────────
         Text(
-            text = "VocaGuard monitors your calls automatically.\nYou do not need to do anything.",
+            text = stringResource(R.string.senior_auto),
             style = MaterialTheme.typography.bodyMedium,
             textAlign = TextAlign.Center,
             color = MaterialTheme.colorScheme.onSurfaceVariant,

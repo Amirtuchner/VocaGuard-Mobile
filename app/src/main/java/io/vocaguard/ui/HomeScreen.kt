@@ -1,6 +1,7 @@
 package io.vocaguard.ui
 
 import android.app.NotificationManager
+import androidx.compose.ui.res.stringResource
 import android.content.Context
 import android.content.Intent
 import android.os.Build
@@ -146,7 +147,7 @@ fun HomeTab(
 
     // Message protection needs Notification Access. New users are offered it during
     // onboarding (since 1.0.32); users who onboarded earlier never saw that page, so
-    // offer it here once. Hidden for good by "Not now", if the user turned message
+    // offer it here once. Hidden for good by stringResource(R.string.common_not_now), if the user turned message
     // scanning off in Settings, or as soon as access is granted (re-checked on resume).
     val detectionSettings = remember { DetectionSettings.getInstance(context) }
     var hasMessageAccess by remember { mutableStateOf(permissionsManager.hasNotificationListenerAccess()) }
@@ -178,7 +179,7 @@ fun HomeTab(
             ) {
                 Image(
                     painter = painterResource(id = R.drawable.vocaguard_logo),
-                    contentDescription = "VocaGuard Logo",
+                    contentDescription = stringResource(R.string.home_logo),
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 24.dp, vertical = 8.dp),
@@ -211,15 +212,15 @@ fun HomeTab(
                     Spacer(modifier = Modifier.width(12.dp))
                     Column {
                         Text(
-                            text = if (allGranted) "Protection Active" else "Setup Required",
+                            text = if (allGranted) stringResource(R.string.home_protection_active2) else stringResource(R.string.widget_status_setup_required),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
                             color = if (allGranted) MaterialTheme.colorScheme.onTertiaryContainer
                                     else MaterialTheme.colorScheme.onErrorContainer
                         )
                         Text(
-                            text = if (allGranted) "VocaGuard is monitoring your calls"
-                                   else "Some permissions are missing",
+                            text = if (allGranted) stringResource(R.string.home_monitoring)
+                                   else stringResource(R.string.home_perms_missing),
                             style = MaterialTheme.typography.bodySmall,
                             color = if (allGranted) MaterialTheme.colorScheme.onTertiaryContainer
                                     else MaterialTheme.colorScheme.onErrorContainer
@@ -249,13 +250,13 @@ fun HomeTab(
                         Spacer(modifier = Modifier.width(12.dp))
                         Column {
                             Text(
-                                text = "Call forwarding not enabled",
+                                text = stringResource(R.string.home_fwd_off),
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onErrorContainer
                             )
                             Text(
-                                text = "Incoming calls are not being analyzed by VocaGuard's server.",
+                                text = stringResource(R.string.home_fwd_off_body),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onErrorContainer
                             )
@@ -278,7 +279,7 @@ fun HomeTab(
                     ) {
                         Icon(Icons.Default.Call, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("Fix Now — Dial $forwardingCode")
+                        Text(stringResource(R.string.home_fix_now, forwardingCode))
                     }
                 }
             }
@@ -304,13 +305,13 @@ fun HomeTab(
                         Spacer(modifier = Modifier.width(12.dp))
                         Column {
                             Text(
-                                text = "Calls won't ring",
+                                text = stringResource(R.string.home_wont_ring),
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onErrorContainer
                             )
                             Text(
-                                text = "Allow VocaGuard to show full-screen calls, otherwise incoming calls only appear as a silent notification.",
+                                text = stringResource(R.string.home_wont_ring_body),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onErrorContainer
                             )
@@ -325,7 +326,7 @@ fun HomeTab(
                             contentColor = MaterialTheme.colorScheme.onError
                         )
                     ) {
-                        Text("Allow full-screen calls")
+                        Text(stringResource(R.string.common_allow_fullscreen))
                     }
                 }
             }
@@ -351,16 +352,13 @@ fun HomeTab(
                         Spacer(modifier = Modifier.width(12.dp))
                         Column {
                             Text(
-                                text = "New: protect your messages too",
+                                text = stringResource(R.string.home_msg_promo_title),
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onPrimaryContainer
                             )
                             Text(
-                                text = "VocaGuard can warn you about scam messages and links " +
-                                    "on WhatsApp, SMS, Telegram, Messenger and Instagram — " +
-                                    "like \"Hi Mom, this is my new number\". Messages are " +
-                                    "checked on your phone.",
+                                text = stringResource(R.string.home_msg_promo_body),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onPrimaryContainer
                             )
@@ -375,10 +373,10 @@ fun HomeTab(
                         TextButton(onClick = {
                             detectionSettings.messageProtectionCardDismissed = true
                             messageCardDismissed = true
-                        }) { Text("Not now") }
+                        }) { Text(stringResource(R.string.common_not_now)) }
                         Spacer(modifier = Modifier.width(8.dp))
                         Button(onClick = { permissionsManager.openNotificationListenerSettings() }) {
-                            Text("Turn on")
+                            Text(stringResource(R.string.common_turn_on))
                         }
                     }
                 }
@@ -442,7 +440,7 @@ fun HomeTab(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Permissions",
+                    text = stringResource(R.string.home_permissions),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier.weight(1f)
@@ -450,7 +448,7 @@ fun HomeTab(
                 Icon(
                     imageVector = if (permissionsExpanded) Icons.Default.KeyboardArrowUp
                                   else Icons.Default.KeyboardArrowDown,
-                    contentDescription = if (permissionsExpanded) "Collapse" else "Expand",
+                    contentDescription = if (permissionsExpanded) stringResource(R.string.common_collapse) else stringResource(R.string.common_expand),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
@@ -508,7 +506,7 @@ fun HomeTab(
                     ) {
                         Icon(Icons.Default.Shield, contentDescription = null)
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text("Set Up Protection")
+                        Text(stringResource(R.string.home_set_up))
                     }
                 }
             }
@@ -523,7 +521,7 @@ private fun StatsCard(stats: HomeStats) {
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(16.dp)) {
             Text(
-                text = "Last 30 Days",
+                text = stringResource(R.string.home_last_30),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold
             )
@@ -532,8 +530,8 @@ private fun StatsCard(stats: HomeStats) {
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceEvenly
             ) {
-                StatItem(label = "Scam Calls", value = stats.scamCallsThisMonth.toString())
-                StatItem(label = "Calls Analyzed", value = stats.totalCallsThisMonth.toString())
+                StatItem(label = stringResource(R.string.home_scam_calls), value = stats.scamCallsThisMonth.toString())
+                StatItem(label = stringResource(R.string.home_calls_analyzed), value = stats.totalCallsThisMonth.toString())
             }
 
             if (stats.scamTypeBreakdown.isNotEmpty()) {
@@ -541,7 +539,7 @@ private fun StatsCard(stats: HomeStats) {
                 HorizontalDivider()
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
-                    text = "Breakdown by type",
+                    text = stringResource(R.string.home_breakdown),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -603,7 +601,7 @@ private fun ProtectionScoreCard(score: Int, installTimestamp: Long) {
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(
-                text = "Protection Score",
+                text = stringResource(R.string.home_score),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.fillMaxWidth()
@@ -634,10 +632,14 @@ private fun ProtectionScoreCard(score: Int, installTimestamp: Long) {
                 val days = (totalMinutes / 1440).toInt()
                 val hours = ((totalMinutes % 1440) / 60).toInt()
                 val mins = (totalMinutes % 60).toInt()
+                val res = LocalContext.current.resources
+                fun q(id: Int, n: Int) = res.getQuantityString(id, n, n)
                 val timeText = when {
-                    days > 0 -> "Protected for $days day${if (days != 1) "s" else ""} \u00B7 $hours hr${if (hours != 1) "s" else ""} \u00B7 $mins min"
-                    hours > 0 -> "Protected for $hours hour${if (hours != 1) "s" else ""} \u00B7 $mins min"
-                    else -> "Protected for $mins minute${if (mins != 1) "s" else ""}"
+                    days > 0 -> stringResource(R.string.home_protected_dhm,
+                        q(R.plurals.duration_days, days), q(R.plurals.duration_hours, hours), q(R.plurals.duration_mins, mins))
+                    hours > 0 -> stringResource(R.string.home_protected_hm,
+                        q(R.plurals.duration_hours, hours), q(R.plurals.duration_mins, mins))
+                    else -> stringResource(R.string.home_protected_m, q(R.plurals.duration_minutes, mins))
                 }
                 Text(
                     text = timeText,
@@ -659,7 +661,7 @@ private fun MoneySavedCard(amount: Int) {
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Text(
-                text = "Estimated Money Saved",
+                text = stringResource(R.string.home_money_saved),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold
             )
@@ -671,7 +673,7 @@ private fun MoneySavedCard(amount: Int) {
                 color = MaterialTheme.colorScheme.tertiary
             )
             Text(
-                text = "Based on FTC average loss of 1,480$ per scam call blocked",
+                text = stringResource(R.string.home_money_basis),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -684,7 +686,7 @@ private fun LifetimeStatsCard(stats: HomeStats) {
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(16.dp)) {
             Text(
-                text = "Lifetime Protection",
+                text = stringResource(R.string.home_lifetime),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold
             )
@@ -693,9 +695,9 @@ private fun LifetimeStatsCard(stats: HomeStats) {
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceEvenly
             ) {
-                StatItem(label = "Total Calls", value = stats.totalCallsLifetime.toString())
-                StatItem(label = "Scams Blocked", value = stats.scamCallsLifetime.toString())
-                StatItem(label = "Clean Calls", value = stats.callsScreenedClean.toString())
+                StatItem(label = stringResource(R.string.home_total_calls), value = stats.totalCallsLifetime.toString())
+                StatItem(label = stringResource(R.string.home_scams_blocked), value = stats.scamCallsLifetime.toString())
+                StatItem(label = stringResource(R.string.home_clean_calls), value = stats.callsScreenedClean.toString())
             }
         }
     }
@@ -706,7 +708,7 @@ private fun MessageStatsCard(scanned: Long, flagged: Long) {
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(16.dp)) {
             Text(
-                text = "Message Scanning",
+                text = stringResource(R.string.perm_message_scanning),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold
             )
@@ -715,8 +717,8 @@ private fun MessageStatsCard(scanned: Long, flagged: Long) {
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceEvenly
             ) {
-                StatItem(label = "Messages Scanned", value = scanned.toString())
-                StatItem(label = "Scams Caught", value = flagged.toString())
+                StatItem(label = stringResource(R.string.home_msgs_scanned), value = scanned.toString())
+                StatItem(label = stringResource(R.string.home_scams_caught), value = flagged.toString())
             }
         }
     }
@@ -727,7 +729,7 @@ private fun BlocklistCard(size: Int) {
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(16.dp)) {
             Text(
-                text = "Community Blocklist",
+                text = stringResource(R.string.home_blocklist),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold
             )
@@ -741,7 +743,7 @@ private fun BlocklistCard(size: Int) {
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = "known scam numbers",
+                    text = stringResource(R.string.home_known_scam_numbers),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -755,7 +757,7 @@ private fun TrendChartCard(data: List<DailyCallCount>) {
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(16.dp)) {
             Text(
-                text = "7-Day Call Trend",
+                text = stringResource(R.string.home_trend),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold
             )
@@ -763,7 +765,7 @@ private fun TrendChartCard(data: List<DailyCallCount>) {
 
             if (data.isEmpty() || data.all { it.total == 0 }) {
                 Text(
-                    text = "No calls recorded this week",
+                    text = stringResource(R.string.home_no_calls_week),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -848,7 +850,7 @@ private fun TrendChartCard(data: List<DailyCallCount>) {
                         )
                         Spacer(modifier = Modifier.width(4.dp))
                         Text(
-                            "Clean", style = MaterialTheme.typography.labelSmall,
+                            stringResource(R.string.home_clean), style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
@@ -860,7 +862,7 @@ private fun TrendChartCard(data: List<DailyCallCount>) {
                         )
                         Spacer(modifier = Modifier.width(4.dp))
                         Text(
-                            "Scam", style = MaterialTheme.typography.labelSmall,
+                            stringResource(R.string.home_scam), style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
@@ -872,28 +874,29 @@ private fun TrendChartCard(data: List<DailyCallCount>) {
 
 private data class PermissionDef(
     val key: String,
-    val label: String,
-    val description: String,
+    @androidx.annotation.StringRes val label: Int,
+    @androidx.annotation.StringRes val description: Int,
     val icon: ImageVector,
     val optional: Boolean = false
 )
 
 private val permissionDefs = listOf(
-    PermissionDef("Phone State",       "Phone Access",         "Detects incoming and outgoing calls",                Icons.Default.Phone),
-    PermissionDef("Answer Calls",      "Manage Calls",         "Can silence or reject detected scam calls",          Icons.Default.Call),
-    PermissionDef("Record Audio",      "Microphone",           "Analyzes call audio for scam patterns",              Icons.Default.Mic),
-    PermissionDef("Notifications",     "Notifications",        "Sends instant scam alerts to your screen",           Icons.Default.Notifications),
-    PermissionDef("Call Screening",    "Call Screening",       "Extra: blocks known scam numbers before your phone rings", Icons.Default.Shield, optional = true),
-    PermissionDef("Draw Overlay",      "Screen Overlay",       "Extra: shows a warning banner during scam calls",         Icons.Default.Layers, optional = true),
-    PermissionDef("Contacts",          "Caller Names",         "Extra: shows who's calling and trusts people you know — stays on your phone", Icons.Default.Person, optional = true),
-    PermissionDef("Notification Access","Message Scanning",   "Extra: detects scams in SMS, WhatsApp, Telegram, Facebook Messenger & Instagram messages", Icons.Default.Notifications, optional = true),
+    // Keys are internal ids (checkAllPermissions map); label/description are shown.
+    PermissionDef("Phone State",        R.string.perm_label_phone,     R.string.perm_desc_phone,     Icons.Default.Phone),
+    PermissionDef("Answer Calls",       R.string.perm_label_calls,     R.string.perm_desc_calls,     Icons.Default.Call),
+    PermissionDef("Record Audio",       R.string.perm_label_mic,       R.string.perm_desc_mic,       Icons.Default.Mic),
+    PermissionDef("Notifications",      R.string.perm_label_notif,     R.string.perm_desc_notif,     Icons.Default.Notifications),
+    PermissionDef("Call Screening",     R.string.perm_label_screening, R.string.perm_desc_screening, Icons.Default.Shield, optional = true),
+    PermissionDef("Draw Overlay",       R.string.perm_label_overlay,   R.string.perm_desc_overlay,   Icons.Default.Layers, optional = true),
+    PermissionDef("Contacts",           R.string.perm_label_contacts,  R.string.perm_desc_contacts,  Icons.Default.Person, optional = true),
+    PermissionDef("Notification Access",R.string.perm_message_scanning, R.string.perm_desc_msgscan, Icons.Default.Notifications, optional = true),
 )
 
 @Composable
 fun PermissionItem(name: String, granted: Boolean, onClick: (() -> Unit)? = null) {
     val def = permissionDefs.find { it.key == name }
-    val label = def?.label ?: name
-    val description = def?.description ?: ""
+    val label = def?.label?.let { stringResource(it) } ?: name
+    val description = def?.description?.let { stringResource(it) } ?: ""
     val icon = def?.icon ?: Icons.Default.Shield
     val optional = def?.optional == true
 
@@ -930,7 +933,7 @@ fun PermissionItem(name: String, granted: Boolean, onClick: (() -> Unit)? = null
                     if (optional) {
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
-                            text = "Optional",
+                            text = stringResource(R.string.common_optional),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -939,8 +942,8 @@ fun PermissionItem(name: String, granted: Boolean, onClick: (() -> Unit)? = null
                 Text(
                     text = when {
                         granted       -> description
-                        optional      -> "Tap to turn on"
-                        else          -> "Tap to enable"
+                        optional      -> stringResource(R.string.home_tap_turn_on)
+                        else          -> stringResource(R.string.home_tap_enable)
                     },
                     style = MaterialTheme.typography.bodySmall,
                     // Only a missing REQUIRED permission is an error (red). An off
@@ -973,12 +976,9 @@ fun PermissionItem(name: String, granted: Boolean, onClick: (() -> Unit)? = null
 }
 
 private val systemPermDescriptions = mapOf(
-    "Draw Overlay" to "VocaGuard needs to draw over other apps to show scam alerts during calls. " +
-            "Please enable \"Display over other apps\" for VocaGuard on the next screen.",
-    "Call Screening" to "VocaGuard needs to be set as the default caller ID & spam app to screen incoming calls. " +
-            "Please select VocaGuard on the next screen.",
-    "Notification Access" to "VocaGuard needs Notification Access to detect scams in SMS, WhatsApp, Telegram, Messenger and Instagram messages. " +
-            "Please enable VocaGuard on the next screen."
+    "Draw Overlay" to R.string.perm_guide_overlay,
+    "Call Screening" to R.string.perm_guide_screening,
+    "Notification Access" to R.string.perm_guide_msgscan,
 )
 
 @Composable
@@ -987,21 +987,25 @@ fun SystemPermissionGuideDialog(
     onOpen: () -> Unit,
     onSkip: () -> Unit
 ) {
+    val permissionKey = permissionName   // internal id, e.g. "Draw Overlay"
+    @Suppress("NAME_SHADOWING")
+    val permissionName = permissionDefs.find { it.key == permissionKey }?.label
+        ?.let { stringResource(it) } ?: permissionName
     AlertDialog(
         onDismissRequest = onSkip,
-        title = { Text("Enable $permissionName") },
+        title = { Text(stringResource(R.string.home_enable_perm, permissionName)) },
         text = {
             Text(
-                text = systemPermDescriptions[permissionName]
-                    ?: "Please enable $permissionName for VocaGuard on the next screen.",
+                text = systemPermDescriptions[permissionKey]?.let { stringResource(it) }
+                    ?: stringResource(R.string.home_enable_perm_body, permissionName),
                 style = MaterialTheme.typography.bodyMedium
             )
         },
         confirmButton = {
-            Button(onClick = onOpen) { Text("Open Settings") }
+            Button(onClick = onOpen) { Text(stringResource(R.string.common_open_settings)) }
         },
         dismissButton = {
-            TextButton(onClick = onSkip) { Text("Skip") }
+            TextButton(onClick = onSkip) { Text(stringResource(R.string.common_skip)) }
         }
     )
 }

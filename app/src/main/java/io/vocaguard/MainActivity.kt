@@ -1,6 +1,8 @@
 package io.vocaguard
 
 import android.appwidget.AppWidgetManager
+import io.vocaguard.R
+import androidx.compose.ui.res.stringResource
 import android.content.ComponentName
 import android.content.Intent
 import android.os.Bundle
@@ -117,7 +119,12 @@ class MainActivity : ComponentActivity() {
             }
 
             VocaGuardTheme(darkTheme = darkTheme, seniorMode = seniorMode.value) {
-              CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+              // Right-to-left for Hebrew, whose screens are translated. Everything else
+              // stays left-to-right: an Arabic phone without Arabic text would otherwise
+              // get mirrored English (the reason this was forced to LTR before).
+              val rtl = LocaleHelper.uiLanguage(detectionSettings.locale) == "iw"
+              CompositionLocalProvider(LocalLayoutDirection provides
+                    if (rtl) LayoutDirection.Rtl else LayoutDirection.Ltr) {
                 var onboardingDone by remember { mutableStateOf(detectionSettings.onboardingComplete) }
                 val billing = BillingManager.getInstance(this@MainActivity)
                 val billingStatus by billing.status.collectAsState()
@@ -176,11 +183,10 @@ class MainActivity : ComponentActivity() {
         val code = io.vocaguard.service.ServerDetectionManager.getActivationCode(this)
         if (code.isEmpty()) { io.vocaguard.service.DidSyncWorker.clearForwardingUpdatePending(this); return }
         forwardingDialog = android.app.AlertDialog.Builder(this)
-            .setTitle("Update call forwarding")
-            .setMessage("VocaGuard moved you to a new protection number. Tap Update so your " +
-                "calls keep being checked for scams. Your phone will briefly show the dialer.")
+            .setTitle(getString(R.string.fwd_update_title))
+            .setMessage(getString(R.string.fwd_update_body))
             .setCancelable(false)
-            .setPositiveButton("Update") { _, _ ->
+            .setPositiveButton(getString(R.string.fwd_update_button)) { _, _ ->
                 val tel = android.net.Uri.fromParts("tel", code, null)
                 try {
                     startActivity(Intent(Intent.ACTION_CALL, tel))
@@ -189,7 +195,7 @@ class MainActivity : ComponentActivity() {
                 }
                 io.vocaguard.service.DidSyncWorker.clearForwardingUpdatePending(this)
             }
-            .setNegativeButton("Later", null)
+            .setNegativeButton(getString(R.string.common_later), null)
             .show()
     }
 
@@ -259,14 +265,14 @@ fun MainScreen(
             tts.value = null
         }
     }
+    val tabLabels = listOf(
+        stringResource(R.string.nav_home),
+        stringResource(R.string.nav_call_history),
+        stringResource(R.string.nav_settings),
+    )
     LaunchedEffect(selectedTabValue) {
         if (seniorMode.value) {
-            val label = when (selectedTabValue) {
-                0 -> "Home"
-                1 -> "Call History"
-                2 -> "Settings"
-                else -> ""
-            }
+            val label = tabLabels.getOrElse(selectedTabValue) { "" }
             if (label.isNotEmpty()) {
                 tts.value?.speak(label, TextToSpeech.QUEUE_FLUSH, null, null)
             }
@@ -280,20 +286,20 @@ fun MainScreen(
             item(
                 selected = selectedTabValue == 0,
                 onClick  = { selectedTabValue = 0 },
-                icon     = { Icon(Icons.Default.Home, contentDescription = "Home") },
-                label    = { Text("Home") }
+                icon     = { Icon(Icons.Default.Home, contentDescription = stringResource(R.string.nav_home)) },
+                label    = { Text(stringResource(R.string.nav_home)) }
             )
             item(
                 selected = selectedTabValue == 1,
                 onClick  = { selectedTabValue = 1 },
-                icon     = { Icon(Icons.Default.History, contentDescription = "History") },
-                label    = { Text("History") }
+                icon     = { Icon(Icons.Default.History, contentDescription = stringResource(R.string.nav_history)) },
+                label    = { Text(stringResource(R.string.nav_history)) }
             )
             item(
                 selected = selectedTabValue == 2,
                 onClick  = { selectedTabValue = 2 },
-                icon     = { Icon(Icons.Default.Settings, contentDescription = "Settings") },
-                label    = { Text("Settings") }
+                icon     = { Icon(Icons.Default.Settings, contentDescription = stringResource(R.string.nav_settings)) },
+                label    = { Text(stringResource(R.string.nav_settings)) }
             )
         }
     ) {

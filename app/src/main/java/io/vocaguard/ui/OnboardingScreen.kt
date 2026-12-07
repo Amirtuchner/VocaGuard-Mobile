@@ -1,6 +1,8 @@
 package io.vocaguard.ui
 
 import android.content.Intent
+import io.vocaguard.R
+import androidx.compose.ui.res.stringResource
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -145,29 +147,25 @@ fun OnboardingScreen(
     if (showDetectNotice) {
         AlertDialog(
             onDismissRequest = { showDetectNotice = false },
-            title = { Text("A quick call to find your number") },
+            title = { Text(stringResource(R.string.ob_detect_title)) },
             text = {
                 Text(
-                    "VocaGuard will now call its own number for a few seconds to detect " +
-                    "your phone number. Your phone's call screen will open — this is " +
-                    "normal, you don't need to do anything.\n\n" +
-                    "When the call ends, VocaGuard comes back to finish setup. If it " +
-                    "doesn't, tap the VocaGuard notification or open the app again."
+                    stringResource(R.string.ob_detect_body)
                 )
             },
             confirmButton = {
                 Button(onClick = {
                     showDetectNotice = false
                     viewModel.verifyNumberThenActivate()
-                }) { Text("Continue") }
+                }) { Text(stringResource(R.string.common_continue)) }
             },
             dismissButton = {
-                TextButton(onClick = { showDetectNotice = false }) { Text("Cancel") }
+                TextButton(onClick = { showDetectNotice = false }) { Text(stringResource(R.string.common_cancel)) }
             }
         )
     }
 
-    // Battery-optimization exemption prompt (a single system "Allow" dialog) — hoisted
+    // Battery-optimization exemption prompt (a single system stringResource(R.string.common_allow) dialog) — hoisted
     // so the nav bar's soft-gate can trigger it too.
     val enableBattery: () -> Unit = {
         try {
@@ -298,7 +296,7 @@ fun OnboardingScreen(
             verticalAlignment = Alignment.CenterVertically
         ) {
             if (step > 0) {
-                TextButton(onClick = { prevStep() }) { Text("Back") }
+                TextButton(onClick = { prevStep() }) { Text(stringResource(R.string.onboarding_back)) }
             } else {
                 Spacer(Modifier.width(64.dp))
             }
@@ -324,10 +322,10 @@ fun OnboardingScreen(
                 modifier = Modifier.defaultMinSize(minWidth = 120.dp)
             ) {
                 Text(when {
-                    step == lastStep -> "Get Started"
+                    step == lastStep -> stringResource(R.string.onboarding_get_started)
                     // Optional page: say plainly that moving on means skipping it.
-                    step == MESSAGES_STEP && !notificationListenerOk -> "Skip"
-                    else -> "Next"
+                    step == MESSAGES_STEP && !notificationListenerOk -> stringResource(R.string.common_skip)
+                    else -> stringResource(R.string.onboarding_next)
                 })
             }
         }
@@ -337,16 +335,15 @@ fun OnboardingScreen(
         AlertDialog(
             onDismissRequest = { showPermsWarning = false },
             icon = { Icon(Icons.Default.Warning, contentDescription = null) },
-            title = { Text("VocaGuard can't connect calls yet") },
+            title = { Text(stringResource(R.string.ob_perms_warn_title)) },
             text = {
-                Text("Without these permissions your protected calls can't ring or be answered. " +
-                    "You can allow them now, or later from the home screen.")
+                Text(stringResource(R.string.ob_perms_warn_body))
             },
             confirmButton = {
-                TextButton(onClick = { showPermsWarning = false; requestPerms() }) { Text("Allow") }
+                TextButton(onClick = { showPermsWarning = false; requestPerms() }) { Text(stringResource(R.string.common_allow)) }
             },
             dismissButton = {
-                TextButton(onClick = { showPermsWarning = false; nextStep() }) { Text("Skip anyway") }
+                TextButton(onClick = { showPermsWarning = false; nextStep() }) { Text(stringResource(R.string.common_skip_anyway)) }
             }
         )
     }
@@ -355,21 +352,20 @@ fun OnboardingScreen(
         AlertDialog(
             onDismissRequest = { showBatteryWarning = false },
             icon = { Icon(Icons.Default.Warning, contentDescription = null) },
-            title = { Text("Keep VocaGuard working?") },
+            title = { Text(stringResource(R.string.ob_battery_warn_title)) },
             text = {
                 Text(
-                    "If you skip this, Android may put VocaGuard to sleep to save battery — " +
-                    "and it could miss scam calls. We strongly recommend allowing it."
+                    stringResource(R.string.ob_battery_warn_body)
                 )
             },
             confirmButton = {
                 TextButton(onClick = { showBatteryWarning = false; enableBattery() }) {
-                    Text("Allow")
+                    Text(stringResource(R.string.common_allow))
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showBatteryWarning = false; nextStep() }) {
-                    Text("Skip anyway")
+                    Text(stringResource(R.string.common_skip_anyway))
                 }
             }
         )
@@ -400,7 +396,7 @@ private fun TermsStep(accepted: Boolean, onAcceptChange: (Boolean) -> Unit) {
         val selectedLang = io.vocaguard.LocaleHelper.uiLanguage(langDs.locale)
         // The app language: screen text (via LocaleHelper) and the spoken-alert voice.
         // Screens show English until the values-iw/-ru/-ar translations are added.
-        Text("Language", style = MaterialTheme.typography.labelMedium,
+        Text(stringResource(R.string.ob_language), style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf(
@@ -431,7 +427,7 @@ private fun TermsStep(accepted: Boolean, onAcceptChange: (Boolean) -> Unit) {
         var showAdminDialog by remember { mutableStateOf(false) }
         StepIcon(icon = Icons.Default.Shield, isDone = accepted)
         Text(
-            "Welcome to VocaGuard",
+            stringResource(R.string.ob_welcome_title),
             style = MaterialTheme.typography.headlineSmall,
             fontWeight = FontWeight.Bold,
             textAlign = TextAlign.Center,
@@ -440,8 +436,7 @@ private fun TermsStep(accepted: Boolean, onAcceptChange: (Boolean) -> Unit) {
             }
         )
         Text(
-            "VocaGuard listens to calls from unknown numbers and warns you the moment it " +
-            "hears a scam.",
+            stringResource(R.string.ob_welcome_body),
             style = MaterialTheme.typography.bodyLarge,
             textAlign = TextAlign.Center,
             color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -465,9 +460,7 @@ private fun TermsStep(accepted: Boolean, onAcceptChange: (Boolean) -> Unit) {
                 )
                 Spacer(Modifier.width(12.dp))
                 Text(
-                    "Your privacy is protected. VocaGuard never uploads, sells, or shares your " +
-                    "contacts — they stay on your phone. We only ask for the permissions needed " +
-                    "to screen and connect your calls, and nothing more.",
+                    stringResource(R.string.ob_privacy_promise),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onPrimaryContainer
                 )
@@ -475,7 +468,7 @@ private fun TermsStep(accepted: Boolean, onAcceptChange: (Boolean) -> Unit) {
         }
         var showFullTerms by remember { mutableStateOf(false) }
         TextButton(onClick = { showFullTerms = !showFullTerms }) {
-            Text(if (showFullTerms) "Hide the full terms" else "Read the full Terms of Use and Privacy Policy")
+            Text(if (showFullTerms) stringResource(R.string.ob_terms_hide) else stringResource(R.string.ob_terms_show))
         }
         if (showFullTerms) Surface(
             modifier = Modifier.fillMaxWidth(),
@@ -487,33 +480,41 @@ private fun TermsStep(accepted: Boolean, onAcceptChange: (Boolean) -> Unit) {
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 Text(
-                    "Terms of Use",
+                    stringResource(R.string.ob_terms_heading),
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.fillMaxWidth()
                 )
-                TermsBullet("VocaGuard routes your calls through a secure server to detect scams in real time.")
-                TermsBullet("No call audio is stored. Audio is processed in memory and discarded immediately after the call.")
-                TermsBullet("VocaGuard does not guarantee 100% scam detection. Some scam calls may not be identified.")
-                TermsBullet("By using this app you release VocaGuard from any claims or liability for undetected scam calls or resulting financial loss.")
-                TermsBullet("Where the law requires it (for example, calls involving US or Canadian numbers), callers hear a short notice before the call connects: \"This call may be recorded and monitored for fraud protection. By staying on the line, you consent to this.\" Calls between Israeli numbers do not play it.")
-                TermsBullet("By enabling call forwarding you consent to this analysis and accept sole responsibility for compliance with call monitoring laws in your jurisdiction.")
-                TermsBullet("Subscription billing is handled through Google Play.")
+                TermsBullet(stringResource(R.string.ob_terms_1))
+                TermsBullet(stringResource(R.string.ob_terms_2))
+                TermsBullet(stringResource(R.string.ob_terms_3))
+                TermsBullet(stringResource(R.string.ob_terms_4))
+                TermsBullet(stringResource(R.string.ob_terms_5))
+                TermsBullet(stringResource(R.string.ob_terms_6))
+                TermsBullet(stringResource(R.string.ob_terms_7))
 
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    "Privacy Policy",
+                    stringResource(R.string.ob_privacy_heading),
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.fillMaxWidth()
                 )
-                TermsBullet("Your phone number and FCM device token are stored on our server (Hetzner, Germany) to route scam alerts to your device. You can request deletion at any time.")
-                TermsBullet("Call transcripts of flagged calls are stored locally on your device only and are never uploaded to our servers.")
-                TermsBullet("Anonymous crash reports are sent to Firebase Crashlytics. They contain no call audio or phone numbers.")
-                TermsBullet("We do not sell, rent, or share your personal data with third parties. We do not use advertising networks.")
-                TermsBullet("When the Notification Listener is enabled, only messages from unknown senders are analysed. Messages from saved contacts are never scanned and no message content is transmitted to our servers.")
+                TermsBullet(stringResource(R.string.ob_privacy_1))
+                TermsBullet(stringResource(R.string.ob_privacy_2))
+                TermsBullet(stringResource(R.string.ob_privacy_3))
+                TermsBullet(stringResource(R.string.ob_privacy_4))
+                TermsBullet(stringResource(R.string.ob_privacy_5))
+                // Translations only: the English terms are the binding version.
+                val governing = stringResource(R.string.ob_terms_governing)
+                if (governing.isNotBlank()) {
+                    Spacer(Modifier.height(4.dp))
+                    Text(governing, style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
             }
         }
         Row(
@@ -523,13 +524,13 @@ private fun TermsStep(accepted: Boolean, onAcceptChange: (Boolean) -> Unit) {
             Checkbox(checked = accepted, onCheckedChange = onAcceptChange)
             Spacer(Modifier.width(8.dp))
             Text(
-                "I have read and agree to the Terms of Use and Privacy Policy",
+                stringResource(R.string.ob_terms_agree),
                 style = MaterialTheme.typography.bodyMedium
             )
         }
         if (!accepted) {
             Text(
-                "* Required to continue",
+                stringResource(R.string.ob_terms_required),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.error
             )
@@ -578,7 +579,7 @@ private fun TermsStep(accepted: Boolean, onAcceptChange: (Boolean) -> Unit) {
                     }) { Text("Unlock") }
                 },
                 dismissButton = {
-                    TextButton(onClick = { showAdminDialog = false; adminError = false }) { Text("Cancel") }
+                    TextButton(onClick = { showAdminDialog = false; adminError = false }) { Text(stringResource(R.string.common_cancel)) }
                 }
             )
         }
@@ -600,7 +601,7 @@ private fun TermsBullet(text: String) {
 private fun WelcomeStep() {
     StepLayout(
         icon        = Icons.Default.Shield,
-        title       = "Welcome to VocaGuard",
+        title       = stringResource(R.string.ob_welcome_title),
         description = "Let's get you set up in a few quick steps so VocaGuard can protect you from scam calls."
     )
 }
@@ -621,15 +622,10 @@ private fun CallScreeningStep(isDone: Boolean, onEnable: () -> Unit) {
 private fun NotificationListenerStep(isDone: Boolean, onEnable: () -> Unit) {
     StepLayout(
         icon        = Icons.Default.Notifications,
-        title       = "Protect Your Messages",
-        description = "VocaGuard can warn you about scam messages and dangerous links in SMS, " +
-            "WhatsApp, Telegram, Facebook Messenger and Instagram. To do this it needs " +
-            "access to your notifications.\n\n" +
-            "Messages are checked on your phone. Only links are sent to our server to be " +
-            "checked — never the message or who sent it.\n\nOptional: you can turn this on " +
-            "later in Settings.",
+        title       = stringResource(R.string.ob_messages_title),
+        description = stringResource(R.string.ob_messages_body),
         isDone      = isDone,
-        actionLabel = "Turn on",
+        actionLabel = stringResource(R.string.common_turn_on),
         onAction    = onEnable
     )
 }
@@ -638,10 +634,10 @@ private fun NotificationListenerStep(isDone: Boolean, onEnable: () -> Unit) {
 private fun BatteryOptimizationStep(isDone: Boolean, onEnable: () -> Unit) {
     StepLayout(
         icon        = Icons.Default.BatteryChargingFull,
-        title       = "Allow Background Running",
-        description = "Android may put VocaGuard to sleep to save battery, which stops it from screening your calls. Tap Allow so VocaGuard can keep protecting you at all times.",
+        title       = stringResource(R.string.ob_battery_title),
+        description = stringResource(R.string.ob_battery_body),
         isDone      = isDone,
-        actionLabel = "Allow",
+        actionLabel = stringResource(R.string.common_allow),
         onAction    = onEnable
     )
 }
@@ -677,13 +673,13 @@ private fun RegistrationStep(
     ) {
         StepIcon(icon = Icons.Default.CloudUpload, isDone = isRegistered)
         Text(
-            text = "Activate Protection",
+            text = stringResource(R.string.ob_activate_title),
             style = MaterialTheme.typography.headlineSmall,
             fontWeight = FontWeight.Bold,
             textAlign = TextAlign.Center
         )
         Text(
-            text = "One tap — VocaGuard detects your number with a quick call to itself, then turns on scam detection and call forwarding automatically. No typing needed.",
+            text = stringResource(R.string.ob_activate_body),
             style = MaterialTheme.typography.bodyLarge,
             textAlign = TextAlign.Center,
             color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -712,9 +708,9 @@ private fun RegistrationStep(
                 )
             } else {
                 Text(when {
-                    isRegistered    -> "Protected ✓"
-                    detectionFailed -> "Try detecting again"
-                    else            -> "Activate protection"
+                    isRegistered    -> stringResource(R.string.ob_protected_check)
+                    detectionFailed -> stringResource(R.string.ob_try_detect_again)
+                    else            -> stringResource(R.string.ob_activate_button)
                 })
             }
         }
@@ -722,18 +718,18 @@ private fun RegistrationStep(
         if (!isRegistered) {
             if (showManual) {
                 Text(
-                    text = "Or enter your number — we'll text you a code to confirm it.",
+                    text = stringResource(R.string.ob_manual_hint),
                     style = MaterialTheme.typography.bodyMedium,
                     textAlign = TextAlign.Center
                 )
                 OutlinedTextField(
                     value = phoneInput,
                     onValueChange = onPhoneChange,
-                    label = { Text("Phone number with country code") },
+                    label = { Text(stringResource(R.string.ob_phone_label)) },
                     placeholder = { Text("+972 50 123 4567") },
                     isError = phoneWarning != null,
                     supportingText = {
-                        Text(phoneWarning ?: "Include your country code (e.g. Israel: +972 50 123 4567).")
+                        Text(phoneWarning ?: stringResource(R.string.ob_phone_support))
                     },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
                     singleLine = true,
@@ -743,32 +739,33 @@ private fun RegistrationStep(
                     onClick = if (phoneWarning != null) onRegisterAnyway else onRegister,
                     enabled = !busy && phoneInput.isNotBlank(),
                     modifier = Modifier.fillMaxWidth()
-                ) { Text(if (phoneWarning != null) "Use this number anyway" else "Text me a code") }
+                ) { Text(if (phoneWarning != null) stringResource(R.string.ob_use_anyway) else stringResource(R.string.ob_text_me_code)) }
             }
         } else {
             // Registered. Forwarding is set by the same Activate tap; if the carrier
             // didn't accept it, offer an inline retry here (still one screen).
             if (forwardingEnabled) {
                 Text(
-                    text = "Call forwarding is on ✓",
+                    text = stringResource(R.string.ob_forwarding_on),
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.primary,
                     textAlign = TextAlign.Center
                 )
             } else {
                 Button(onClick = onEnableForwarding, modifier = Modifier.fillMaxWidth()) {
-                    Text("Turn on call forwarding")
+                    Text(stringResource(R.string.ob_turn_on_forwarding))
                 }
             }
             TextButton(onClick = onChangeNumber, modifier = Modifier.fillMaxWidth()) {
-                Text("Change number")
+                Text(stringResource(R.string.common_change_number))
             }
         }
         }
         if (status.isNotEmpty()) {
             // Progress ("Detecting your number…") used to show in red — everything
             // that wasn't "registered" counted as an error. Only real failures are red.
-            val failed = Regex("couldn't|could not|failed|invalid|error", RegexOption.IGNORE_CASE)
+            val failed = Regex("couldn't|could not|can't|failed|invalid|error|too many|expired|isn't right|" +
+                "לא הצלחנו|לא ניתן|נכשלה|שגוי|יותר מדי|פג", RegexOption.IGNORE_CASE)
                 .containsMatchIn(status)
             Text(
                 text = status,
@@ -846,7 +843,7 @@ private fun CallForwardingStep(
 /**
  * Final onboarding screen. Confirms protection is on, and offers the previously-forced
  * permissions (call screening, battery) as CLEARLY OPTIONAL one-taps — a senior can just
- * tap "Get Started", while a caregiver can switch on the extras. Nothing here blocks finishing.
+ * tap stringResource(R.string.onboarding_get_started), while a caregiver can switch on the extras. Nothing here blocks finishing.
  */
 @Composable
 private fun AllSetStep(
@@ -860,16 +857,16 @@ private fun AllSetStep(
     ) {
         StepIcon(icon = Icons.Default.CheckCircle, isDone = isRegistered)
         Text(
-            text = if (isRegistered) "You're protected!" else "Almost there",
+            text = if (isRegistered) stringResource(R.string.ob_allset_title) else stringResource(R.string.ob_almost),
             style = MaterialTheme.typography.headlineMedium,
             fontWeight = FontWeight.Bold,
             textAlign = TextAlign.Center
         )
         Text(
             text = if (isRegistered)
-                "VocaGuard is now watching your calls for scams. You can just tap Get Started."
+                stringResource(R.string.ob_allset_body)
             else
-                "Tap Back and press “Activate protection” to finish turning on your protection.",
+                stringResource(R.string.ob_allset_body_no),
             style = MaterialTheme.typography.bodyLarge,
             textAlign = TextAlign.Center,
             color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -877,17 +874,17 @@ private fun AllSetStep(
 
         Spacer(Modifier.height(8.dp))
         Text(
-            text = "Optional — for even stronger protection:",
+            text = stringResource(R.string.ob_optional_extra),
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         OptionalExtra(
-            label = "Block known scam numbers",
+            label = stringResource(R.string.ob_block_known),
             done = callScreeningOk,
             onEnable = onEnableCallScreening
         )
         Text(
-            text = "You can turn these on later in Settings.",
+            text = stringResource(R.string.ob_later_in_settings),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center
@@ -900,9 +897,7 @@ private fun AllSetStep(
             val code = remember { ServerDetectionManager.getDeactivationCode(ctx) }
             Spacer(Modifier.height(8.dp))
             Text(
-                text = "Tip: to remove VocaGuard later, use Settings → Uninstall VocaGuard. It " +
-                    "switches your calls back to normal for you. (Removing it another way? " +
-                    "Dial $code first.)",
+                text = stringResource(R.string.ob_uninstall_tip, code),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center
@@ -927,31 +922,30 @@ private fun PermissionsStep(
     ) {
         StepIcon(icon = Icons.Default.Security, isDone = allGranted && fullScreenOk)
         Text(
-            "Let VocaGuard handle your calls",
+            stringResource(R.string.ob_perm_title),
             style = MaterialTheme.typography.headlineSmall,
             fontWeight = FontWeight.Bold,
             textAlign = TextAlign.Center
         )
         Text(
-            "Android will ask you to allow a few things. Here's why:",
+            stringResource(R.string.ob_perm_intro),
             style = MaterialTheme.typography.bodyLarge,
             textAlign = TextAlign.Center,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
-        PermissionReason(Icons.Default.Phone, "Phone calls",
-            "to ring you and connect your protected calls")
-        PermissionReason(Icons.Default.Mic, "Microphone",
-            "so the caller can hear you on protected calls")
-        PermissionReason(Icons.Default.Notifications, "Notifications",
-            "to ring for incoming calls and warn you about scams")
+        PermissionReason(Icons.Default.Phone, stringResource(R.string.ob_perm_phone),
+            stringResource(R.string.ob_perm_phone_why))
+        PermissionReason(Icons.Default.Mic, stringResource(R.string.ob_perm_mic),
+            stringResource(R.string.ob_perm_mic_why))
+        PermissionReason(Icons.Default.Notifications, stringResource(R.string.ob_perm_notif),
+            stringResource(R.string.ob_perm_notif_why))
         if (!allGranted) {
             Button(onClick = onAllow, modifier = Modifier.fillMaxWidth()) {
-                Text(if (blocked) "Open settings to allow" else "Allow")
+                Text(if (blocked) stringResource(R.string.ob_open_settings_allow) else stringResource(R.string.common_allow))
             }
             if (blocked) {
                 Text(
-                    "Android won't ask again. In settings, tap Permissions and allow Phone, " +
-                        "Microphone and Notifications, then come back.",
+                    stringResource(R.string.ob_perm_blocked),
                     style = MaterialTheme.typography.bodyMedium,
                     textAlign = TextAlign.Center,
                     color = MaterialTheme.colorScheme.error
@@ -960,15 +954,15 @@ private fun PermissionsStep(
         } else if (!fullScreenOk) {
             // Android 14+: without this, a call on a locked phone is only a notification.
             Text(
-                "One more: let calls appear on your lock screen.",
+                stringResource(R.string.ob_fullscreen_hint),
                 style = MaterialTheme.typography.bodyMedium,
                 textAlign = TextAlign.Center
             )
             Button(onClick = onAllowFullScreen, modifier = Modifier.fillMaxWidth()) {
-                Text("Allow full-screen calls")
+                Text(stringResource(R.string.common_allow_fullscreen))
             }
         } else {
-            Text("✓ Done", style = MaterialTheme.typography.bodyMedium,
+            Text(stringResource(R.string.common_done), style = MaterialTheme.typography.bodyMedium,
                 fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
         }
     }
@@ -1046,7 +1040,7 @@ private fun StepLayout(
         }
         if (isDone) {
             Text(
-                text = "✓ Done",
+                text = stringResource(R.string.common_done),
                 style = MaterialTheme.typography.bodyMedium,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.primary

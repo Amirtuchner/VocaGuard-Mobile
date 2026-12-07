@@ -89,8 +89,8 @@ class VocaGuardFcmService : FirebaseMessagingService() {
             val nm = context.getSystemService(NotificationManager::class.java)
             if (nm.getNotificationChannel(RING_CHANNEL_ID) == null) {
                 nm.createNotificationChannel(
-                    NotificationChannel(RING_CHANNEL_ID, "Incoming calls", NotificationManager.IMPORTANCE_HIGH).apply {
-                        description = "Rings when a call protected by VocaGuard arrives"
+                    NotificationChannel(RING_CHANNEL_ID, io.vocaguard.LocaleHelper.wrap(context).getString(R.string.notif_ch_incoming), NotificationManager.IMPORTANCE_HIGH).apply {
+                        description = io.vocaguard.LocaleHelper.wrap(context).getString(R.string.notif_ch_incoming_desc)
                         setSound(
                             android.media.RingtoneManager.getDefaultUri(android.media.RingtoneManager.TYPE_RINGTONE),
                             android.media.AudioAttributes.Builder()
@@ -116,11 +116,11 @@ class VocaGuardFcmService : FirebaseMessagingService() {
                 Intent(context, io.vocaguard.receiver.IncomingCallDeclineReceiver::class.java)
                     .putExtra(io.vocaguard.ui.IncomingCallActivity.EXTRA_CHANNEL, channel), flags)
 
-            val who = contactName ?: callerNumber.ifBlank { "Unknown caller" }
+            val who = contactName ?: callerNumber.ifBlank { io.vocaguard.LocaleHelper.wrap(context).getString(R.string.notif_unknown_caller) }
             val builder = NotificationCompat.Builder(context, RING_CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_launcher_foreground)
                 .setContentTitle(who)
-                .setContentText("Incoming call · protected by VocaGuard")
+                .setContentText(io.vocaguard.LocaleHelper.wrap(context).getString(R.string.notif_incoming_text))
                 .setPriority(NotificationCompat.PRIORITY_MAX)
                 .setCategory(NotificationCompat.CATEGORY_CALL)
                 .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
@@ -140,8 +140,8 @@ class VocaGuardFcmService : FirebaseMessagingService() {
             } catch (e: Exception) {
                 Log.w(TAG, "CallStyle unavailable, using plain actions: ${e.message}")
                 builder.setStyle(null)
-                    .addAction(0, "Decline", decline)
-                    .addAction(0, "Answer", answer)
+                    .addAction(0, io.vocaguard.LocaleHelper.wrap(context).getString(R.string.call_decline), decline)
+                    .addAction(0, io.vocaguard.LocaleHelper.wrap(context).getString(R.string.call_answer), answer)
                     .build()
             }
             if (ringing) styled.flags = styled.flags or android.app.Notification.FLAG_INSISTENT
@@ -530,7 +530,7 @@ class VocaGuardFcmService : FirebaseMessagingService() {
         val nm = getSystemService(NotificationManager::class.java)
         if (nm.getNotificationChannel(channelId) == null) {
             nm.createNotificationChannel(
-                NotificationChannel(channelId, "Setup", NotificationManager.IMPORTANCE_HIGH)
+                NotificationChannel(channelId, io.vocaguard.LocaleHelper.wrap(this@VocaGuardFcmService).getString(R.string.notif_ch_setup), NotificationManager.IMPORTANCE_HIGH)
             )
         }
         val pending = PendingIntent.getActivity(
@@ -538,8 +538,8 @@ class VocaGuardFcmService : FirebaseMessagingService() {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
         nm.notify(SETUP_NOTIFICATION_ID, NotificationCompat.Builder(this, channelId)
-            .setContentTitle("Number detected ✓")
-            .setContentText("Tap to return to VocaGuard and finish setup.")
+            .setContentTitle(io.vocaguard.LocaleHelper.wrap(this@VocaGuardFcmService).getString(R.string.notif_number_detected))
+            .setContentText(io.vocaguard.LocaleHelper.wrap(this@VocaGuardFcmService).getString(R.string.notif_tap_finish))
             .setSmallIcon(R.drawable.ic_launcher_foreground)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setContentIntent(pending)
@@ -554,7 +554,7 @@ class VocaGuardFcmService : FirebaseMessagingService() {
         val nm = getSystemService(NotificationManager::class.java)
         if (nm.getNotificationChannel(channelId) == null) {
             nm.createNotificationChannel(
-                NotificationChannel(channelId, "Missed Calls", NotificationManager.IMPORTANCE_HIGH)
+                NotificationChannel(channelId, io.vocaguard.LocaleHelper.wrap(this@VocaGuardFcmService).getString(R.string.notif_ch_missed), NotificationManager.IMPORTANCE_HIGH)
             )
         }
         val intent = PendingIntent.getActivity(
@@ -564,13 +564,13 @@ class VocaGuardFcmService : FirebaseMessagingService() {
             },
             PendingIntent.FLAG_IMMUTABLE
         )
-        val displayNumber = if (callerNumber.isNotBlank()) callerNumber else "Unknown"
+        val displayNumber = if (callerNumber.isNotBlank()) callerNumber else io.vocaguard.LocaleHelper.wrap(this@VocaGuardFcmService).getString(R.string.common_unknown)
         // NOTE: id must NOT collide with ActiveCallReceiver.NOTIFICATION_ID (2002),
         // which the call-gone cleanup in IncomingCallActivity cancels — that was
         // silently wiping this notification the instant it posted (2026-08-02).
         nm.notify(2005, NotificationCompat.Builder(this, channelId)
-            .setContentTitle("Missed call")
-            .setContentText("From: $displayNumber")
+            .setContentTitle(io.vocaguard.LocaleHelper.wrap(this@VocaGuardFcmService).getString(R.string.notif_missed))
+            .setContentText(io.vocaguard.LocaleHelper.wrap(this@VocaGuardFcmService).getString(R.string.notif_from, displayNumber))
             .setSmallIcon(R.drawable.ic_launcher_foreground)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setCategory(NotificationCompat.CATEGORY_MISSED_CALL)

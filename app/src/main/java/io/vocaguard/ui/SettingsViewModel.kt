@@ -1,6 +1,7 @@
 package io.vocaguard.ui
 
 import android.app.Application
+import io.vocaguard.R
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -399,6 +400,12 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
+    /** A UI string in the app's chosen language. Looked up per call (not via the
+     *  Application's resources, which keep the language the process started with),
+     *  so picking Hebrew during setup applies to these status lines immediately. */
+    private fun str(@androidx.annotation.StringRes id: Int, vararg args: Any?): String =
+        io.vocaguard.LocaleHelper.wrap(getApplication()).getString(id, *args)
+
     // ── Data deletion ─────────────────────────────────────────────────────────
 
     private val _deleteDataStatus = MutableStateFlow("")
@@ -661,7 +668,7 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
                     _awaitingNumberVerify.value = false
                     io.vocaguard.service.VocaGuardFcmService.numberVerifiedFlow.value = null
                     updateServerPhoneInput(v.phone)
-                    _serverRegStatus.value = "Number detected: ${v.phone}"
+                    _serverRegStatus.value = str(R.string.st_number_detected, v.phone)
                     // From the network — trusted; the ticket proves it to the server.
                     activateProtection(v.phone, force = true, ticket = v.ticket)
                 }
@@ -689,7 +696,7 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     fun startSmsVerification(phone: String, thenForward: Boolean = smsThenForward) {
         smsThenForward = thenForward
         _serverIsRegistering.value = true
-        _serverRegStatus.value = "Sending a verification code to $phone…"
+        _serverRegStatus.value = str(R.string.st_sending_code, phone)
         com.google.firebase.messaging.FirebaseMessaging.getInstance().token
             .addOnSuccessListener { fcmToken ->
                 viewModelScope.launch {
@@ -698,19 +705,19 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
                     _serverRegStatus.value = when (s) {
                         io.vocaguard.service.ServerDetectionManager.SmsStatus.SENT -> {
                             _smsCodePhone.value = phone
-                            "We sent a 6-digit code by SMS to $phone. Enter it below."
+                            str(R.string.st_code_sent, phone)
                         }
                         io.vocaguard.service.ServerDetectionManager.SmsStatus.RATE_LIMITED ->
-                            "Too many codes requested. Please try again in an hour."
+                            str(R.string.st_too_many)
                         io.vocaguard.service.ServerDetectionManager.SmsStatus.UNSUPPORTED ->
-                            "We can't send a code to this number. Check it's your mobile number, with the country code."
-                        else -> "Couldn't send the code. Check your connection and try again."
+                            str(R.string.st_cant_send)
+                        else -> str(R.string.st_send_failed)
                     }
                 }
             }
             .addOnFailureListener { e ->
                 _serverIsRegistering.value = false
-                _serverRegStatus.value = "Couldn't get a device token: ${e.message}"
+                _serverRegStatus.value = str(R.string.st_no_device_token, e.message)
             }
     }
 
@@ -728,7 +735,7 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         val phone = _smsCodePhone.value ?: return
         if (_serverIsRegistering.value) return
         _serverIsRegistering.value = true
-        _serverRegStatus.value = "Checking the code…"
+        _serverRegStatus.value = str(R.string.st_checking_code)
         com.google.firebase.messaging.FirebaseMessaging.getInstance().token
             .addOnSuccessListener { fcmToken ->
                 viewModelScope.launch {
@@ -741,17 +748,17 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
                             else registerWithServer(force = true, ticket = ticket, phoneOverride = phone)
                         }
                         io.vocaguard.service.ServerDetectionManager.SmsStatus.WRONG ->
-                            _serverRegStatus.value = "That code isn't right. Please try again."
+                            _serverRegStatus.value = str(R.string.st_code_wrong)
                         io.vocaguard.service.ServerDetectionManager.SmsStatus.EXPIRED ->
-                            _serverRegStatus.value = "This code has expired. Tap “Send a new code”."
+                            _serverRegStatus.value = str(R.string.st_code_expired)
                         else ->
-                            _serverRegStatus.value = "Couldn't check the code. Check your connection and try again."
+                            _serverRegStatus.value = str(R.string.st_check_failed)
                     }
                 }
             }
             .addOnFailureListener { e ->
                 _serverIsRegistering.value = false
-                _serverRegStatus.value = "Couldn't get a device token: ${e.message}"
+                _serverRegStatus.value = str(R.string.st_no_device_token, e.message)
             }
     }
 
@@ -776,7 +783,7 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         val phone = checkedPhone(phoneOverride ?: _serverPhoneInput.value, force) ?: return
         _serverPhoneInput.value = phone
         _serverIsRegistering.value = true
-        _serverRegStatus.value = "Registering…"
+        _serverRegStatus.value = str(R.string.st_registering)
         com.google.firebase.messaging.FirebaseMessaging.getInstance().token
             .addOnSuccessListener { fcmToken ->
                 viewModelScope.launch {
@@ -792,17 +799,17 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
                         _serverSipExtension.value = result.sipExtension
                         _serverActivationCode.value = sdm.getActivationCode(getApplication())
                         _serverRegStatus.value =
-                            "Registered! Dial ${sdm.getActivationCode(getApplication())} to activate call forwarding."
+                            str(R.string.st_registered_dial, sdm.getActivationCode(getApplication()))
                         io.vocaguard.service.VocaGuardSipManager.reinitialize(getApplication())
                     } else {
-                        _serverRegStatus.value = "Registration failed: ${result.error}"
-                        ErrorReporter.report(getApplication(), "Registration failed: ${result.error}")
+                        _serverRegStatus.value = str(R.string.st_reg_failed, result.error)
+                        ErrorReporter.report(getApplication(), str(R.string.st_reg_failed, result.error))
                     }
                     _serverIsRegistering.value = false
                 }
             }
             .addOnFailureListener { e ->
-                _serverRegStatus.value = "Could not get FCM token: ${e.message}"
+                _serverRegStatus.value = str(R.string.st_no_fcm, e.message)
                 ErrorReporter.report(getApplication(), "FCM token error: ${e.message}")
                 _serverIsRegistering.value = false
             }
@@ -810,7 +817,7 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
 
     /** Shown when auto-detection + the Hint picker both yield no number. */
     fun promptManualEntry() {
-        _serverRegStatus.value = "Couldn't detect your number — enter it manually below."
+        _serverRegStatus.value = str(R.string.st_detect_failed_manual)
     }
 
     /**
@@ -824,14 +831,14 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     fun verifyNumberThenActivate() {
         if (_serverIsRegistering.value || _awaitingNumberVerify.value) return
         _awaitingNumberVerify.value = true
-        _serverRegStatus.value = "Detecting your number…"
+        _serverRegStatus.value = str(R.string.st_detecting)
         com.google.firebase.messaging.FirebaseMessaging.getInstance().token
             .addOnSuccessListener { fcmToken ->
                 viewModelScope.launch {
                     val vs = sdm.startNumberVerification(fcmToken)
                     if (!vs.success) {
                         _awaitingNumberVerify.value = false
-                        markDetectionFailed("Couldn't start number detection — enter it manually below.")
+                        markDetectionFailed(str(R.string.st_detect_start_failed))
                         return@launch
                     }
                     // Dial the verification DID; the commas are post-dial pauses after
@@ -843,11 +850,11 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
                                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                         )
                         Log.i("VGActivate", "placed number-detect call to $dial")
-                        _serverRegStatus.value = "Placing a quick call to detect your number…"
+                        _serverRegStatus.value = str(R.string.st_detect_calling)
                     } catch (e: Exception) {
                         _awaitingNumberVerify.value = false
                         Log.w("VGActivate", "number-detect ACTION_CALL failed: ${e.message}")
-                        markDetectionFailed("Couldn't place the detection call — enter your number manually below.")
+                        markDetectionFailed(str(R.string.st_detect_call_failed))
                         return@launch
                     }
                     // Timeout → fall back to manual entry if nothing came back.
@@ -855,14 +862,14 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
                     if (_awaitingNumberVerify.value) {
                         _awaitingNumberVerify.value = false
                         if (!_serverRegistered.value) {
-                            markDetectionFailed("Couldn't detect your number automatically — enter it manually below.")
+                            markDetectionFailed(str(R.string.st_detect_timeout))
                         }
                     }
                 }
             }
             .addOnFailureListener { e ->
                 _awaitingNumberVerify.value = false
-                markDetectionFailed("Couldn't get a device token: ${e.message}")
+                markDetectionFailed(str(R.string.st_no_device_token, e.message))
             }
     }
 
@@ -874,13 +881,13 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     fun activateProtection(phoneNumber: String, force: Boolean = false, ticket: String = "") {
         if (_serverIsRegistering.value) return
         if (phoneNumber.isBlank()) {
-            _serverRegStatus.value = "Pick or enter your phone number first"
+            _serverRegStatus.value = str(R.string.st_pick_number)
             return
         }
         val phone = checkedPhone(phoneNumber, force) ?: return
         _serverPhoneInput.value = phone
         _serverIsRegistering.value = true
-        _serverRegStatus.value = "Activating protection…"
+        _serverRegStatus.value = str(R.string.st_activating)
         com.google.firebase.messaging.FirebaseMessaging.getInstance().token
             .addOnSuccessListener { fcmToken ->
                 viewModelScope.launch {
@@ -894,8 +901,8 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
                         return@launch
                     }
                     if (!result.success) {
-                        _serverRegStatus.value = "Activation failed: ${result.error}"
-                        ErrorReporter.report(getApplication(), "Activation failed: ${result.error}")
+                        _serverRegStatus.value = str(R.string.st_activation_failed, result.error)
+                        ErrorReporter.report(getApplication(), str(R.string.st_activation_failed, result.error))
                         _serverIsRegistering.value = false
                         return@launch
                     }
@@ -907,16 +914,16 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
                     // Enable call forwarding (silent USSD → auto-dial fallback).
                     if (enableForwardingNow()) {
                         setCallForwardingEnabled(true)
-                        _serverRegStatus.value = "Protection active ✓"
+                        _serverRegStatus.value = str(R.string.st_protection_active)
                     } else {
                         _serverRegStatus.value =
-                            "Registered. Tap “Enable call forwarding” to finish."
+                            str(R.string.st_registered_tap_fwd)
                     }
                     _serverIsRegistering.value = false
                 }
             }
             .addOnFailureListener { e ->
-                _serverRegStatus.value = "Could not get FCM token: ${e.message}"
+                _serverRegStatus.value = str(R.string.st_no_fcm, e.message)
                 ErrorReporter.report(getApplication(), "FCM token error: ${e.message}")
                 _serverIsRegistering.value = false
             }
@@ -1017,7 +1024,7 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         _serverRegistered.value = false
         _serverSipExtension.value = ""
         _serverActivationCode.value = ""
-        _serverRegStatus.value = "Unregistered"
+        _serverRegStatus.value = str(R.string.st_unregistered)
         io.vocaguard.service.VocaGuardSipManager.reinitialize(getApplication())
     }
 }
