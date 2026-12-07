@@ -398,10 +398,9 @@ private fun TermsStep(accepted: Boolean, onAcceptChange: (Boolean) -> Unit) {
         val langCtx = LocalContext.current
         val langDs = remember { io.vocaguard.data.DetectionSettings.getInstance(langCtx) }
         val selectedLang = io.vocaguard.LocaleHelper.uiLanguage(langDs.locale)
-        // Only the spoken alerts change for now (screens are English until the UI is
-        // translated), so say so — an unlabelled "עברית" that changed nothing on
-        // screen looked broken (2026-12-07 setup review).
-        Text("Voice alert language", style = MaterialTheme.typography.labelMedium,
+        // The app language: screen text (via LocaleHelper) and the spoken-alert voice.
+        // Screens show English until the values-iw/-ru/-ar translations are added.
+        Text("Language", style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf(
