@@ -358,6 +358,151 @@ def _send_fcm(diversion_number: str, data: dict, called_did: str) -> tuple[str, 
         return "error", token
 
 
+# ---------------------------------------------------------------------------
+# Delivery watcher (2026-12-07): resend the push if the app doesn't ack it, and
+# text the user about a missed call that never reached the app.
+# ---------------------------------------------------------------------------
+
+RESEND_AFTER      = (6, 20)    # seconds after the push: resend if still not received
+LATE_ACK_GRACE    = 30         # judge "never reached the app" no earlier than this
+WATCH_MAX_SECONDS = 15 * 60    # give up watching a call after this long
+MISSED_SMS_PER_DAY = 3         # per user; caps cost if something breaks systematically
+
+
+def _watch_row(conn, channel):
+    conn.row_factory = sqlite3.Row
+    return conn.execute("SELECT * FROM call_events WHERE channel=?", (channel,)).fetchone()
+
+
+def _app_acks_calls(conn, phone: str) -> bool:
+    """Only builds with call acks (1.0.35+) can be judged: older apps never send
+    'received', so every call would look undelivered."""
+    return conn.execute("SELECT 1 FROM call_events WHERE phone_number=? AND received_at IS NOT NULL "
+                        "LIMIT 1", (phone,)).fetchone() is not None
+
+
+def _reached_app(row) -> bool:
+    return bool(row["received_at"] or row["shown_at"] or row["busy_at"]
+                or row["declined_at"] or row["accepted_at"])
+
+
+def _format_caller(caller: str) -> str:
+    d = re.sub(r"[^0-9]", "", caller or "")
+    if not d or set(d) == {"0"}:
+        return "a private number"
+    if d.startswith("972") and len(d) >= 11:
+        d = "0" + d[3:]
+    if d.startswith("05") and len(d) == 10:
+        return f"{d[:3]}-{d[3:6]}-{d[6:]}"
+    return d if d.startswith("0") else "+" + d
+
+
+def _local_time(phone_digits: str, ts: float) -> str:
+    """' at 14:02' in the user's zone — Israeli numbers only (a US number could be
+    in any of several zones, so it gets no time rather than a wrong one)."""
+    if not phone_digits.startswith("972"):
+        return ""
+    try:
+        from datetime import datetime
+        from zoneinfo import ZoneInfo
+        return " at " + datetime.fromtimestamp(ts, ZoneInfo("Asia/Jerusalem")).strftime("%H:%M")
+    except Exception:
+        return ""
+
+
+def _send_missed_sms(phone_digits: str, caller: str, pushed_at: float) -> bool:
+    try:
+        sid      = open("/opt/vocaguard/twilio_sid.txt").read().strip()
+        tok      = open("/opt/vocaguard/twilio_token.txt").read().strip()
+        from_num = open("/opt/vocaguard/twilio_number.txt").read().strip()
+        from twilio.rest import Client
+        body = (f"VocaGuard: you missed a call from {_format_caller(caller)}{_local_time(phone_digits, pushed_at)}. "
+                "It couldn't reach the VocaGuard app on your phone. "
+                "Please open VocaGuard so your calls ring again.")
+        sms = Client(sid, tok).messages.create(to=f"+{phone_digits}", from_=from_num, body=body)
+        _log(f"missed-call SMS sent to +{phone_digits[:5]}… sid={sms.sid}")
+        return True
+    except Exception as e:
+        _log(f"missed-call SMS error: {e}")
+        return False
+
+
+def _resend_push(conn, row, caller: str, diversion_number: str) -> bool:
+    tok = conn.execute("SELECT fcm_token FROM users WHERE phone_number=?",
+                       (row["phone_number"],)).fetchone()
+    if not tok or not tok[0]:
+        return False
+    data = {"type": "incoming_call", "caller_number": caller,
+            "asterisk_channel": row["channel"], "resend": "1"}
+    if diversion_number:
+        data["diversion_number"] = diversion_number
+    try:
+        if not firebase_admin._apps:
+            firebase_admin.initialize_app(credentials.Certificate(SERVICE_ACCOUNT))
+        r = messaging.send(messaging.Message(data=data, token=tok[0],
+                                             android=messaging.AndroidConfig(priority="high")))
+        _log(f"FCM RESENT channel={row['channel']} tail={tok[0][-10:]} id={r}")
+        return True
+    except Exception as e:
+        _log(f"FCM resend error channel={row['channel']}: {e}")
+        return False
+
+
+def watch_delivery(channel: str, caller: str, diversion_number: str):
+    """Runs detached after an incoming_call push: resend if the app hasn't acked,
+    and SMS the user if the call ended without ever reaching the app."""
+    start = time.time()
+    resends_done = 0
+    try:
+        conn = sqlite3.connect(DB_PATH, timeout=30)
+        row = _watch_row(conn, channel)
+        if not row or not row["phone_number"] or not _app_acks_calls(conn, row["phone_number"]):
+            conn.close()
+            return
+        while time.time() - start < WATCH_MAX_SECONDS:
+            time.sleep(2 if time.time() - start < 40 else 10)
+            row = _watch_row(conn, channel)
+            if not row:
+                break
+            if _reached_app(row):
+                break                                  # delivered: nothing to do
+            age = time.time() - row["pushed_at"]
+            over = row["cancelled_at"] or row["ended_at"]
+            if (not over and resends_done < len(RESEND_AFTER)
+                    and age >= RESEND_AFTER[resends_done]):
+                resends_done += 1
+                if _resend_push(conn, row, caller, diversion_number):
+                    conn.execute("UPDATE call_events SET resends=COALESCE(resends,0)+1 WHERE channel=?",
+                                 (channel,))
+                    conn.commit()
+            if over and age >= LATE_ACK_GRACE:
+                # Call is over and the app never acked it: the user missed it silently.
+                sent_today = conn.execute(
+                    "SELECT COUNT(*) FROM call_events WHERE phone_number=? AND sms_at > ?",
+                    (row["phone_number"], time.time() - 86400)).fetchone()[0]
+                if sent_today >= MISSED_SMS_PER_DAY:
+                    _log(f"missed-call SMS skipped (daily cap) channel={channel}")
+                elif _send_missed_sms(row["phone_number"], caller, row["pushed_at"]):
+                    conn.execute("UPDATE call_events SET sms_at=? WHERE channel=?",
+                                 (time.time(), channel))
+                    conn.commit()
+                break
+        conn.close()
+    except Exception as e:
+        _log(f"delivery watcher error channel={channel}: {e}")
+
+
+def _start_watcher(channel: str, caller: str, diversion_number: str):
+    """Detach the watcher so the AGI returns at once (the dialplan must not wait)."""
+    try:
+        subprocess.Popen(
+            [sys.executable, os.path.abspath(__file__), "watch", channel, caller, diversion_number],
+            stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+            close_fds=True, start_new_session=True)
+    except Exception as e:
+        _log(f"could not start delivery watcher: {e}")
+
+
 def main():
     agi_vars = agi_init()
     caller  = agi_vars.get("agi_callerid", "")
@@ -412,6 +557,9 @@ def main():
         "asterisk_channel": channel,
     }, called_did=called_did)
 
+    if status == "sent":
+        _start_watcher(channel, caller, diversion_number)
+
     if status == "dead_token":
         # App is gone — nobody can ever accept. Tell the dialplan to fail fast
         # (answer briefly + hang up) instead of fake-ringing the caller for 60s;
@@ -425,4 +573,8 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    if len(sys.argv) >= 3 and sys.argv[1] == "watch":
+        watch_delivery(sys.argv[2], sys.argv[3] if len(sys.argv) > 3 else "",
+                       sys.argv[4] if len(sys.argv) > 4 else "")
+    else:
+        main()

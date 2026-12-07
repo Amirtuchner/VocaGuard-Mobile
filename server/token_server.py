@@ -296,6 +296,8 @@ def init_db():
         )
     """)
     # Call-delivery tracking (2026-12-07): one row per forwarded call, so we can see
+    # (resends / sms_at: notify_incoming.py's delivery watcher re-pushes an unacked
+    # call and texts the user about a call that never reached the app.)
     # how many calls actually reached the user's phone and rang, instead of finding
     # "never rings" bugs by luck. Written by notify_incoming.py (pushed/cancelled/
     # ended), the app's /call-event acks (received/shown/declined) and /accept-call.
@@ -315,7 +317,9 @@ def init_db():
             accepted_at   REAL,
             accept_result TEXT,
             cancelled_at  REAL,
-            ended_at      REAL
+            ended_at      REAL,
+            resends       INTEGER,
+            sms_at        REAL
         )
     """)
     # Why people delete their account (optional, chosen in the app's delete dialog).

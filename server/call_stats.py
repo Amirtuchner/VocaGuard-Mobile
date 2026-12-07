@@ -7,6 +7,9 @@ Per user: how many forwarded calls were pushed, reached the app, rang on screen,
 were answered, or were given up on by the caller, plus the calls that look like
 delivery failures. Then the reasons people gave when deleting their account.
 
+"resent" = the delivery watcher re-pushed an unacked call; "SMS" = it texted the
+user about a call that never reached the app (notify_incoming.watch_delivery).
+
 App acks (received/shown/declined/busy) exist only from app build 47 (1.0.35) on;
 for older builds those columns stay empty, so "reached app" / "rang" read 0.
 """
@@ -33,7 +36,7 @@ def main():
         "WHERE e.pushed_at > ? ORDER BY e.pushed_at", (since,)).fetchall()
 
     print(f"Forwarded calls, last {days:g} days ({len(rows)} total)\n")
-    hdr = f"{'user':<16}{'calls':>6}{'push ok':>8}{'reached':>8}{'rang':>6}{'answered':>9}{'gave up':>8}{'declined':>9}{'busy':>6}"
+    hdr = f"{'user':<16}{'calls':>6}{'push ok':>8}{'reached':>8}{'rang':>6}{'answered':>9}{'gave up':>8}{'declined':>9}{'busy':>6}{'resent':>7}{'SMS':>5}"
     print(hdr)
     print("-" * len(hdr))
     per_user = {}
@@ -49,7 +52,9 @@ def main():
               f"{n(lambda r: r['accept_result'] == 'ok'):>9}"
               f"{n(lambda r: r['cancelled_at'] and not r['accepted_at']):>8}"
               f"{n(lambda r: r['declined_at']):>9}"
-              f"{n(lambda r: r['busy_at']):>6}")
+              f"{n(lambda r: r['busy_at']):>6}"
+              f"{n(lambda r: r['resends']):>7}"
+              f"{n(lambda r: r['sms_at']):>5}")
 
     # Delivery problems. "reached app" is only judged for users whose app acks at
     # all (build 47+), so old builds don't show up as false failures.
@@ -72,7 +77,9 @@ def main():
             problems.append((r, who, "answered but no call-end recorded"))
     print(f"\nPossible delivery failures: {len(problems)}")
     for r, who, why in problems:
-        print(f"  {fmt_time(r['pushed_at'])}  {who:<16} {why}")
+        extra = (f" (resent {r['resends']}x)" if r["resends"] else "") + \
+                (" [missed-call SMS sent]" if r["sms_at"] else "")
+        print(f"  {fmt_time(r['pushed_at'])}  {who:<16} {why}{extra}")
 
     fb = conn.execute("SELECT reason, COUNT(*) n, ROUND(AVG(days_active), 1) avg_days "
                       "FROM deletion_feedback GROUP BY reason ORDER BY n DESC").fetchall()
