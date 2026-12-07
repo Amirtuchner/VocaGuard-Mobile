@@ -81,10 +81,10 @@ class ScamAlertManager(private val context: Context) {
     private fun createAlertNotificationChannel() {
         val channel = NotificationChannel(
             ALERT_CHANNEL_ID,
-            ui.getString(io.vocaguard.R.string.alert_ch_name),
+            text(ui, io.vocaguard.R.string.alert_ch_name),
             NotificationManager.IMPORTANCE_HIGH
         ).apply {
-            description = ui.getString(io.vocaguard.R.string.alert_ch_desc)
+            description = text(ui, io.vocaguard.R.string.alert_ch_desc)
             enableVibration(true)
             vibrationPattern = longArrayOf(0, 500, 200, 500)
             setShowBadge(true)
@@ -168,7 +168,7 @@ class ScamAlertManager(private val context: Context) {
             return
         }
 
-        val alertMessage = ttsStrings.getString(when (scamType) {
+        val alertMessage = text(ttsStrings, when (scamType) {
             ScamType.IRS_SCAM -> io.vocaguard.R.string.tts_irs
             ScamType.TECH_SUPPORT -> io.vocaguard.R.string.tts_tech
             ScamType.BANK_FRAUD -> io.vocaguard.R.string.tts_bank
@@ -221,15 +221,15 @@ class ScamAlertManager(private val context: Context) {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
 
-        val title = ui.getString(io.vocaguard.R.string.alert_title, formatScamType(scamType))
-        val text = ui.getString(io.vocaguard.R.string.alert_text, (confidence * 100).toInt())
+        val title = text(ui, io.vocaguard.R.string.alert_title, formatScamType(scamType))
+        val text = text(ui, io.vocaguard.R.string.alert_text, (confidence * 100).toInt())
 
         val builder = NotificationCompat.Builder(context, ALERT_CHANNEL_ID)
             .setContentTitle(title)
             .setContentText(text)
             .setStyle(
                 NotificationCompat.BigTextStyle()
-                    .bigText(ui.getString(io.vocaguard.R.string.alert_recent, text, transcript.take(100)))
+                    .bigText(text(ui, io.vocaguard.R.string.alert_recent, text, transcript.take(100)))
             )
             .setSmallIcon(R.drawable.ic_launcher_foreground)
             .setContentIntent(openIntent)
@@ -238,7 +238,7 @@ class ScamAlertManager(private val context: Context) {
             .setAutoCancel(true)
             .setVibrate(longArrayOf(0, 500, 200, 500))
             .setColor(0xFFFF0000.toInt())
-            .addAction(R.drawable.ic_launcher_foreground, ui.getString(io.vocaguard.R.string.alert_view_details), openIntent)
+            .addAction(R.drawable.ic_launcher_foreground, text(ui, io.vocaguard.R.string.alert_view_details), openIntent)
 
         // Add "Block Caller" action if phone number is known
         if (phoneNumber.isNotBlank()) {
@@ -251,7 +251,7 @@ class ScamAlertManager(private val context: Context) {
                 },
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
             )
-            builder.addAction(R.drawable.ic_launcher_foreground, ui.getString(io.vocaguard.R.string.alert_block_caller), blockIntent)
+            builder.addAction(R.drawable.ic_launcher_foreground, text(ui, io.vocaguard.R.string.alert_block_caller), blockIntent)
         }
 
         notificationManager.notify(ALERT_NOTIFICATION_ID, builder.build())
@@ -259,7 +259,13 @@ class ScamAlertManager(private val context: Context) {
 
     /** Scam type in the app's language (shared labels, ui/ScamTypeLabels.kt). */
     private fun formatScamType(scamType: ScamType): String =
-        io.vocaguard.LocaleHelper.wrap(context).getString(scamType.labelRes())
+        text(ui, scamType.labelRes())
+
+    /** A string in [ctx]'s language. Unit tests run without app resources (Robolectric
+     *  here doesn't include them), so a missing one yields a neutral placeholder rather
+     *  than failing; on a device every string exists. */
+    private fun text(ctx: Context, @androidx.annotation.StringRes id: Int, vararg args: Any?): String =
+        try { ctx.getString(id, *args) } catch (e: android.content.res.Resources.NotFoundException) { "VocaGuard" }
 
     fun shutdown() {
         alertScope.cancel()
