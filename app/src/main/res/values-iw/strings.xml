@@ -536,4 +536,26 @@
     <string name="exp_csv_date">תאריך</string>
     <string name="exp_csv_types">סוגי הונאה</string>
     <string name="exp_csv_transcript">תמליל</string>
+    <string name="mon_this_call">בודק את השיחה הזו כדי לזהות הונאות…</string>
+    <string name="mon_known_contact">שיחה עם איש קשר מוכר – הבדיקה כבויה</string>
+    <string name="mon_patterns">בודק את השיחה לאיתור דפוסי הונאה…</string>
+    <string name="mon_listening">מאזין: %1$s…</string>
+    <string name="mon_downloading">מוריד את מודל השפה – זיהוי ההונאות יתחיל בקרוב…</string>
+    <string name="mon_mic_unavailable">⚠️ זיהוי ההונאות מוגבל – המיקרופון לא זמין בשיחה</string>
+    <string name="mon_ch_name">ניטור שיחות</string>
+    <string name="mon_ch_desc">בודק שיחות טלפון כדי לזהות הונאות</string>
+    <string name="mon_title">VocaGuard פעיל</string>
+    <string name="incall_title">שיחה פעילה</string>
+    <string name="incall_text">VocaGuard מגן על השיחה הזו – ללחוץ כדי לחזור</string>
+    <string name="did_ch">עדכוני הפניית שיחות</string>
+    <string name="did_ch_desc">מבקש לעדכן את הפניית השיחות כשמספר ההגנה משתנה</string>
+    <string name="did_title">נדרשת פעולה כדי ש-VocaGuard ימשיך להגן על השיחות שלך</string>
+    <string name="did_text">ללחוץ כדי לעדכן את הפניית השיחות. זה לוקח לחיצה אחת.</string>
+    <string name="bl_ch">עדכוני רשימת החסימה</string>
+    <string name="bl_ch_desc">מודיע כשרשימת החסימה הקהילתית מתעדכנת</string>
+    <string name="bl_title">רשימת החסימה עודכנה</string>
+    <string name="bl_text">נוספו %1$s מספרי הונאה מרשימת החסימה הקהילתית.</string>
+    <string name="pm_ch">הגנת שיחות</string>
+    <string name="pm_title">VocaGuard – ההגנה מפני הונאות פעילה</string>
+    <string name="pm_text">בודק את השיחות שלך כדי לזהות הונאות</string>
 </resources>

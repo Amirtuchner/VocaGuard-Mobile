@@ -117,7 +117,7 @@ class InCallAudioService : Service() {
             nm.createNotificationChannel(
                 NotificationChannel(
                     CHANNEL_ID,
-                    "Call in progress",
+                    io.vocaguard.LocaleHelper.text(applicationContext, io.vocaguard.R.string.incall_title),
                     NotificationManager.IMPORTANCE_LOW
                 ).apply { setShowBadge(false) }
             )
@@ -131,8 +131,8 @@ class InCallAudioService : Service() {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
         return Notification.Builder(this, CHANNEL_ID)
-            .setContentTitle("Call in progress")
-            .setContentText("VocaGuard is protecting this call — tap to return")
+            .setContentTitle(io.vocaguard.LocaleHelper.text(applicationContext, io.vocaguard.R.string.incall_title))
+            .setContentText(io.vocaguard.LocaleHelper.text(applicationContext, io.vocaguard.R.string.incall_text))
             .setSmallIcon(R.drawable.ic_launcher_foreground)
             .setContentIntent(openCallPi)
             .setOngoing(true)

@@ -26,6 +26,12 @@ object LocaleHelper {
         else -> "en"
     }
 
+    /** A string in the app's language, for services and workers. Unit tests run without
+     *  app resources, so a missing string yields a neutral placeholder there. */
+    fun text(ctx: Context, @androidx.annotation.StringRes id: Int, vararg args: Any?): String =
+        try { wrap(ctx).getString(id, *args) }
+        catch (e: android.content.res.Resources.NotFoundException) { "VocaGuard" }
+
     /** Wrap a base context so its resources use the selected UI language. */
     fun wrap(base: Context): Context {
         val tag = runCatching { DetectionSettings.getInstance(base).locale }.getOrDefault("en-US")

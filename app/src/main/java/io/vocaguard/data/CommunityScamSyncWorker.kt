@@ -75,16 +75,16 @@ class CommunityScamSyncWorker(
             notificationManager.createNotificationChannel(
                 NotificationChannel(
                     CHANNEL_ID,
-                    "Blocklist Updates",
+                    io.vocaguard.LocaleHelper.text(applicationContext, io.vocaguard.R.string.bl_ch),
                     NotificationManager.IMPORTANCE_LOW
-                ).apply { description = "Notifies when the community scam blocklist is updated" }
+                ).apply { description = io.vocaguard.LocaleHelper.text(applicationContext, io.vocaguard.R.string.bl_ch_desc) }
             )
         }
 
         val notification = NotificationCompat.Builder(applicationContext, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_launcher_foreground)
-            .setContentTitle("Blocklist updated")
-            .setContentText("$count scam numbers added from the community blocklist.")
+            .setContentTitle(io.vocaguard.LocaleHelper.text(applicationContext, io.vocaguard.R.string.bl_title))
+            .setContentText(io.vocaguard.LocaleHelper.text(applicationContext, io.vocaguard.R.string.bl_text, count))
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .setAutoCancel(true)
             .build()

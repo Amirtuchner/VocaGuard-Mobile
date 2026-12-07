@@ -203,14 +203,14 @@ class PhoneMonitorService : Service() {
             nm.createNotificationChannel(
                 NotificationChannel(
                     CHANNEL_ID,
-                    "Call Protection",
+                    io.vocaguard.LocaleHelper.text(applicationContext, io.vocaguard.R.string.pm_ch),
                     NotificationManager.IMPORTANCE_LOW
                 ).apply { setShowBadge(false) }
             )
         }
         return Notification.Builder(this, CHANNEL_ID)
-            .setContentTitle("VocaGuard — Scam protection active")
-            .setContentText("Monitoring your calls for scams")
+            .setContentTitle(io.vocaguard.LocaleHelper.text(applicationContext, io.vocaguard.R.string.pm_title))
+            .setContentText(io.vocaguard.LocaleHelper.text(applicationContext, io.vocaguard.R.string.pm_text))
             .setSmallIcon(R.drawable.ic_launcher_foreground)
             .setOngoing(true)
             .build()

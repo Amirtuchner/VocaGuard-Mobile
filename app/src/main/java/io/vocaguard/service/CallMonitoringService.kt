@@ -27,6 +27,7 @@ import androidx.core.app.NotificationCompat
 import io.vocaguard.MainActivity
 import io.vocaguard.R
 import io.vocaguard.alert.ScamAlertManager
+import io.vocaguard.ui.labelRes
 import io.vocaguard.data.CallDirection
 import io.vocaguard.data.CallTranscript
 import io.vocaguard.data.DetectionSettings
@@ -187,7 +188,7 @@ class CallMonitoringService : Service() {
     private fun startDemoForeground() {
         if (isMonitoring) return
         isMonitoring = true
-        val notification = createNotification("Monitoring this call for scams…")
+        val notification = createNotification(io.vocaguard.LocaleHelper.text(applicationContext, io.vocaguard.R.string.mon_this_call))
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 startForeground(NOTIFICATION_ID, notification,
@@ -225,7 +226,7 @@ class CallMonitoringService : Service() {
         if (activePhoneNumber.isNotBlank() &&
             ContactsHelper.isKnownContact(this, activePhoneNumber)) {
             Log.i(TAG, "Known contact ($activePhoneNumber) — scam detection skipped entirely")
-            updateNotification("Call with known contact — monitoring inactive")
+            updateNotification(io.vocaguard.LocaleHelper.text(applicationContext, io.vocaguard.R.string.mon_known_contact))
             // Still record the call in history: a non-zero callStartTime makes
             // saveTranscript() save a row (empty transcript, no scam analysis)
             // when the call ends, so contact calls don't vanish from the list.
@@ -252,7 +253,7 @@ class CallMonitoringService : Service() {
         // Start foreground service with notification — skip if running inside
         // PhoneMonitorService's FGS which already has microphone type.
         if (!skipForeground) {
-            val notification = createNotification("Monitoring call for scam patterns...")
+            val notification = createNotification(io.vocaguard.LocaleHelper.text(applicationContext, io.vocaguard.R.string.mon_patterns))
             try {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                     startForeground(NOTIFICATION_ID, notification,
@@ -291,7 +292,7 @@ class CallMonitoringService : Service() {
             sr.setRecognitionListener(object : RecognitionListener {
                 override fun onReadyForSpeech(params: Bundle?) {
                     Log.i(TAG, "SpeechRecognizer ready")
-                    updateNotification("Monitoring call for scam patterns...")
+                    updateNotification(io.vocaguard.LocaleHelper.text(applicationContext, io.vocaguard.R.string.mon_patterns))
                 }
                 override fun onBeginningOfSpeech() {}
                 override fun onRmsChanged(rmsdB: Float) {
@@ -357,7 +358,7 @@ class CallMonitoringService : Service() {
                     val text = matches?.firstOrNull()?.trim() ?: ""
                     if (text.isNotEmpty()) {
                         Log.d(TAG, "Speech partial: $text")
-                        throttledUpdateNotification("Listening: ${text.take(50)}...")
+                        throttledUpdateNotification(io.vocaguard.LocaleHelper.text(applicationContext, io.vocaguard.R.string.mon_listening, text.take(50)))
                     }
                 }
 
@@ -398,7 +399,7 @@ class CallMonitoringService : Service() {
     private fun processRecognizedText(text: String) {
         transcriptBuilder.append(text).append(" ")
         totalWordsRecognized += text.split(" ").count { it.isNotEmpty() }
-        throttledUpdateNotification("Listening: ${text.take(50)}...")
+        throttledUpdateNotification(io.vocaguard.LocaleHelper.text(applicationContext, io.vocaguard.R.string.mon_listening, text.take(50)))
         analyzeForScamPatterns(text)
         if (!scamActionTaken) {
             analyzeVictimPatterns(text, transcriptBuilder.toString())
@@ -412,7 +413,7 @@ class CallMonitoringService : Service() {
             val model = VoskModelManager.getModel(this@CallMonitoringService)
             if (model == null) {
                 Log.e(TAG, "Vosk model unavailable")
-                updateNotification("Downloading language model — scam detection will start shortly...")
+                updateNotification(io.vocaguard.LocaleHelper.text(applicationContext, io.vocaguard.R.string.mon_downloading))
                 return@launch
             }
 
@@ -432,7 +433,7 @@ class CallMonitoringService : Service() {
 
             if (record.state != AudioRecord.STATE_INITIALIZED) {
                 Log.e(TAG, "AudioRecord failed to initialize")
-                updateNotification("⚠️ Scam detection limited — mic unavailable during call")
+                updateNotification(io.vocaguard.LocaleHelper.text(applicationContext, io.vocaguard.R.string.mon_mic_unavailable))
                 record.release()
                 return@launch
             }
@@ -444,7 +445,7 @@ class CallMonitoringService : Service() {
 
             record.startRecording()
             Log.i(TAG, "Vosk audio loop started (source=VOICE_COMMUNICATION)")
-            updateNotification("Monitoring call for scam patterns...")
+            updateNotification(io.vocaguard.LocaleHelper.text(applicationContext, io.vocaguard.R.string.mon_patterns))
 
             try {
                 var loopCount = 0
@@ -632,7 +633,8 @@ class CallMonitoringService : Service() {
                 placeCaregiverCall = false // dialled below, after endScamCall()
             )
             overlayManager.show(detectionResult.scamType, detectionResult.confidence)
-            updateNotification("⚠️ SCAM ALERT: ${detectionResult.scamType}")
+            updateNotification(io.vocaguard.LocaleHelper.text(applicationContext, io.vocaguard.R.string.alert_title,
+                io.vocaguard.LocaleHelper.text(applicationContext, detectionResult.scamType.labelRes())))
             val scamType = detectionResult.scamType
             val confidence = detectionResult.confidence
             serviceScope.launch {
@@ -675,7 +677,8 @@ class CallMonitoringService : Service() {
                 placeCaregiverCall = false // dialled below, after endScamCall()
             )
             overlayManager.show(result.scamType, result.confidence)
-            updateNotification("⚠️ SCAM ALERT: ${result.scamType}")
+            updateNotification(io.vocaguard.LocaleHelper.text(applicationContext, io.vocaguard.R.string.alert_title,
+                io.vocaguard.LocaleHelper.text(applicationContext, result.scamType.labelRes())))
             val scamType   = result.scamType
             val confidence = result.confidence
             serviceScope.launch {
@@ -771,10 +774,10 @@ class CallMonitoringService : Service() {
     private fun createNotificationChannel() {
         val channel = NotificationChannel(
             CHANNEL_ID,
-            "Call Monitoring",
+            io.vocaguard.LocaleHelper.text(applicationContext, io.vocaguard.R.string.mon_ch_name),
             NotificationManager.IMPORTANCE_LOW
         ).apply {
-            description = "Monitors phone calls for scam detection"
+            description = io.vocaguard.LocaleHelper.text(applicationContext, io.vocaguard.R.string.mon_ch_desc)
         }
 
         val notificationManager = getSystemService(NotificationManager::class.java)
@@ -791,7 +794,7 @@ class CallMonitoringService : Service() {
         )
 
         return NotificationCompat.Builder(this, CHANNEL_ID)
-            .setContentTitle("VocaGuard Active")
+            .setContentTitle(io.vocaguard.LocaleHelper.text(applicationContext, io.vocaguard.R.string.mon_title))
             .setContentText(contentText)
             .setSmallIcon(R.drawable.ic_launcher_foreground)
             .setContentIntent(pendingIntent)

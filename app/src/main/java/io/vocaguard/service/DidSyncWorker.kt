@@ -144,8 +144,8 @@ class DidSyncWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ct
         val nm = applicationContext.getSystemService(NotificationManager::class.java) ?: return
         if (nm.getNotificationChannel(CHANNEL_ID) == null) {
             nm.createNotificationChannel(
-                NotificationChannel(CHANNEL_ID, "Call forwarding updates", NotificationManager.IMPORTANCE_HIGH)
-                    .apply { description = "Asks you to update call forwarding when your protection number changes" }
+                NotificationChannel(CHANNEL_ID, io.vocaguard.LocaleHelper.text(applicationContext, io.vocaguard.R.string.did_ch), NotificationManager.IMPORTANCE_HIGH)
+                    .apply { description = io.vocaguard.LocaleHelper.text(applicationContext, io.vocaguard.R.string.did_ch_desc) }
             )
         }
         val open = PendingIntent.getActivity(
@@ -155,8 +155,8 @@ class DidSyncWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ct
         )
         val n = NotificationCompat.Builder(applicationContext, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_launcher_foreground)
-            .setContentTitle("Action needed: keep VocaGuard protecting your calls")
-            .setContentText("Tap to update your call forwarding. It takes one tap.")
+            .setContentTitle(io.vocaguard.LocaleHelper.text(applicationContext, io.vocaguard.R.string.did_title))
+            .setContentText(io.vocaguard.LocaleHelper.text(applicationContext, io.vocaguard.R.string.did_text))
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setContentIntent(open)
             .setAutoCancel(true)

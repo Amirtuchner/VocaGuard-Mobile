@@ -544,4 +544,26 @@
     <string name="exp_csv_date">Date</string>
     <string name="exp_csv_types">Scam Types</string>
     <string name="exp_csv_transcript">Transcript</string>
+    <string name="mon_this_call">Monitoring this call for scams…</string>
+    <string name="mon_known_contact">Call with known contact — monitoring inactive</string>
+    <string name="mon_patterns">Monitoring call for scam patterns...</string>
+    <string name="mon_listening">Listening: %1$s...</string>
+    <string name="mon_downloading">Downloading language model — scam detection will start shortly...</string>
+    <string name="mon_mic_unavailable">⚠️ Scam detection limited — mic unavailable during call</string>
+    <string name="mon_ch_name">Call Monitoring</string>
+    <string name="mon_ch_desc">Monitors phone calls for scam detection</string>
+    <string name="mon_title">VocaGuard Active</string>
+    <string name="incall_title">Call in progress</string>
+    <string name="incall_text">VocaGuard is protecting this call — tap to return</string>
+    <string name="did_ch">Call forwarding updates</string>
+    <string name="did_ch_desc">Asks you to update call forwarding when your protection number changes</string>
+    <string name="did_title">Action needed: keep VocaGuard protecting your calls</string>
+    <string name="did_text">Tap to update your call forwarding. It takes one tap.</string>
+    <string name="bl_ch">Blocklist Updates</string>
+    <string name="bl_ch_desc">Notifies when the community scam blocklist is updated</string>
+    <string name="bl_title">Blocklist updated</string>
+    <string name="bl_text">%1$s scam numbers added from the community blocklist.</string>
+    <string name="pm_ch">Call Protection</string>
+    <string name="pm_title">VocaGuard — Scam protection active</string>
+    <string name="pm_text">Monitoring your calls for scams</string>
 </resources>

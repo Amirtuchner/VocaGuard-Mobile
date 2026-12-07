@@ -535,4 +535,26 @@
     <string name="exp_csv_date">Дата</string>
     <string name="exp_csv_types">Типы мошенничества</string>
     <string name="exp_csv_transcript">Расшифровка</string>
+    <string name="mon_this_call">Проверяем этот звонок на мошенничество…</string>
+    <string name="mon_known_contact">Звонок от знакомого контакта — проверка не ведётся</string>
+    <string name="mon_patterns">Ищем признаки мошенничества в звонке…</string>
+    <string name="mon_listening">Слушаем: %1$s…</string>
+    <string name="mon_downloading">Загружаем языковую модель — проверка скоро начнётся…</string>
+    <string name="mon_mic_unavailable">⚠️ Проверка ограничена — микрофон недоступен во время звонка</string>
+    <string name="mon_ch_name">Мониторинг звонков</string>
+    <string name="mon_ch_desc">Проверяет звонки на мошенничество</string>
+    <string name="mon_title">VocaGuard работает</string>
+    <string name="incall_title">Идёт разговор</string>
+    <string name="incall_text">VocaGuard защищает этот звонок — нажмите, чтобы вернуться</string>
+    <string name="did_ch">Обновления переадресации</string>
+    <string name="did_ch_desc">Просит обновить переадресацию, когда меняется номер защиты</string>
+    <string name="did_title">Нужно действие, чтобы VocaGuard продолжал защищать звонки</string>
+    <string name="did_text">Нажмите, чтобы обновить переадресацию. Это одно касание.</string>
+    <string name="bl_ch">Обновления чёрного списка</string>
+    <string name="bl_ch_desc">Сообщает об обновлении общего чёрного списка</string>
+    <string name="bl_title">Чёрный список обновлён</string>
+    <string name="bl_text">Добавлено мошеннических номеров из общего списка: %1$s.</string>
+    <string name="pm_ch">Защита звонков</string>
+    <string name="pm_title">VocaGuard — защита от мошенничества включена</string>
+    <string name="pm_text">Проверяем ваши звонки на мошенничество</string>
 </resources>

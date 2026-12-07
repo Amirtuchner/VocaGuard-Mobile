@@ -543,4 +543,26 @@
     <string name="exp_csv_date">التاريخ</string>
     <string name="exp_csv_types">أنواع الاحتيال</string>
     <string name="exp_csv_transcript">النص</string>
+    <string name="mon_this_call">جارٍ فحص هذه المكالمة بحثاً عن احتيال…</string>
+    <string name="mon_known_contact">مكالمة مع جهة اتصال معروفة – المراقبة متوقفة</string>
+    <string name="mon_patterns">جارٍ فحص المكالمة بحثاً عن أنماط احتيال…</string>
+    <string name="mon_listening">يستمع: %1$s…</string>
+    <string name="mon_downloading">جارٍ تنزيل نموذج اللغة – سيبدأ كشف الاحتيال قريباً…</string>
+    <string name="mon_mic_unavailable">⚠️ كشف الاحتيال محدود – الميكروفون غير متاح أثناء المكالمة</string>
+    <string name="mon_ch_name">مراقبة المكالمات</string>
+    <string name="mon_ch_desc">يراقب المكالمات لكشف الاحتيال</string>
+    <string name="mon_title">VocaGuard يعمل</string>
+    <string name="incall_title">مكالمة جارية</string>
+    <string name="incall_text">VocaGuard يحمي هذه المكالمة – اضغط للعودة</string>
+    <string name="did_ch">تحديثات تحويل المكالمات</string>
+    <string name="did_ch_desc">يطلب تحديث تحويل المكالمات عند تغيّر رقم الحماية</string>
+    <string name="did_title">إجراء مطلوب ليواصل VocaGuard حماية مكالماتك</string>
+    <string name="did_text">اضغط لتحديث تحويل المكالمات. يكفي ضغطة واحدة.</string>
+    <string name="bl_ch">تحديثات قائمة الحظر</string>
+    <string name="bl_ch_desc">يُعلم عند تحديث قائمة الحظر المجتمعية</string>
+    <string name="bl_title">تم تحديث قائمة الحظر</string>
+    <string name="bl_text">تمت إضافة %1$s من أرقام الاحتيال من قائمة الحظر المجتمعية.</string>
+    <string name="pm_ch">حماية المكالمات</string>
+    <string name="pm_title">VocaGuard – الحماية من الاحتيال مفعّلة</string>
+    <string name="pm_text">يفحص مكالماتك بحثاً عن الاحتيال</string>
 </resources>
