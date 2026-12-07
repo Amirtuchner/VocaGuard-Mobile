@@ -765,7 +765,9 @@ private fun RegistrationStep(
             // Progress ("Detecting your number…") used to show in red — everything
             // that wasn't "registered" counted as an error. Only real failures are red.
             val failed = Regex("couldn't|could not|can't|failed|invalid|error|too many|expired|isn't right|" +
-                "לא הצלחנו|לא ניתן|נכשלה|שגוי|יותר מדי|פג", RegexOption.IGNORE_CASE)
+                "לא הצלחנו|לא ניתן|נכשלה|שגוי|יותר מדי|פג|" +
+                "не удалось|ошибка|неверн|слишком много|истёк|" +
+                "تعذّر|فشل|غير صحيح|كثيرة جداً|انتهت صلاحية|لا يمكن", RegexOption.IGNORE_CASE)
                 .containsMatchIn(status)
             Text(
                 text = status,

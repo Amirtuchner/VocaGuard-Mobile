@@ -1557,7 +1557,8 @@ private fun ServerDetectionCard(
                     style = MaterialTheme.typography.bodySmall,
                     // Status text may be Hebrew now: judge failure by wording in either language.
                     color = if (Regex("failed|could not|couldn't|can't|invalid|error|" +
-                            "לא הצלחנו|לא ניתן|נכשלה|שגוי", RegexOption.IGNORE_CASE).containsMatchIn(status))
+                            "לא הצלחנו|לא ניתן|נכשלה|שגוי|не удалось|ошибка|неверн|تعذّر|فشل|غير صحيح",
+                            RegexOption.IGNORE_CASE).containsMatchIn(status))
                         MaterialTheme.colorScheme.error
                     else if (registered)
                         MaterialTheme.colorScheme.secondary

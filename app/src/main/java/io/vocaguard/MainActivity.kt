@@ -119,10 +119,8 @@ class MainActivity : ComponentActivity() {
             }
 
             VocaGuardTheme(darkTheme = darkTheme, seniorMode = seniorMode.value) {
-              // Right-to-left for Hebrew, whose screens are translated. Everything else
-              // stays left-to-right: an Arabic phone without Arabic text would otherwise
-              // get mirrored English (the reason this was forced to LTR before).
-              val rtl = LocaleHelper.uiLanguage(detectionSettings.locale) == "iw"
+              // Right-to-left for the translated RTL languages (Hebrew, Arabic).
+              val rtl = LocaleHelper.uiLanguage(detectionSettings.locale) in setOf("iw", "ar")
               CompositionLocalProvider(LocalLayoutDirection provides
                     if (rtl) LayoutDirection.Rtl else LayoutDirection.Ltr) {
                 var onboardingDone by remember { mutableStateOf(detectionSettings.onboardingComplete) }
