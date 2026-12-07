@@ -10,7 +10,7 @@
         android:id="@+id/incoming_label"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="Incoming Call"
+        android:text="@string/call_incoming"
         android:textSize="13sp"
         android:textColor="#AAFFFFFF" />
 
@@ -40,7 +40,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="12dp"
-        android:text="Decline"
+        android:text="@string/call_decline"
         android:backgroundTint="#FFE53935"
         android:textColor="@android:color/white" />
 

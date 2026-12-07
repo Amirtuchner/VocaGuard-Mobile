@@ -137,6 +137,8 @@ class MessagingScamDetectorService : NotificationListenerService() {
 
     private lateinit var detector: HybridScamDetector
     private lateinit var alertManager: ScamAlertManager
+    /** The app's chosen language for alert and notification text. */
+    private val ui: android.content.Context get() = io.vocaguard.LocaleHelper.wrap(this)
     private lateinit var overlayManager: ScamOverlayManager
 
     override fun onCreate() {
@@ -279,7 +281,7 @@ class MessagingScamDetectorService : NotificationListenerService() {
         Log.w(TAG, "Family-emergency scam from $pkg: ${result.keywords}")
         alertManager.triggerScamAlert(
             scamType   = ScamType.FAMILY_EMERGENCY,
-            transcript = "Message from ${sender}: ${joined.take(450)}",
+            transcript = ui.getString(R.string.msg_from, sender, joined.take(450)),
             confidence = result.confidence,
             phoneNumber = ""
         )
@@ -320,7 +322,7 @@ class MessagingScamDetectorService : NotificationListenerService() {
         }
         Log.i(TAG, "Links checked: " + findings.joinToString { "${it.host}=${it.verdict}" })
 
-        val who = sender.ifBlank { "an unknown sender" }
+        val who = sender.ifBlank { ui.getString(R.string.msg_unknown_sender) }
         val dangerous = findings.firstOrNull { it.verdict == LinkChecker.Verdict.DANGEROUS }
         val suspicious = findings.firstOrNull { it.verdict == LinkChecker.Verdict.SUSPICIOUS }
         when {
@@ -330,8 +332,7 @@ class MessagingScamDetectorService : NotificationListenerService() {
                 // caregiver over a link (the family SMS alert still goes out).
                 alertManager.triggerScamAlert(
                     scamType   = ScamType.PHISHING,
-                    transcript = "Dangerous link from $who: ${dangerous.host} — ${dangerous.reason}. " +
-                        "Don't open it.",
+                    transcript = ui.getString(R.string.msg_dangerous_link, who, dangerous.host, dangerous.reason),
                     confidence = 0.95f,
                     phoneNumber = "",
                     placeCaregiverCall = false
@@ -359,7 +360,7 @@ class MessagingScamDetectorService : NotificationListenerService() {
         val nm = getSystemService(NotificationManager::class.java) ?: return
         if (nm.getNotificationChannel(channelId) == null) {
             nm.createNotificationChannel(
-                NotificationChannel(channelId, "Suspicious links", NotificationManager.IMPORTANCE_DEFAULT)
+                NotificationChannel(channelId, ui.getString(R.string.msg_ch_suspicious), NotificationManager.IMPORTANCE_DEFAULT)
             )
         }
         val open = PendingIntent.getActivity(
@@ -367,7 +368,7 @@ class MessagingScamDetectorService : NotificationListenerService() {
             Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
             PendingIntent.FLAG_IMMUTABLE
         )
-        val body = "${f.host}: ${f.reason}. Don't open it unless you're sure who sent it."
+        val body = ui.getString(R.string.msg_suspicious_body, f.host, f.reason)
         val id = f.host.hashCode()
         // "Report as scam": counts toward the community verdict that protects others.
         val report = PendingIntent.getBroadcast(
@@ -379,11 +380,11 @@ class MessagingScamDetectorService : NotificationListenerService() {
         )
         nm.notify(id, NotificationCompat.Builder(this, channelId)
             .setSmallIcon(R.drawable.ic_launcher_foreground)
-            .setContentTitle("Suspicious link from $who")
+            .setContentTitle(ui.getString(R.string.msg_suspicious_title, who))
             .setContentText(body)
             .setStyle(NotificationCompat.BigTextStyle().bigText(body))
             .setContentIntent(open)
-            .addAction(0, "Report as scam", report)
+            .addAction(0, ui.getString(R.string.hist_report_scam), report)
             .setAutoCancel(true)
             .build())
     }

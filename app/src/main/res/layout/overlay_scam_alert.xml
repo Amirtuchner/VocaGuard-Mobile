@@ -10,7 +10,7 @@
         android:id="@+id/overlay_title"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="⚠ SCAM DETECTED"
+        android:text="@string/overlay_scam_detected"
         android:textSize="16sp"
         android:textStyle="bold"
         android:textColor="@android:color/white" />
@@ -20,7 +20,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="4dp"
-        android:text="Do not share personal information"
+        android:text="@string/overlay_no_personal"
         android:textSize="13sp"
         android:textColor="#DDFFFFFF" />
 
@@ -35,7 +35,7 @@
             android:id="@+id/btn_not_a_scam"
             android:layout_width="wrap_content"
             android:layout_height="36dp"
-            android:text="Not a scam"
+            android:text="@string/overlay_not_scam"
             android:backgroundTint="#44FFFFFF"
             android:textColor="#DDFFFFFF"
             android:textSize="12sp" />
@@ -45,7 +45,7 @@
             android:layout_width="wrap_content"
             android:layout_height="36dp"
             android:layout_marginStart="8dp"
-            android:text="Dismiss"
+            android:text="@string/call_dismiss"
             android:backgroundTint="#44FFFFFF"
             android:textColor="#FFFFFF"
             android:textSize="12sp" />

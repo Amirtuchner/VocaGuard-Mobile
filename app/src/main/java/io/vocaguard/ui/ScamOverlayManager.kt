@@ -35,6 +35,8 @@ class ScamOverlayManager(private val context: Context) {
 
     private val windowManager = context.getSystemService(Context.WINDOW_SERVICE) as WindowManager
     private val mainHandler = Handler(Looper.getMainLooper())
+    /** The app's chosen language — also used to inflate the overlay layouts. */
+    private val ui: Context get() = io.vocaguard.LocaleHelper.wrap(context)
     private var overlayView: View? = null
     private val autoDismissRunnable = Runnable { dismiss() }
     private var incomingCallView: View? = null
@@ -56,11 +58,11 @@ class ScamOverlayManager(private val context: Context) {
             // Dismiss any existing overlay first
             removeOverlayView()
 
-            val view = LayoutInflater.from(context).inflate(R.layout.overlay_scam_alert, null)
+            val view = LayoutInflater.from(ui).inflate(R.layout.overlay_scam_alert, null)
             view.findViewById<TextView>(R.id.overlay_title)?.text =
-                "⚠ SCAM DETECTED: ${formatScamType(scamType)}"
+                ui.getString(R.string.overlay_title_fmt, formatScamType(scamType))
             view.findViewById<TextView>(R.id.overlay_subtitle)?.text =
-                "${(confidence * 100).toInt()}% confidence — do not share personal info"
+                ui.getString(R.string.overlay_subtitle_fmt, (confidence * 100).toInt())
 
             view.findViewById<Button>(R.id.btn_dismiss_overlay)?.setOnClickListener {
                 mainHandler.removeCallbacks(autoDismissRunnable)
@@ -124,12 +126,12 @@ class ScamOverlayManager(private val context: Context) {
         }
         mainHandler.post {
             removeIncomingCallView()
-            val view = LayoutInflater.from(context).inflate(R.layout.overlay_incoming_call, null)
+            val view = LayoutInflater.from(ui).inflate(R.layout.overlay_incoming_call, null)
             view.findViewById<TextView>(R.id.incoming_number)?.text =
-                phoneNumber.ifBlank { "Unknown Number" }
+                phoneNumber.ifBlank { ui.getString(R.string.overlay_unknown_number) }
             val warningView = view.findViewById<TextView>(R.id.incoming_scam_warning)
             if (isScam && scamType != null) {
-                warningView?.text = "⚠ SCAM CALL DETECTED\n${formatScamType(scamType)}\nDo not answer!"
+                warningView?.text = ui.getString(R.string.overlay_scam_call, formatScamType(scamType))
                 warningView?.visibility = View.VISIBLE
             } else {
                 warningView?.visibility = View.GONE
@@ -180,22 +182,5 @@ class ScamOverlayManager(private val context: Context) {
         }
     }
 
-    private fun formatScamType(scamType: ScamType): String = when (scamType) {
-        ScamType.IRS_SCAM -> "IRS Scam"
-        ScamType.TECH_SUPPORT -> "Tech Support"
-        ScamType.BANK_FRAUD -> "Bank Fraud"
-        ScamType.LOTTERY_PRIZE -> "Lottery"
-        ScamType.SOCIAL_SECURITY -> "Social Security"
-        ScamType.ROBOCALL -> "Robocall"
-        ScamType.PHISHING -> "Phishing"
-        ScamType.INSURANCE -> "Insurance"
-        ScamType.INVESTMENT_SCAM -> "Investment Scam"
-        ScamType.DONATION_FRAUD -> "Donation Fraud"
-        ScamType.ROMANCE_SCAM -> "Romance Scam"
-        ScamType.DELIVERY_SCAM -> "Delivery Scam"
-        ScamType.JOB_SCAM -> "Job Scam"
-        ScamType.SOCIAL_ENGINEERING -> "Social Engineering"
-        ScamType.FAMILY_EMERGENCY -> "Family Emergency Scam"
-        ScamType.UNKNOWN -> "Suspicious Call"
-    }
+    private fun formatScamType(scamType: ScamType): String = ui.getString(scamType.labelRes())
 }

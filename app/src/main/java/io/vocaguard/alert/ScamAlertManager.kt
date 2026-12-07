@@ -26,6 +26,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.util.Locale
+import io.vocaguard.ui.labelRes
 
 class ScamAlertManager(private val context: Context) {
 
@@ -38,6 +39,11 @@ class ScamAlertManager(private val context: Context) {
     private var textToSpeech: TextToSpeech? = null
     private var ttsInitialized = false
     private var pendingTtsScamType: ScamType? = null
+    /** Resources for the spoken warning: the app's language when the TTS engine can
+     *  speak it, else English (an English voice reading Hebrew would be gibberish). */
+    private var ttsStrings: Context = context
+    /** Resources in the app's chosen language (notification text). */
+    private val ui: Context get() = io.vocaguard.LocaleHelper.wrap(context)
     private val vibrator: Vibrator? = context.getSystemService(Vibrator::class.java)
     private val alertScope = CoroutineScope(Dispatchers.IO + Job())
     private val familyAlertSender = FamilyAlertSender(context)
@@ -56,6 +62,10 @@ class ScamAlertManager(private val context: Context) {
                 if (result == TextToSpeech.LANG_MISSING_DATA || result == TextToSpeech.LANG_NOT_SUPPORTED) {
                     Log.w(TAG, "TTS locale $localeTag not supported, falling back to en-US")
                     textToSpeech?.setLanguage(Locale.US)
+                    ttsStrings = context.createConfigurationContext(
+                        android.content.res.Configuration(context.resources.configuration).apply { setLocale(Locale.US) })
+                } else {
+                    ttsStrings = io.vocaguard.LocaleHelper.wrap(context)
                 }
                 ttsInitialized = true
                 Log.d(TAG, "TTS initialized with locale $localeTag")
@@ -71,10 +81,10 @@ class ScamAlertManager(private val context: Context) {
     private fun createAlertNotificationChannel() {
         val channel = NotificationChannel(
             ALERT_CHANNEL_ID,
-            "Scam Alerts",
+            ui.getString(io.vocaguard.R.string.alert_ch_name),
             NotificationManager.IMPORTANCE_HIGH
         ).apply {
-            description = "Critical alerts for detected scam calls"
+            description = ui.getString(io.vocaguard.R.string.alert_ch_desc)
             enableVibration(true)
             vibrationPattern = longArrayOf(0, 500, 200, 500)
             setShowBadge(true)
@@ -158,24 +168,24 @@ class ScamAlertManager(private val context: Context) {
             return
         }
 
-        val alertMessage = when (scamType) {
-            ScamType.IRS_SCAM -> "Warning! IRS scam detected. Be cautious with this call. The IRS never calls to demand immediate payment."
-            ScamType.TECH_SUPPORT -> "Warning! Tech support scam detected. Be cautious with this call. Legitimate companies don't call unsolicited."
-            ScamType.BANK_FRAUD -> "Warning! Banking scam detected. Be cautious with this call. Banks never ask for passwords over the phone."
-            ScamType.LOTTERY_PRIZE -> "Warning! Lottery scam detected. Be cautious with this call. You cannot win a lottery you didn't enter."
-            ScamType.SOCIAL_SECURITY -> "Warning! Social Security scam detected. Be cautious with this call."
-            ScamType.ROBOCALL -> "Warning! Robocall scam detected. Be cautious with this call."
-            ScamType.PHISHING -> "Warning! Phishing attempt detected. Be cautious with this call. Do not provide personal information."
-            ScamType.INSURANCE -> "Warning! Insurance scam detected. Be cautious with this call."
-            ScamType.INVESTMENT_SCAM -> "Warning! Investment scam detected. Be cautious with this call. Do not send money or share financial details."
-            ScamType.DONATION_FRAUD -> "Warning! Donation scam detected. Be cautious with this call."
-            ScamType.ROMANCE_SCAM -> "Warning! Romance scam detected. Be cautious with this call. Do not send money."
-            ScamType.DELIVERY_SCAM -> "Warning! Delivery scam detected. Be cautious with this call."
-            ScamType.JOB_SCAM -> "Warning! Job scam detected. Be cautious with this call. Legitimate employers never ask for upfront fees."
-            ScamType.SOCIAL_ENGINEERING -> "Warning! Social engineering scam detected. Be cautious with this call. Hang up and call your bank directly."
-            ScamType.FAMILY_EMERGENCY -> "Warning! Someone may be pretending to be your relative. Call them on their usual number before sending any money."
-            ScamType.UNKNOWN -> "Warning! Suspicious activity detected. Be cautious with this call."
-        }
+        val alertMessage = ttsStrings.getString(when (scamType) {
+            ScamType.IRS_SCAM -> io.vocaguard.R.string.tts_irs
+            ScamType.TECH_SUPPORT -> io.vocaguard.R.string.tts_tech
+            ScamType.BANK_FRAUD -> io.vocaguard.R.string.tts_bank
+            ScamType.LOTTERY_PRIZE -> io.vocaguard.R.string.tts_lottery
+            ScamType.SOCIAL_SECURITY -> io.vocaguard.R.string.tts_social_security
+            ScamType.ROBOCALL -> io.vocaguard.R.string.tts_robocall
+            ScamType.PHISHING -> io.vocaguard.R.string.tts_phishing
+            ScamType.INSURANCE -> io.vocaguard.R.string.tts_insurance
+            ScamType.INVESTMENT_SCAM -> io.vocaguard.R.string.tts_investment
+            ScamType.DONATION_FRAUD -> io.vocaguard.R.string.tts_donation
+            ScamType.ROMANCE_SCAM -> io.vocaguard.R.string.tts_romance
+            ScamType.DELIVERY_SCAM -> io.vocaguard.R.string.tts_delivery
+            ScamType.JOB_SCAM -> io.vocaguard.R.string.tts_job
+            ScamType.SOCIAL_ENGINEERING -> io.vocaguard.R.string.tts_social_eng
+            ScamType.FAMILY_EMERGENCY -> io.vocaguard.R.string.tts_family
+            ScamType.UNKNOWN -> io.vocaguard.R.string.tts_unknown
+        })
 
         try {
             // Route TTS through STREAM_ALARM so it's audible during a SIP call
@@ -211,15 +221,15 @@ class ScamAlertManager(private val context: Context) {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
 
-        val title = "⚠️ SCAM ALERT: ${formatScamType(scamType)}"
-        val text = "Detected with ${(confidence * 100).toInt()}% confidence. Tap for details."
+        val title = ui.getString(io.vocaguard.R.string.alert_title, formatScamType(scamType))
+        val text = ui.getString(io.vocaguard.R.string.alert_text, (confidence * 100).toInt())
 
         val builder = NotificationCompat.Builder(context, ALERT_CHANNEL_ID)
             .setContentTitle(title)
             .setContentText(text)
             .setStyle(
                 NotificationCompat.BigTextStyle()
-                    .bigText("$text\n\nRecent transcript: ${transcript.take(100)}…")
+                    .bigText(ui.getString(io.vocaguard.R.string.alert_recent, text, transcript.take(100)))
             )
             .setSmallIcon(R.drawable.ic_launcher_foreground)
             .setContentIntent(openIntent)
@@ -228,7 +238,7 @@ class ScamAlertManager(private val context: Context) {
             .setAutoCancel(true)
             .setVibrate(longArrayOf(0, 500, 200, 500))
             .setColor(0xFFFF0000.toInt())
-            .addAction(R.drawable.ic_launcher_foreground, "View Details", openIntent)
+            .addAction(R.drawable.ic_launcher_foreground, ui.getString(io.vocaguard.R.string.alert_view_details), openIntent)
 
         // Add "Block Caller" action if phone number is known
         if (phoneNumber.isNotBlank()) {
@@ -241,32 +251,15 @@ class ScamAlertManager(private val context: Context) {
                 },
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
             )
-            builder.addAction(R.drawable.ic_launcher_foreground, "Block Caller", blockIntent)
+            builder.addAction(R.drawable.ic_launcher_foreground, ui.getString(io.vocaguard.R.string.alert_block_caller), blockIntent)
         }
 
         notificationManager.notify(ALERT_NOTIFICATION_ID, builder.build())
     }
 
-    private fun formatScamType(scamType: ScamType): String {
-        return when (scamType) {
-            ScamType.IRS_SCAM -> "IRS Scam"
-            ScamType.TECH_SUPPORT -> "Tech Support Scam"
-            ScamType.BANK_FRAUD -> "Bank Fraud"
-            ScamType.LOTTERY_PRIZE -> "Lottery Scam"
-            ScamType.SOCIAL_SECURITY -> "Social Security Scam"
-            ScamType.ROBOCALL -> "Robocall Scam"
-            ScamType.PHISHING -> "Phishing Attempt"
-            ScamType.INSURANCE -> "Insurance Scam"
-            ScamType.INVESTMENT_SCAM -> "Investment Scam"
-            ScamType.DONATION_FRAUD -> "Donation Fraud"
-            ScamType.ROMANCE_SCAM -> "Romance Scam"
-            ScamType.DELIVERY_SCAM -> "Delivery Scam"
-            ScamType.JOB_SCAM -> "Job Scam"
-            ScamType.SOCIAL_ENGINEERING -> "Social Engineering Scam"
-            ScamType.FAMILY_EMERGENCY -> "Family Emergency Scam"
-            ScamType.UNKNOWN -> "Suspicious Call"
-        }
-    }
+    /** Scam type in the app's language (shared labels, ui/ScamTypeLabels.kt). */
+    private fun formatScamType(scamType: ScamType): String =
+        io.vocaguard.LocaleHelper.wrap(context).getString(scamType.labelRes())
 
     fun shutdown() {
         alertScope.cancel()

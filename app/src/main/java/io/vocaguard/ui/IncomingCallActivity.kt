@@ -748,7 +748,7 @@ private fun ActiveCallScreen(
                     Text(
                         stringResource(
                             R.string.call_confidence_fmt,
-                            scamAlert.first.name.replace('_', ' '),
+                            stringResource(scamAlert.first.labelRes()),
                             (scamAlert.second * 100).toInt()
                         ),
                         color = Color(0xFFFFCDD2),

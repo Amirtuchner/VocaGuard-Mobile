@@ -225,16 +225,18 @@ class HistoryViewModel(application: Application) : AndroidViewModel(application)
      */
     fun exportAsText(): String {
         val fmt = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault())
-        val sb = StringBuilder("VocaGuard Call History Export\n")
-        sb.append("Generated: ${fmt.format(Date())}\n")
+        fun typeNames(types: List<String>) = types.joinToString { n ->
+            ScamType.entries.firstOrNull { it.name == n }?.let { str(it.labelRes()) } ?: n }
+        val sb = StringBuilder(str(io.vocaguard.R.string.exp_title)).append("\n")
+        sb.append(str(io.vocaguard.R.string.exp_generated, fmt.format(Date()))).append("\n")
         sb.append("=".repeat(50)).append("\n\n")
         filteredTranscripts.value.forEach { t ->
-            sb.append("Date: ${fmt.format(Date(t.timestamp))}\n")
-            if (t.phoneNumber.isNotEmpty()) sb.append("Number: ${t.phoneNumber}\n")
+            sb.append(str(io.vocaguard.R.string.exp_date, fmt.format(Date(t.timestamp)))).append("\n")
+            if (t.phoneNumber.isNotEmpty()) sb.append(str(io.vocaguard.R.string.exp_number, t.phoneNumber)).append("\n")
             if (t.detectedScamTypes.isNotEmpty()) {
-                sb.append("Scam types: ${t.detectedScamTypes.joinToString()}\n")
+                sb.append(str(io.vocaguard.R.string.exp_types, typeNames(t.detectedScamTypes))).append("\n")
             }
-            sb.append("Transcript:\n${t.text}\n")
+            sb.append(str(io.vocaguard.R.string.exp_transcript)).append("\n${t.text}\n")
             sb.append("-".repeat(40)).append("\n\n")
         }
         return sb.toString()
@@ -245,11 +247,15 @@ class HistoryViewModel(application: Application) : AndroidViewModel(application)
      */
     fun exportAsCsv(): String {
         val fmt = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault())
-        val sb = StringBuilder("\"Date\",\"Phone Number\",\"Scam Types\",\"Transcript\"\n")
+        val header = listOf(io.vocaguard.R.string.exp_csv_date, io.vocaguard.R.string.hist_phone_number,
+            io.vocaguard.R.string.exp_csv_types, io.vocaguard.R.string.exp_csv_transcript)
+            .joinToString(",") { "\"" + str(it).replace("\"", "\"\"") + "\"" }
+        val sb = StringBuilder(header).append("\n")
         filteredTranscripts.value.forEach { t ->
             val date  = fmt.format(Date(t.timestamp))
             val phone = t.phoneNumber
-            val types = t.detectedScamTypes.joinToString(";")
+            val types = t.detectedScamTypes.joinToString(";") { n ->
+                ScamType.entries.firstOrNull { it.name == n }?.let { str(it.labelRes()) } ?: n }.replace("\"", "\"\"")
             val text  = t.text.replace("\"", "\"\"")
             sb.append("\"$date\",\"$phone\",\"$types\",\"$text\"\n")
         }
