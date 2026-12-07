@@ -278,16 +278,19 @@ class IncomingCallActivity : ComponentActivity() {
 
         val answerNow = !demoMode && intent.getStringExtra(EXTRA_ACTION) == ACTION_ANSWER
 
-        // This screen rings from here on; keep the call notification (so the user can
-        // get back to the call) but stop IT ringing, or the ringtone plays twice.
-        if (!demoMode && !answerNow) {
-            VocaGuardFcmService.postIncomingCallNotification(
-                this, callerNumber, asteriskChannel, contactName = null, ringing = false)
-        }
+        // The incoming-call notification already rings (looping ringtone) and keeps
+        // ringing until the call is answered, declined or gone — so this screen only
+        // plays its own ringtone when there is no such notification (notifications
+        // blocked, or the demo). Playing both was the "double ringing" (2026-12-07):
+        // re-posting the notification silently does NOT stop a sound already playing.
+        val notificationRinging = !demoMode && try {
+            getSystemService(NotificationManager::class.java).activeNotifications
+                .any { it.id == NOTIFICATION_ID }
+        } catch (_: Exception) { false }
 
         // Start looping ringtone. In demo it rings briefly then auto-answers (below),
         // so the recorded clip shows the full incoming-call → answer → alert story.
-        if (!answerNow) run {
+        if (!answerNow && !notificationRinging) run {
             val uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE)
             ringtone = RingtoneManager.getRingtone(this, uri)?.also {
                 it.isLooping = true

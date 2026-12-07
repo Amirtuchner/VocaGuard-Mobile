@@ -79,8 +79,8 @@ class VocaGuardFcmService : FirebaseMessagingService() {
          * (FLAG_INSISTENT) and shows Answer / Decline — this is what rings when the
          * phone is in use: Android then shows a full-screen intent only as a heads-up
          * and blocks our background launch of the ring screen, so the old notification
-         * just dinged once (2026-12-07, S25). When the ring screen is up it plays the
-         * ringtone itself and re-posts this silently, so it never rings twice.
+         * just dinged once (2026-12-07, S25). The ring screen does NOT ring on top of
+         * it; it only plays a ringtone when this notification is missing.
          */
         fun postIncomingCallNotification(
             context: Context, callerNumber: String, channel: String,
