@@ -1,6 +1,8 @@
 package io.vocaguard.ui
 
 import android.Manifest
+import androidx.compose.ui.res.stringResource
+import io.vocaguard.R
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -96,8 +98,8 @@ fun HistoryTab(viewModel: HistoryViewModel = viewModel()) {
     transcriptToDelete?.let { transcript ->
         AlertDialog(
             onDismissRequest = { transcriptToDelete = null },
-            title = { Text("Delete Transcript") },
-            text = { Text("Delete this call transcript? This cannot be undone.") },
+            title = { Text(stringResource(R.string.hist_delete_title)) },
+            text = { Text(stringResource(R.string.hist_delete_body)) },
             confirmButton = {
                 Button(
                     onClick = {
@@ -105,10 +107,10 @@ fun HistoryTab(viewModel: HistoryViewModel = viewModel()) {
                         transcriptToDelete = null
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
-                ) { Text("Delete") }
+                ) { Text(stringResource(R.string.common_delete)) }
             },
             dismissButton = {
-                TextButton(onClick = { transcriptToDelete = null }) { Text("Cancel") }
+                TextButton(onClick = { transcriptToDelete = null }) { Text(stringResource(R.string.common_cancel)) }
             }
         )
     }
@@ -151,20 +153,20 @@ fun HistoryTab(viewModel: HistoryViewModel = viewModel()) {
                 Spacer(modifier = Modifier.height(12.dp))
                 if (isFilterActive) {
                     Text(
-                        text = "No matching transcripts",
+                        text = stringResource(R.string.hist_no_match),
                         style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Spacer(modifier = Modifier.height(8.dp))
-                    TextButton(onClick = { viewModel.clearFilters() }) { Text("Clear filters") }
+                    TextButton(onClick = { viewModel.clearFilters() }) { Text(stringResource(R.string.hist_clear_filters)) }
                 } else {
                     Text(
-                        text = "No call transcripts yet",
+                        text = stringResource(R.string.hist_empty),
                         style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Text(
-                        text = "Transcripts appear here after monitored calls",
+                        text = stringResource(R.string.hist_empty_body),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -186,18 +188,18 @@ fun HistoryTab(viewModel: HistoryViewModel = viewModel()) {
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Call History",
+                    text = stringResource(R.string.nav_call_history),
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold
                 )
                 Box {
-                    TextButton(onClick = { exportMenuExpanded = true }) { Text("Export") }
+                    TextButton(onClick = { exportMenuExpanded = true }) { Text(stringResource(R.string.set_export)) }
                     DropdownMenu(
                         expanded = exportMenuExpanded,
                         onDismissRequest = { exportMenuExpanded = false }
                     ) {
                         DropdownMenuItem(
-                            text = { Text("Export as text") },
+                            text = { Text(stringResource(R.string.hist_export_text)) },
                             onClick = {
                                 exportMenuExpanded = false
                                 val text = viewModel.exportAsText()
@@ -206,12 +208,12 @@ fun HistoryTab(viewModel: HistoryViewModel = viewModel()) {
                                         type = "text/plain"
                                         putExtra(Intent.EXTRA_TEXT, text)
                                         putExtra(Intent.EXTRA_SUBJECT, "VocaGuard Call History")
-                                    }, "Export transcripts"
+                                    }, ctx.getString(R.string.hist_export_chooser)
                                 ))
                             }
                         )
                         DropdownMenuItem(
-                            text = { Text("Export as CSV") },
+                            text = { Text(stringResource(R.string.hist_export_csv_item)) },
                             onClick = {
                                 exportMenuExpanded = false
                                 val csv = viewModel.exportAsCsv()
@@ -220,7 +222,7 @@ fun HistoryTab(viewModel: HistoryViewModel = viewModel()) {
                                         type = "text/csv"
                                         putExtra(Intent.EXTRA_TEXT, csv)
                                         putExtra(Intent.EXTRA_SUBJECT, "VocaGuard Call History")
-                                    }, "Export CSV"
+                                    }, ctx.getString(R.string.hist_export_csv_chooser)
                                 ))
                             }
                         )
@@ -234,12 +236,12 @@ fun HistoryTab(viewModel: HistoryViewModel = viewModel()) {
             OutlinedTextField(
                 value = filter.searchQuery,
                 onValueChange = { viewModel.setSearchQuery(it) },
-                placeholder = { Text("Search by number or transcript…") },
+                placeholder = { Text(stringResource(R.string.hist_search)) },
                 leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
                 trailingIcon = {
                     if (filter.searchQuery.isNotEmpty()) {
                         IconButton(onClick = { viewModel.setSearchQuery("") }) {
-                            Icon(Icons.Default.Close, contentDescription = "Clear search")
+                            Icon(Icons.Default.Close, contentDescription = stringResource(R.string.hist_clear_search))
                         }
                     }
                 },
@@ -258,7 +260,7 @@ fun HistoryTab(viewModel: HistoryViewModel = viewModel()) {
                 FilterChip(
                     selected = filter.showScamOnly,
                     onClick = { viewModel.setShowScamOnly(!filter.showScamOnly) },
-                    label = { Text("Scams only") }
+                    label = { Text(stringResource(R.string.hist_scams_only)) }
                 )
 
                 // Scam type chip
@@ -271,11 +273,8 @@ fun HistoryTab(viewModel: HistoryViewModel = viewModel()) {
                         onClick = { typeDropdownExpanded = true },
                         label = {
                             Text(
-                                filter.scamTypeFilter
-                                    ?.replace("_", " ")
-                                    ?.lowercase()
-                                    ?.replaceFirstChar { it.uppercase() }
-                                    ?: "All types"
+                                filter.scamTypeFilter?.let { scamTypeLabel(it) }
+                                    ?: stringResource(R.string.hist_all_types)
                             )
                         },
                         trailingIcon = {
@@ -288,13 +287,13 @@ fun HistoryTab(viewModel: HistoryViewModel = viewModel()) {
                         onDismissRequest = { typeDropdownExpanded = false }
                     ) {
                         DropdownMenuItem(
-                            text = { Text("All types") },
+                            text = { Text(stringResource(R.string.hist_all_types)) },
                             onClick = { viewModel.setScamTypeFilter(null); typeDropdownExpanded = false }
                         )
                         scamTypes.forEach { type ->
                             DropdownMenuItem(
                                 text = {
-                                    Text(type.replace("_", " ").lowercase().replaceFirstChar { it.uppercase() })
+                                    Text(scamTypeLabel(type))
                                 },
                                 onClick = {
                                     viewModel.setScamTypeFilter(type)
@@ -335,7 +334,7 @@ fun HistoryTab(viewModel: HistoryViewModel = viewModel()) {
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = "Recordings (${recordings.size})",
+                                text = stringResource(R.string.hist_recordings, recordings.size),
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold
                             )
@@ -387,7 +386,7 @@ fun HistoryTab(viewModel: HistoryViewModel = viewModel()) {
                 OutlinedButton(
                     onClick = { viewModel.loadMore() },
                     modifier = Modifier.fillMaxWidth()
-                ) { Text("Load more") }
+                ) { Text(stringResource(R.string.hist_load_more)) }
             }
         }
 
@@ -451,7 +450,7 @@ fun TranscriptCard(
         try {
             addContactLauncher.launch(intent)
         } catch (e: ActivityNotFoundException) {
-            Toast.makeText(context, "No contacts app found", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, context.getString(R.string.hist_no_contacts_app), Toast.LENGTH_SHORT).show()
         }
     }
     // Names need BOTH the "Show caller names" opt-in (off by default, for privacy) and
@@ -471,12 +470,10 @@ fun TranscriptCard(
         AlertDialog(
             onDismissRequest = { showNamesOptIn = false },
             icon = { Icon(Icons.Default.PersonAdd, contentDescription = null) },
-            title = { Text("Show names from your contacts?") },
+            title = { Text(stringResource(R.string.hist_names_title)) },
             text = {
                 Text(
-                    "To show this contact's name instead of the number, VocaGuard needs to " +
-                    "use your contacts. They stay on your phone — never uploaded or shared. " +
-                    "You can turn this off anytime in Settings → Show caller names."
+                    stringResource(R.string.hist_names_body)
                 )
             },
             confirmButton = {
@@ -491,10 +488,10 @@ fun TranscriptCard(
                     } else {
                         contactsPermissionLauncher.launch(Manifest.permission.READ_CONTACTS)
                     }
-                }) { Text("Turn on") }
+                }) { Text(stringResource(R.string.common_turn_on)) }
             },
             dismissButton = {
-                TextButton(onClick = { showNamesOptIn = false; openAddContact() }) { Text("Not now") }
+                TextButton(onClick = { showNamesOptIn = false; openAddContact() }) { Text(stringResource(R.string.common_not_now)) }
             }
         )
     }
@@ -520,23 +517,20 @@ fun TranscriptCard(
             icon = {
                 Icon(Icons.Default.Shield, contentDescription = null, tint = MaterialTheme.colorScheme.error)
             },
-            title = { Text("Call a suspected scammer?") },
+            title = { Text(stringResource(R.string.hist_callback_title)) },
             text = {
                 Text(
-                    "VocaGuard flagged this call as a possible scam. Calling back can confirm " +
-                    "your number is active and expose you to more pressure. If you think it was " +
-                    "really your bank or a company, call the official number from their website " +
-                    "or your card instead."
+                    stringResource(R.string.hist_callback_body)
                 )
             },
             confirmButton = {
-                TextButton(onClick = { showScamCallConfirm = false }) { Text("Don't call") }
+                TextButton(onClick = { showScamCallConfirm = false }) { Text(stringResource(R.string.hist_dont_call)) }
             },
             dismissButton = {
                 TextButton(
                     onClick = { showScamCallConfirm = false; placeCall() },
                     colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
-                ) { Text("Call anyway") }
+                ) { Text(stringResource(R.string.hist_call_anyway)) }
             }
         )
     }
@@ -570,16 +564,21 @@ fun TranscriptCard(
                             CallDirection.MISSED   -> Icons.Default.CallMissed
                             else                   -> Icons.AutoMirrored.Filled.CallReceived
                         }
-                        val directionLabel = when (transcript.direction) {
-                            CallDirection.OUTGOING -> "Outgoing"
-                            CallDirection.MISSED   -> "Missed"
-                            else                   -> "Incoming"
-                        }
+                        val directionLabel = stringResource(when (transcript.direction) {
+                            CallDirection.OUTGOING -> R.string.hist_dir_outgoing
+                            CallDirection.MISSED   -> R.string.hist_dir_missed
+                            else                   -> R.string.hist_dir_incoming
+                        })
+                        val directionCallLabel = stringResource(when (transcript.direction) {
+                            CallDirection.OUTGOING -> R.string.hist_dir_outgoing_call
+                            CallDirection.MISSED   -> R.string.hist_dir_missed_call
+                            else                   -> R.string.hist_dir_incoming_call
+                        })
                         val directionTint = if (transcript.direction == CallDirection.MISSED)
                             MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
                         Icon(
                             imageVector = directionIcon,
-                            contentDescription = "$directionLabel call",
+                            contentDescription = directionCallLabel,
                             tint = directionTint,
                             modifier = Modifier.size(14.dp)
                         )
@@ -633,7 +632,7 @@ fun TranscriptCard(
                         }) {
                             Icon(
                                 imageVector = Icons.Default.Shield,
-                                contentDescription = "Mark as safe",
+                                contentDescription = stringResource(R.string.hist_mark_safe),
                                 tint = if (whitelisted) MaterialTheme.colorScheme.primary
                                        else MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -652,12 +651,12 @@ fun TranscriptCard(
                         }) {
                             Icon(
                                 imageVector = Icons.Default.Flag,
-                                contentDescription = "Report as scam",
+                                contentDescription = stringResource(R.string.hist_report_scam),
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                         Text(
-                            text = "Report",
+                            text = stringResource(R.string.hist_report),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -674,7 +673,7 @@ fun TranscriptCard(
                         }) {
                             Icon(
                                 imageVector = Icons.Default.PersonAdd,
-                                contentDescription = "Add to contacts",
+                                contentDescription = stringResource(R.string.hist_add_contact),
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
@@ -695,7 +694,7 @@ fun TranscriptCard(
                         }) {
                             Icon(
                                 imageVector = Icons.Default.Phone,
-                                contentDescription = "Call back",
+                                contentDescription = stringResource(R.string.hist_call_back),
                                 tint = MaterialTheme.colorScheme.primary
                             )
                         }
@@ -710,12 +709,12 @@ fun TranscriptCard(
                     IconButton(onClick = onDelete) {
                         Icon(
                             imageVector = Icons.Default.Delete,
-                            contentDescription = "Delete",
+                            contentDescription = stringResource(R.string.common_delete),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                     Text(
-                        text = "Delete",
+                        text = stringResource(R.string.common_delete),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -725,7 +724,7 @@ fun TranscriptCard(
             if (isScam && markedFalsePositive) {
                 Spacer(modifier = Modifier.height(6.dp))
                 Text(
-                    text = "Marked as safe",
+                    text = stringResource(R.string.hist_marked_safe),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -737,9 +736,7 @@ fun TranscriptCard(
                             onClick = {},
                             label = {
                                 Text(
-                                    text = type.replace("_", " ")
-                                        .lowercase()
-                                        .replaceFirstChar { it.uppercase() },
+                                    text = scamTypeLabel(type),
                                     style = MaterialTheme.typography.labelSmall
                                 )
                             },
@@ -754,7 +751,7 @@ fun TranscriptCard(
             Spacer(modifier = Modifier.height(8.dp))
             val bodyText = when {
                 transcript.direction == CallDirection.MISSED && transcript.text.isEmpty() ->
-                    "Not answered"
+                    stringResource(R.string.hist_not_answered)
                 expanded -> transcript.text
                 else -> transcript.text.take(120) + if (transcript.text.length > 120) "…" else ""
             }
@@ -771,7 +768,7 @@ fun TranscriptCard(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = if (expanded) "Show less" else "Show more",
+                        text = if (expanded) stringResource(R.string.hist_show_less) else stringResource(R.string.hist_show_more),
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.primary
                     )
@@ -803,13 +800,13 @@ fun ReportScamDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Report Scam Number") },
+        title = { Text(stringResource(R.string.hist_report_title)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 OutlinedTextField(
                     value = phoneNumber,
                     onValueChange = { phoneNumber = it },
-                    label = { Text("Phone Number") },
+                    label = { Text(stringResource(R.string.hist_phone_number)) },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true
                 )
@@ -818,11 +815,10 @@ fun ReportScamDialog(
                     onExpandedChange = { expanded = !expanded }
                 ) {
                     OutlinedTextField(
-                        value = selectedScamType.name.replace("_", " ").lowercase()
-                            .replaceFirstChar { it.uppercase() },
+                        value = stringResource(selectedScamType.labelRes()),
                         onValueChange = {},
                         readOnly = true,
-                        label = { Text("Scam Type") },
+                        label = { Text(stringResource(R.string.hist_scam_type)) },
                         trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
                         modifier = Modifier.fillMaxWidth().menuAnchor(MenuAnchorType.PrimaryNotEditable)
                     )
@@ -833,10 +829,7 @@ fun ReportScamDialog(
                         scamTypes.forEach { scamType ->
                             DropdownMenuItem(
                                 text = {
-                                    Text(
-                                        scamType.name.replace("_", " ").lowercase()
-                                            .replaceFirstChar { it.uppercase() }
-                                    )
+                                    Text(stringResource(scamType.labelRes()))
                                 },
                                 onClick = {
                                     selectedScamType = scamType
@@ -852,10 +845,10 @@ fun ReportScamDialog(
             Button(
                 onClick = { onConfirm(phoneNumber, selectedScamType) },
                 enabled = phoneNumber.isNotBlank()
-            ) { Text("Report") }
+            ) { Text(stringResource(R.string.hist_report)) }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel") }
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_cancel)) }
         }
     )
 }
@@ -873,15 +866,15 @@ private fun RecordingItem(file: File, onDelete: () -> Unit) {
     if (showDeleteConfirm) {
         AlertDialog(
             onDismissRequest = { showDeleteConfirm = false },
-            title = { Text("Delete Recording") },
-            text = { Text("Delete ${file.name}?") },
+            title = { Text(stringResource(R.string.hist_delete_recording)) },
+            text = { Text(stringResource(R.string.hist_delete_file, file.name)) },
             confirmButton = {
                 Button(
                     onClick = { showDeleteConfirm = false; player?.release(); player = null; onDelete() },
                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
-                ) { Text("Delete") }
+                ) { Text(stringResource(R.string.common_delete)) }
             },
-            dismissButton = { TextButton(onClick = { showDeleteConfirm = false }) { Text("Cancel") } }
+            dismissButton = { TextButton(onClick = { showDeleteConfirm = false }) { Text(stringResource(R.string.common_cancel)) } }
         )
     }
 
@@ -936,14 +929,14 @@ private fun RecordingItem(file: File, onDelete: () -> Unit) {
                     type = "audio/wav"
                     putExtra(Intent.EXTRA_STREAM, uri)
                     addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                }, "Share recording"
+                }, ctx.getString(R.string.hist_share_recording)
             ))
         }) {
-            Icon(Icons.Default.Share, contentDescription = "Share", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            Icon(Icons.Default.Share, contentDescription = stringResource(R.string.hist_share), tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         // Delete
         IconButton(onClick = { showDeleteConfirm = true }) {
-            Icon(Icons.Default.Delete, contentDescription = "Delete", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            Icon(Icons.Default.Delete, contentDescription = stringResource(R.string.common_delete), tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

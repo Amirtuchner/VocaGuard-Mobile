@@ -1,6 +1,7 @@
 package io.vocaguard.ui
 
 import android.app.Application
+import io.vocaguard.R
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import io.vocaguard.data.CallTranscript
@@ -47,6 +48,10 @@ class HistoryViewModel(application: Application) : AndroidViewModel(application)
     val filter: StateFlow<HistoryFilter> = _filter.asStateFlow()
 
     private val _currentPage = MutableStateFlow(1)
+
+    /** A message in the app's chosen language (looked up per call; see SettingsViewModel.str). */
+    private fun str(@androidx.annotation.StringRes id: Int, vararg args: Any?): String =
+        io.vocaguard.LocaleHelper.wrap(getApplication()).getString(id, *args)
 
     private val _snackbarEvent = MutableSharedFlow<SnackbarEvent>(extraBufferCapacity = 1)
     val snackbarEvent: SharedFlow<SnackbarEvent> = _snackbarEvent.asSharedFlow()
@@ -114,10 +119,10 @@ class HistoryViewModel(application: Application) : AndroidViewModel(application)
         viewModelScope.launch {
             try {
                 repository.delete(id)
-                _snackbarEvent.emit(SnackbarEvent.Success("Transcript deleted"))
+                _snackbarEvent.emit(SnackbarEvent.Success(str(R.string.hist_vm_deleted)))
             } catch (e: Exception) {
                 CrashReporter.recordException(e)
-                _snackbarEvent.emit(SnackbarEvent.Error("Failed to delete transcript: ${e.message}", e))
+                _snackbarEvent.emit(SnackbarEvent.Error(str(R.string.hist_vm_delete_failed, e.message), e))
             }
         }
     }
@@ -133,13 +138,13 @@ class HistoryViewModel(application: Application) : AndroidViewModel(application)
                     repository.markAsScam(transcriptId, scamType.name)
                 }
                 _snackbarEvent.emit(SnackbarEvent.Success(
-                    "Reported as ${scamType.name.replace('_', ' ').lowercase().replaceFirstChar { it.uppercase() }}"
+                    str(io.vocaguard.R.string.hist_vm_reported_as, str(scamType.labelRes()))
                 ))
                 // Upload to community blocklist on the server
                 uploadScamReport(phoneNumber, scamType)
             } catch (e: Exception) {
                 CrashReporter.recordException(e)
-                _snackbarEvent.emit(SnackbarEvent.Error("Failed to report number: ${e.message}", e))
+                _snackbarEvent.emit(SnackbarEvent.Error(str(R.string.hist_vm_report_failed, e.message), e))
             }
         }
     }
@@ -190,12 +195,12 @@ class HistoryViewModel(application: Application) : AndroidViewModel(application)
                 if (transcriptId != 0L) {
                     repository.markAsFalsePositive(transcriptId)
                 }
-                _snackbarEvent.emit(SnackbarEvent.Success("$phoneNumber added to safe list"))
+                _snackbarEvent.emit(SnackbarEvent.Success(str(R.string.hist_vm_safe_added, phoneNumber)))
                 // Remove from community blocklist on the server
                 uploadScamRemoval(phoneNumber)
             } catch (e: Exception) {
                 CrashReporter.recordException(e)
-                _snackbarEvent.emit(SnackbarEvent.Error("Failed to add to safe list: ${e.message}", e))
+                _snackbarEvent.emit(SnackbarEvent.Error(str(R.string.hist_vm_safe_failed, e.message), e))
             }
         }
     }
@@ -205,10 +210,10 @@ class HistoryViewModel(application: Application) : AndroidViewModel(application)
         viewModelScope.launch {
             try {
                 repository.markAsFalsePositive(id)
-                _snackbarEvent.emit(SnackbarEvent.Success("Marked as safe"))
+                _snackbarEvent.emit(SnackbarEvent.Success(str(R.string.hist_marked_safe)))
             } catch (e: Exception) {
                 CrashReporter.recordException(e)
-                _snackbarEvent.emit(SnackbarEvent.Error("Failed to update: ${e.message}", e))
+                _snackbarEvent.emit(SnackbarEvent.Error(str(R.string.hist_vm_update_failed, e.message), e))
             }
         }
     }

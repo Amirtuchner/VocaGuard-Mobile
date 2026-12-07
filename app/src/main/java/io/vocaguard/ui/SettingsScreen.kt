@@ -1354,24 +1354,7 @@ private fun FamilyGuardCard(
 // ---------------------------------------------------------------------------
 
 @Composable
-private fun ScamType.displayName(): String = when (this) {
-    ScamType.UNKNOWN -> stringResource(R.string.scam_unknown)
-    ScamType.IRS_SCAM -> stringResource(R.string.scam_irs)
-    ScamType.TECH_SUPPORT -> stringResource(R.string.scam_tech)
-    ScamType.BANK_FRAUD -> stringResource(R.string.scam_bank)
-    ScamType.LOTTERY_PRIZE -> stringResource(R.string.scam_lottery)
-    ScamType.SOCIAL_SECURITY -> stringResource(R.string.scam_social_security)
-    ScamType.ROBOCALL -> stringResource(R.string.scam_robocall)
-    ScamType.PHISHING -> stringResource(R.string.scam_phishing)
-    ScamType.INSURANCE -> stringResource(R.string.scam_insurance)
-    ScamType.INVESTMENT_SCAM -> stringResource(R.string.scam_investment)
-    ScamType.DONATION_FRAUD -> stringResource(R.string.scam_donation)
-    ScamType.ROMANCE_SCAM -> stringResource(R.string.scam_romance)
-    ScamType.DELIVERY_SCAM -> stringResource(R.string.scam_delivery)
-    ScamType.JOB_SCAM -> stringResource(R.string.scam_job)
-    ScamType.SOCIAL_ENGINEERING -> stringResource(R.string.scam_social_eng)
-    ScamType.FAMILY_EMERGENCY -> stringResource(R.string.scam_family)
-}
+private fun ScamType.displayName(): String = stringResource(labelRes())
 
 // ---------------------------------------------------------------------------
 // Call Forwarding Card
