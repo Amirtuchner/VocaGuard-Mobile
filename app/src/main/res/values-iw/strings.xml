@@ -146,7 +146,7 @@
     <string name="ob_protected_check">מוגן ✓</string>
     <string name="ob_terms_1">VocaGuard מנתב את השיחות שלך דרך שרת מאובטח כדי לזהות הונאות בזמן אמת.</string>
     <string name="ob_terms_2">שמע השיחות אינו נשמר. השמע מעובד בזיכרון בלבד ונמחק מיד בסיום השיחה.</string>
-    <string name="ob_terms_3">VocaGuard אינו מבטיח זיהוי של 100% מההונאות. ייתכן שחלק משיחות ההונאה לא יזוהו.</string>
+    <string name="ob_terms_3" formatted="false">VocaGuard אינו מבטיח זיהוי של 100% מההונאות. ייתכן שחלק משיחות ההונאה לא יזוהו.</string>
     <string name="ob_terms_4">בשימוש באפליקציה, VocaGuard פטור מכל טענה או אחריות בגין שיחות הונאה שלא זוהו או הפסד כספי שנגרם בעקבותיהן.</string>
     <string name="ob_terms_5">היכן שהחוק מחייב זאת (למשל בשיחות עם מספרים מארה״ב או מקנדה), המתקשרים שומעים הודעה קצרה לפני חיבור השיחה: \"This call may be recorded and monitored for fraud protection. By staying on the line, you consent to this.\" בשיחות בין מספרים ישראליים ההודעה אינה מושמעת.</string>
     <string name="ob_terms_6">הפעלת הפניית השיחות מהווה הסכמה לניתוח זה ונטילת אחריות בלעדית לעמידה בחוקי ניטור השיחות החלים עליך.</string>

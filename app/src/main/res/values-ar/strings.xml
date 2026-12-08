@@ -145,7 +145,7 @@
     <string name="ob_protected_check">محمي ✓</string>
     <string name="ob_terms_1">يمرّر VocaGuard مكالماتك عبر خادم آمن لكشف الاحتيال فورياً.</string>
     <string name="ob_terms_2">لا يُحفظ صوت المكالمات. تتم معالجته في الذاكرة فقط ويُحذف فور انتهاء المكالمة.</string>
-    <string name="ob_terms_3">لا يضمن VocaGuard كشف الاحتيال بنسبة 100%. قد لا يتم التعرّف على بعض مكالمات الاحتيال.</string>
+    <string name="ob_terms_3" formatted="false">لا يضمن VocaGuard كشف الاحتيال بنسبة 100%. قد لا يتم التعرّف على بعض مكالمات الاحتيال.</string>
     <string name="ob_terms_4">باستخدام التطبيق، يُعفى VocaGuard من أي مطالبات أو مسؤولية عن مكالمات احتيال لم تُكتشف أو عن خسائر مالية ناتجة عنها.</string>
     <string name="ob_terms_5">حيث يتطلب القانون ذلك (مثلاً في المكالمات مع أرقام من الولايات المتحدة أو كندا)، يسمع المتصلون إشعاراً قصيراً قبل توصيل المكالمة: \"This call may be recorded and monitored for fraud protection. By staying on the line, you consent to this.\" لا يُشغَّل هذا الإشعار في المكالمات بين الأرقام الإسرائيلية.</string>
     <string name="ob_terms_6">تفعيل تحويل المكالمات يعني الموافقة على هذا التحليل وتحمّل المسؤولية الكاملة عن الالتزام بقوانين مراقبة المكالمات المعمول بها لديك.</string>

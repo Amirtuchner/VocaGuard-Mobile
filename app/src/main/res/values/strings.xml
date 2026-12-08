@@ -1,18 +1,10 @@
 <resources>
-    <string name="app_name">VocaGuard</string>
+    <string name="app_name" translatable="false">VocaGuard</string>
     <string name="widget_description">Shows VocaGuard protection status on your home screen.</string>
     <string name="widget_status_protected">Protected</string>
     <string name="widget_status_setup_required">Setup Required</string>
 
     <!-- Onboarding -->
-    <string name="onboarding_title_1">Real-time scam detection</string>
-    <string name="onboarding_desc_1">VocaGuard listens for scam patterns during live calls and alerts you immediately — before you hand over any personal information.</string>
-    <string name="onboarding_title_2">Permissions we need</string>
-    <string name="onboarding_desc_2">To screen calls and transcribe speech, VocaGuard needs the Phone and Microphone permissions. Call audio is analyzed in real time solely to detect scam patterns.</string>
-    <string name="onboarding_title_3">You\'re in control</string>
-    <string name="onboarding_desc_3">Adjust detection sensitivity, whitelist trusted numbers, and review call transcripts whenever you like. VocaGuard works quietly in the background.</string>
-    <string name="onboarding_title_4">Call Recording Notice</string>
-    <string name="onboarding_desc_4">VocaGuard records call audio to detect scam patterns in real time. All audio is processed locally on your device and is never uploaded to any server. By tapping \"Get Started\" you consent to call audio recording for scam detection purposes.</string>
     <string name="onboarding_back">Back</string>
     <string name="onboarding_next">Next</string>
     <string name="onboarding_get_started">Get Started</string>
@@ -80,7 +72,7 @@
     <string name="ob_terms_heading">Terms of Use</string>
     <string name="ob_terms_1">VocaGuard routes your calls through a secure server to detect scams in real time.</string>
     <string name="ob_terms_2">No call audio is stored. Audio is processed in memory and discarded immediately after the call.</string>
-    <string name="ob_terms_3">VocaGuard does not guarantee 100% scam detection. Some scam calls may not be identified.</string>
+    <string name="ob_terms_3" formatted="false">VocaGuard does not guarantee 100% scam detection. Some scam calls may not be identified.</string>
     <string name="ob_terms_4">By using this app you release VocaGuard from any claims or liability for undetected scam calls or resulting financial loss.</string>
     <string name="ob_terms_5">Where the law requires it (for example, calls involving US or Canadian numbers), callers hear a short notice before the call connects: \"This call may be recorded and monitored for fraud protection. By staying on the line, you consent to this.\" Calls between Israeli numbers do not play it.</string>
     <string name="ob_terms_6">By enabling call forwarding you consent to this analysis and accept sole responsibility for compliance with call monitoring laws in your jurisdiction.</string>
