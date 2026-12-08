@@ -571,7 +571,7 @@ class IncomingCallActivity : ComponentActivity() {
         // Tell the embedded SIP SDK to auto-answer the incoming INVITE,
         // then trigger Asterisk to originate the call via AMI.
         VocaGuardSipManager.acceptCall()
-        VocaGuardFcmService.acceptCall(channel, callerNumber)
+        VocaGuardFcmService.acceptCall(this, channel, callerNumber)
     }
 
     private fun dismiss() {

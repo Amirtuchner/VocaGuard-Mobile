@@ -1458,7 +1458,8 @@ def _ami_recv(s: socket.socket) -> str:
     return buf.decode(errors="replace")
 
 
-def ami_originate(orig_channel: str, orig_caller: str, sip_extension: str, user_phone: str):
+def ami_originate(orig_channel: str, orig_caller: str, sip_extension: str, user_phone: str,
+                  caller_is_contact: bool = False):
     """Originate a call to the user's SIP extension and bridge with waiting channel."""
     # Sanitize at the sink too: these values come from the app request body.
     if not _CHANNEL_RE.match(orig_channel):
@@ -1491,6 +1492,7 @@ def ami_originate(orig_channel: str, orig_caller: str, sip_extension: str, user_
             f"Variable: ORIG_CHANNEL={orig_channel}\r\n"
             f"Variable: ORIG_CALLER={orig_caller}\r\n"
             f"Variable: USER_PHONE={user_phone}\r\n"
+            f"Variable: CALLER_KNOWN={1 if caller_is_contact else 0}\r\n"
             f"Variable: PJSIP_HEADER(add,Call-Info)=<urn:ietf:params:answer-after=0>\r\n"
             f"CallerID: {orig_caller}\r\n"
             f"Timeout: 30000\r\nAsync: yes\r\n\r\n"
@@ -1630,10 +1632,10 @@ def ami_channel_exists(channel: str) -> bool:
         return True
 
 
-def _ami_originate_safe(channel, caller, sip_ext, phone):
+def _ami_originate_safe(channel, caller, sip_ext, phone, caller_is_contact=False):
     """Wrapper that logs errors from ami_originate without crashing the server."""
     try:
-        ami_originate(channel, caller, sip_ext, phone)
+        ami_originate(channel, caller, sip_ext, phone, caller_is_contact)
         log.info("Bridge originated: %s → %s (user=%s)", channel, sip_ext, phone)
     except Exception as e:
         log.error("ami_originate error: %s", e)
@@ -1834,6 +1836,8 @@ class Handler(BaseHTTPRequestHandler):
                 channel = data.get("channel", "")
                 caller  = data.get("caller", "")
                 phone   = data.get("phone_number", "").strip()
+                # App build 50+: caller is in the user's contacts → no paid streaming STT.
+                caller_is_contact = data.get("caller_is_contact") is True
 
                 if not _CHANNEL_RE.match(channel):
                     self._send(400, {"error": "invalid channel"})
@@ -1885,7 +1889,7 @@ class Handler(BaseHTTPRequestHandler):
                     record_call_event(channel, "accepted_at", "ok")
                     threading.Thread(
                         target=_ami_originate_safe,
-                        args=(channel, caller, sip_ext, phone),
+                        args=(channel, caller, sip_ext, phone, caller_is_contact),
                         daemon=True
                     ).start()
             except Exception as e:

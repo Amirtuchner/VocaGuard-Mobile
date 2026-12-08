@@ -3,9 +3,11 @@
 VocaGuard background scam detector — reads audio from a MixMonitor FIFO.
 Called from the vocaguard-user Asterisk context via System() when the
 user accepts a call and a SIP bridge is established.
-Usage: scam_detector_bg.py <audio_fifo_path> <caller_number> [user_phone]
+Usage: scam_detector_bg.py <audio_fifo_path> <caller_number> [user_phone] [caller_known]
   user_phone — the original called number (from DIVERSION), used to look up
                the correct FCM token in the multi-tenant user database.
+  caller_known — "1" if the caller is in the user's contacts (app build 50+);
+               such calls never use paid streaming transcription.
 """
 import sys, os, json, logging, audioop, time, sqlite3
 from collections import deque
@@ -204,9 +206,11 @@ def main():
     audio_path    = sys.argv[1]
     caller_number = sys.argv[2]
     user_phone    = sys.argv[3] if len(sys.argv) > 3 else ""
+    caller_known  = len(sys.argv) > 4 and sys.argv[4] == "1"
     fcm_token     = get_fcm_token_for_number(user_phone)
 
-    log.info(f"BG detector started: fifo={audio_path} caller={caller_number} user={user_phone}")
+    log.info(f"BG detector started: fifo={audio_path} caller={caller_number} user={user_phone} "
+             f"caller_known={caller_known}")
 
     # Open FIFO in a background thread so Vosk/Whisper model loading runs in
     # parallel.  Without this, model loading (~40s) blocks MixMonitor's write(),

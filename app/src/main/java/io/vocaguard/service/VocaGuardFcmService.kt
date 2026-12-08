@@ -251,8 +251,12 @@ class VocaGuardFcmService : FirebaseMessagingService() {
         }
 
         // Signal Asterisk to bridge the waiting incoming call to the user's SIP phone.
-        fun acceptCall(channel: String, callerNumber: String) {
+        fun acceptCall(context: Context, channel: String, callerNumber: String) {
+            val appContext = context.applicationContext
             CoroutineScope(Dispatchers.IO).launch {
+                // Tells the server whether to use paid live (streaming) transcription:
+                // only unknown callers get it. Old builds omit the field = unknown.
+                val callerIsContact = io.vocaguard.data.ContactsHelper.isKnownContact(appContext, callerNumber)
                 val client = ServerApi.client.newBuilder()
                     .connectTimeout(12, java.util.concurrent.TimeUnit.SECONDS)
                     .readTimeout(30, java.util.concurrent.TimeUnit.SECONDS)
@@ -262,6 +266,7 @@ class VocaGuardFcmService : FirebaseMessagingService() {
                     put("caller", callerNumber)
                     val phone = ServerDetectionManager.getPhoneNumber()
                     if (phone.isNotEmpty()) put("phone_number", phone)
+                    put("caller_is_contact", callerIsContact)
                 }.toString()
                 val request = ServerApi.request("/accept-call")
                     .post(jsonBody.toRequestBody("application/json".toMediaType()))
