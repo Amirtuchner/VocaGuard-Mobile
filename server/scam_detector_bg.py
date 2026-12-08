@@ -155,17 +155,41 @@ def is_israeli_number(number: str) -> bool:
     return (d.startswith("972") and len(d) >= 11) or            (d.startswith("0") and len(d) == 10 and not d.startswith("00")) or            (len(d) == 9 and d[0] in "23456789")
 
 
-def judge_enabled_for(user_phone: str) -> bool:
+def _number_listed(path: str, user_phone: str) -> bool:
     """user_phone may lack the country code (DIDWW), so compare the last 9 digits."""
     digits = "".join(c for c in (user_phone or "") if c.isdigit())
-    if len(digits) < 7 or not os.path.exists(JUDGE_SOCK):
+    if len(digits) < 7:
         return False
     try:
-        with open(JUDGE_NUMBERS_FILE) as fh:
+        with open(path) as fh:
             listed = ["".join(c for c in line if c.isdigit()) for line in fh]
     except OSError:
         return False
     return any(n and n[-9:] == digits[-9:] for n in listed)
+
+
+def judge_enabled_for(user_phone: str) -> bool:
+    return os.path.exists(JUDGE_SOCK) and _number_listed(JUDGE_NUMBERS_FILE, user_phone)
+
+
+# Live Chirp 3 transcription (streaming_stt.py, 2026-12-08). Paid per minute and
+# sends call audio to Google, so it is limited to: user numbers listed in
+# STREAM_NUMBERS_FILE, Israeli users, callers NOT in the user's contacts (app
+# build 50+ reports this; older builds count as unknown). Privacy-policy update
+# needed before listing everyone.
+STREAM_NUMBERS_FILE = "/opt/vocaguard/streaming_stt_numbers.txt"
+
+
+def _load_streaming_stt():
+    try:
+        spec = importlib.util.spec_from_file_location(
+            "streaming_stt", "/opt/vocaguard/streaming_stt.py")
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        return mod if os.path.exists(mod.KEY_PATH) else None
+    except Exception as e:
+        log.warning(f"BG: streaming STT unavailable: {type(e).__name__}")
+        return None
 
 
 def _judge_rpc(short_text: str, long_text: str, timeout=45):
@@ -285,9 +309,16 @@ def main():
     # No timeout alert — let the detector analyse the full call.
     # A blanket 20s fallback caused false positives on every legitimate call.
 
+    # Live stream state. While the stream is producing text, detection uses ONLY
+    # stream text (+ its current partial): Whisper/Vosk cover the same speech later
+    # or worse, and counting it twice would inflate keyword scores.
+    stream_live    = [False]
+    stream_partial = [""]
+    stream         = None   # ChirpStream when live transcription is on (set below)
+
     def add_text(text, label):
         nonlocal transcript_disp, whisper_transcript
-        source = "whisper" if "ML" in label else "vosk"
+        source = "stream" if label.startswith("GS") else "whisper" if "ML" in label else "vosk"
         transcript_win.append((time.monotonic(), text, source))
         transcript_long.append((time.monotonic(), text, source))
         text_seq[0] += 1
@@ -301,8 +332,15 @@ def main():
         now = time.monotonic()
         while transcript_win and now - transcript_win[0][0] > WINDOW_SECONDS:
             transcript_win.popleft()
+        return _join(transcript_win)
+
+    def _join(entries):
+        # stream.active turns False on the 3-min cap or an error → Whisper again.
+        if stream_live[0] and stream is not None and stream.active:
+            return " ".join([t for _, t, source in entries if source == "stream"]
+                            + [stream_partial[0]]).strip()
         return " ".join(
-            t for _, t, source in transcript_win
+            t for _, t, source in entries
             if not (call_is_non_english and source == "vosk")
         )
 
@@ -310,10 +348,7 @@ def main():
         now = time.monotonic()
         while transcript_long and now - transcript_long[0][0] > JUDGE_LONG_WINDOW_S:
             transcript_long.popleft()
-        return " ".join(
-            t for _, t, source in transcript_long
-            if not (call_is_non_english and source == "vosk")
-        )
+        return _join(transcript_long)
 
     def claim_alert() -> bool:
         """True for exactly one caller: the first path to detect the scam."""
@@ -322,7 +357,9 @@ def main():
             if alerted:
                 return False
             alerted = True
-            return True
+        if stream is not None:
+            stream.stop()   # alert sent: stop paying for transcription
+        return True
 
     def check_and_alert(label):
         if alerted:
@@ -380,6 +417,33 @@ def main():
     if use_judge:
         judge_thread = threading.Thread(target=_judge_worker, daemon=True)
         judge_thread.start()
+
+    if lang_hint and not caller_known and _number_listed(STREAM_NUMBERS_FILE, user_phone):
+        _stt = _load_streaming_stt()
+        if _stt:
+            last_wake_len = [0]
+
+            def _on_partial(text):
+                stream_partial[0] = text
+                stream_live[0] = True
+                text_seq[0] += 1
+                # Judge again once the partial has grown by a phrase or so.
+                if len(text) - last_wake_len[0] >= 25:
+                    last_wake_len[0] = len(text)
+                    judge_wake.set()
+
+            def _on_final(text):
+                stream_partial[0] = ""
+                last_wake_len[0] = 0
+                stream_live[0] = True
+                add_text(text, "GS(he)")
+                check_and_alert("stream")
+                judge_wake.set()
+
+            stream = _stt.ChirpStream("iw-IL", _on_partial, _on_final)
+            stream.start()
+    log.info(f"BG: live stream {'ON' if stream else 'off'} for this call "
+             f"(il={bool(lang_hint)} caller_known={caller_known})")
 
     # Run Whisper in a background thread so it never blocks the FIFO read loop.
     # Without this, transcribing a 4s chunk takes several seconds on CPU, the
@@ -458,6 +522,9 @@ def main():
                     log.info("BG: audio stream ended")
                     break
 
+                if stream is not None:
+                    stream.feed(data)
+
                 # Upsample 8 kHz → 16 kHz for Vosk/Whisper
                 resampled, resample_state = audioop.ratecv(
                     data, 2, 1, 8000, 16000, resample_state
@@ -501,6 +568,9 @@ def main():
 
     call_done.set()   # stops the LLM judge thread
     judge_wake.set()
+    if stream is not None:
+        stream.close()            # flush last results (≤10 s)
+        stream_live[0] = False    # Whisper's full text is the reference from here
 
     # Final flush
     final_en = json.loads(rec_en.FinalResult()).get("text", "").strip()
