@@ -65,9 +65,11 @@ def _pick_language(info, allowed, default):
     total = sum(sub.values()) or 1.0
     best = max(sub, key=sub.get)
     best_p = sub[best] / total
-    # Both the raw and the renormalised probability must be convincing: a raw 0.29
-    # "en" can still renormalise above 0.6 when the other allowed languages are low.
-    if best != default and (best_p < 0.6 or sub[best] < 0.5):
+    # Metadata only (no text): lets us tune the thresholds from real calls.
+    log.info("lang detect: " + " ".join(f"{l}={sub[l]:.2f}" for l in allowed))
+    # Leaving the default needs a near-certain guess: 12-07 Hebrew chunk 1 came back
+    # "en" 0.29, and 12-08 a Hebrew test call won as "en" above 0.5.
+    if best != default and (best_p < 0.8 or sub[best] < 0.8):
         return default, sub.get(default, 0.0) / total
     return best, best_p
 

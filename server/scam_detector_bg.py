@@ -274,6 +274,7 @@ def main():
     # audio mis-fires (it has guessed Swedish on Hebrew/English calls), garbling output.
     locked_language = None
     lang_hint = IL_LANGUAGE_HINT if is_israeli_number(user_phone) else None
+    lang_votes = []   # per-chunk detected language (hinted calls), see lock rule
     if lang_hint:
         log.info("BG: Israeli user — language detection limited to he/ru/ar/en (default he)")
 
@@ -402,11 +403,21 @@ def main():
                 resp = _whisper_rpc(audio_np, locked_language, lang_hint)
                 info_lang = resp.get("language")
                 info_prob = resp.get("language_probability", 0.0) or 0.0
-                if locked_language is None and info_lang and info_prob >= 0.7:
-                    locked_language = info_lang
-                    log.info(f"BG: locked transcription language = {locked_language}")
-                lang = locked_language or info_lang
                 text = (resp.get("text") or "").strip()
+                # Lock only on chunks that produced text: 12-08 a silent chunk locked
+                # a Hebrew call to "en" (Whisper guesses confidently on silence).
+                # With a language hint (IL users) the same language must win two
+                # text chunks in a row, so one bad guess can't lock the whole call.
+                if locked_language is None and info_lang and text:
+                    if lang_hint:
+                        lang_votes.append(info_lang)
+                        if len(lang_votes) >= 2 and lang_votes[-1] == lang_votes[-2]:
+                            locked_language = info_lang
+                    elif info_prob >= 0.7:
+                        locked_language = info_lang
+                    if locked_language:
+                        log.info(f"BG: locked transcription language = {locked_language}")
+                lang = locked_language or info_lang
                 if text:
                     if lang and lang != "en":
                         non_english_chunks += 1
