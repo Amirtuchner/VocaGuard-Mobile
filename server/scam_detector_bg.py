@@ -156,15 +156,19 @@ def is_israeli_number(number: str) -> bool:
 
 
 def _number_listed(path: str, user_phone: str) -> bool:
-    """user_phone may lack the country code (DIDWW), so compare the last 9 digits."""
+    """A line "*" lists every user (2026-12-08 rollout to all users). Otherwise
+    user_phone may lack the country code (DIDWW), so compare the last 9 digits."""
+    try:
+        with open(path) as fh:
+            lines = [line.strip() for line in fh]
+    except OSError:
+        return False
+    if "*" in lines:
+        return True
     digits = "".join(c for c in (user_phone or "") if c.isdigit())
     if len(digits) < 7:
         return False
-    try:
-        with open(path) as fh:
-            listed = ["".join(c for c in line if c.isdigit()) for line in fh]
-    except OSError:
-        return False
+    listed = ["".join(c for c in line if c.isdigit()) for line in lines]
     return any(n and n[-9:] == digits[-9:] for n in listed)
 
 
