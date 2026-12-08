@@ -17,7 +17,7 @@
 <body>
 
 <h1>VocaGuard Privacy Policy</h1>
-<p><em>Last updated: 2026-12-07</em></p>
+<p><em>Last updated: 2026-12-08</em></p>
 
 <p>VocaGuard ("we", "our", or "the app") is a real-time scam call and message detection
 service operated by Amir Tuchner, Emek Zvulun 32, Modi'in, Israel, who is the data
@@ -31,13 +31,16 @@ share it with, and your rights. It covers both <strong>VocaGuard users</strong> 
 VocaGuard phone number provided by our telephony carrier (DIDWW). The call then reaches
 the VocaGuard server, hosted by Hetzner in Germany. The server alerts your phone, and
 when you answer in the app the call is connected to you. While the call is in progress
-the server converts the caller's speech to text and checks it for scam patterns. For
-accounts where our AI scam check is enabled, the text is also checked by an AI model (see
-Section 2). If a scam is detected, an alert is sent to your phone in real time.</p>
-<p><strong>No call audio is stored.</strong> Audio is converted to text in memory and
-discarded immediately. The text is not stored on our server either: it is sent to your
-phone (and, when the AI scam check is on, to our AI provider for analysis; see Section 2)
-and then discarded.</p>
+the call's speech is converted to text and checked for scam patterns, both by our own
+scam detector and by an AI model (see Section 2). For callers who are not in your
+contacts, the first minutes of the call are converted to text live by Google's
+speech-to-text service, so a scam can be detected within seconds; other calls are
+converted to text on our own server. If a scam is detected, an alert is sent to your
+phone in real time.</p>
+<p><strong>No call audio is stored.</strong> Audio is converted to text as the call
+happens and is not kept, neither by us nor by Google. The text is not stored on our server
+either: it is sent to your phone and to our AI provider for analysis (see Section 2), and
+then discarded.</p>
 <p><strong>Call monitoring notice:</strong> The calling party hears a short recorded
 notice before the call connects: "This call may be recorded and monitored for fraud
 protection. By staying on the line, you consent to this." The notice plays when the
@@ -59,9 +62,18 @@ recording or monitoring laws in your jurisdiction.</p>
   forwarded calls to you).</li>
   <li><strong>Call audio</strong> — processed in memory during the call only, never
   stored.</li>
+  <li><strong>Live transcription</strong> — when the caller is not in your contacts, our
+  server streams the audio of the first three minutes of the call (or less, if a scam is
+  detected sooner) to Google Cloud Speech-to-Text in the EU, which returns the text as
+  the call happens. Only the audio is sent: no phone numbers or account details. Google
+  processes the audio in memory and does not store the audio or the text, or use them to
+  improve its services; it keeps only brief technical details about each request, such as
+  its time and size.
+  Your app tells our server only whether the caller is in your contacts (yes or no), never
+  any contact details.</li>
   <li><strong>Call transcripts</strong> — created in memory during the call, delivered to
   your device through Firebase Cloud Messaging, and not stored on the server.</li>
-  <li><strong>AI scam check</strong> — for accounts where it is enabled, while a call is in
+  <li><strong>AI scam check</strong> — while a call is in
   progress (and once more when it ends) our server sends the most recent part of the call's
   transcript, up to the last five minutes, to Anthropic's AI models, which tell us whether
   the call looks like a scam. Only the transcript text is sent: no audio, and no phone
@@ -73,7 +85,8 @@ recording or monitoring laws in your jurisdiction.</p>
   server logs call metadata: the caller's phone number, your number, call times, the
   detected language, the length of the transcript, and, for calls flagged as scams, the
   scam type, score and the scam keywords that matched, and, for calls checked by the AI
-  scam check, its result and confidence score. Logs do not contain what was said.
+  scam check, its result and confidence score, and how many seconds of audio were sent for
+live transcription. Logs do not contain what was said.
   They are deleted automatically after at most 30 days.</li>
   <li><strong>Call delivery records</strong> — for each call forwarded to VocaGuard, we
   record your number and when the call reached your phone, rang, was answered, declined or
@@ -116,8 +129,9 @@ recording or monitoring laws in your jurisdiction.</p>
   phone number, so that one person can't count twice; the code can't be turned back into
   your number. A domain reported by several different users is shown as dangerous to all
   VocaGuard users.</li>
-  <li><strong>Contacts</strong> — used on your device to skip known contacts and show
-  caller names. Your contact list is never sent to our server.</li>
+  <li><strong>Contacts</strong> — used on your device to show caller names and to tell our
+  server whether a caller is one of your contacts (see Live transcription above). Your
+  contact list, names and numbers are never sent to our server.</li>
   <li><strong>Settings and Family Guard contacts</strong> — stored on your device.</li>
 </ul>
 
@@ -139,11 +153,14 @@ recording or monitoring laws in your jurisdiction.</p>
   advertising ID in Android Settings → Privacy → Ads.</li>
   <li><strong>Google Play</strong> — handles subscriptions and payments. We do not
   receive your payment details.</li>
-  <li><strong>Anthropic</strong> — provides the AI models used by the AI scam check. For
-  accounts where the check is enabled, Anthropic receives the transcript text described in
-  Section 2, from our server only, never with phone numbers or account details. Under its
+  <li><strong>Anthropic</strong> — provides the AI models used by the AI scam check.
+  Anthropic receives the transcript text described in Section 2, from our server only, never with phone numbers or account details. Under its
   commercial terms, Anthropic processes this data to provide the service to us and does
   not use it to train its models.</li>
+  <li><strong>Google Cloud Speech-to-Text</strong> — converts call audio to text live, for
+  callers who are not in your contacts, as described in Section 2. Google receives the
+  audio only, from our server, in the EU, and processes it only to return the text to us,
+  without storing it or using it to improve its services.</li>
   <li><strong>Google Web Risk</strong> — our server sends it links from your messages
   (not those to well-known official sites) to check them against Google's lists of
   phishing and malware sites. Google receives the link only, from our server, never
@@ -171,8 +188,9 @@ us.</p>
   <li><strong>NOTIFICATION LISTENER</strong> (optional) — scan incoming message
   notifications for scams on your device and check the links in them, as described in
   Section 2.</li>
-  <li><strong>READ_CONTACTS</strong> (optional) — skip known contacts and show caller
-  names.</li>
+  <li><strong>READ_CONTACTS</strong> (optional) — show caller names, and tell our server
+  whether a caller is one of your contacts, so live transcription is used only for
+  unknown callers.</li>
   <li><strong>SYSTEM_ALERT_WINDOW</strong> (optional) — show a warning on top of other
   apps when a scam is detected.</li>
   <li><strong>INTERNET, RECEIVE_BOOT_COMPLETED, foreground services</strong> — connect to
@@ -183,7 +201,8 @@ us.</p>
 
 <h2>5. Data Retention &amp; Deletion</h2>
 <ul>
-  <li><strong>Call audio and transcripts</strong> — not stored on our server. Transcript
+  <li><strong>Call audio and transcripts</strong> — not stored on our server. Audio sent
+  to Google for live transcription is not stored by Google. Transcript
   text sent to Anthropic for the AI scam check is kept by Anthropic only as its commercial
   terms allow, and is not used to train its models.</li>
   <li><strong>Server logs</strong> — deleted automatically after at most 30 days.</li>
@@ -226,7 +245,7 @@ attempts.</p>
 bases:</p>
 <ul>
   <li><strong>Providing the service to you</strong> (contract) — your account data,
-  call routing, alerts, transcripts, the AI scam check, message and link checking you
+  call routing, alerts, transcripts, live transcription, the AI scam check, message and link checking you
   turn on, and
   Family Guard alerts you set up.</li>
   <li><strong>Legitimate interests</strong> — analysing calls made to VocaGuard users in
@@ -239,7 +258,7 @@ bases:</p>
 </ul>
 
 <h2>8. International Transfers</h2>
-<p>Our server is in Germany (EU). Some providers listed in Section 3 (for example
+<p>Our server is in Germany (EU), and live transcription by Google runs in the EU. Some providers listed in Section 3 (for example
 Google, Twilio, Tenjin and Anthropic) may process data in the United States or other
 countries.
 Where data leaves the EU, we rely on the provider's safeguards approved under GDPR, such
@@ -248,10 +267,11 @@ recognised by the European Commission as providing adequate protection.</p>
 
 <h2>9. If You Called a VocaGuard User</h2>
 <p>If you called someone who uses VocaGuard, your call was forwarded to our server by
-their choice. Your speech was converted to text in memory to check it for scam patterns;
-the audio was not stored, and the text was delivered only to the VocaGuard user's phone
-and, if the AI scam check was on for that user, checked by our AI provider (Anthropic)
-without your phone number.
+their choice. Your speech was converted to text to check it for scam patterns, by our server or,
+if you are not in that user's contacts, live by Google Cloud Speech-to-Text in the EU
+during the first minutes of the call. The audio was not stored by us or by Google, and the
+text was delivered only to the VocaGuard user's phone and checked by our AI provider
+(Anthropic), in both cases without your phone number.
 Our server logs keep your phone number and the call time for up to 30 days. You can ask
 us about this processing, ask us to delete your number from our logs, or object to it,
 by emailing <strong>support@vocaguard.com</strong> with your phone number.</p>
