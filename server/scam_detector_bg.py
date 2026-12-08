@@ -111,14 +111,18 @@ def _recvall(sock, n):
     return buf
 
 
-def _whisper_rpc(audio_np, language, timeout=120):
+def _whisper_rpc(audio_np, language, hint=None, timeout=120):
     """Send one audio chunk to the shared Whisper service; returns
-    {'text','language','language_probability'}. Raises on connection failure."""
+    {'text','language','language_probability'}. Raises on connection failure.
+    hint: optional (allowed_languages, default_language) used while language is None."""
     s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
     s.settimeout(timeout)
     try:
         s.connect(WHISPER_SOCK)
-        req = pickle.dumps({"audio": audio_np, "language": language})
+        payload = {"audio": audio_np, "language": language}
+        if hint:
+            payload["allowed_languages"], payload["default_language"] = hint
+        req = pickle.dumps(payload)
         s.sendall(struct.pack(">I", len(req)) + req)
         n = struct.unpack(">I", _recvall(s, 4))[0]
         return pickle.loads(_recvall(s, n))
@@ -133,9 +137,20 @@ def _whisper_rpc(audio_np, language, timeout=120):
 # ---------------------------------------------------------------------------
 JUDGE_SOCK         = "/var/lib/asterisk/judge.sock"
 JUDGE_NUMBERS_FILE = "/opt/vocaguard/llm_judge_numbers.txt"
-JUDGE_EVERY_S      = 16
+JUDGE_EVERY_S      = 16   # fallback cadence; normally runs as soon as a Whisper chunk lands
 JUDGE_LONG_WINDOW_S = 300
 JUDGE_MIN_CHARS    = 40
+
+# Israeli users: calls are Hebrew, Russian, Arabic or English. Limiting Whisper's
+# language detection to these (Hebrew unless another clearly wins) stops the first
+# chunk being wasted on a wrong guess (12-07: Hebrew chunk 1 detected as "en" 0.29).
+IL_LANGUAGE_HINT = (["he", "ru", "ar", "en"], "he")
+
+
+def is_israeli_number(number: str) -> bool:
+    """+972…/972…, local 0XXXXXXXXX, or 9 digits without the leading 0 (DIDWW)."""
+    d = "".join(c for c in (number or "") if c.isdigit())
+    return (d.startswith("972") and len(d) >= 11) or            (d.startswith("0") and len(d) == 10 and not d.startswith("00")) or            (len(d) == 9 and d[0] in "23456789")
 
 
 def judge_enabled_for(user_phone: str) -> bool:
@@ -258,6 +273,9 @@ def main():
     # to every subsequent chunk — per-chunk auto-detect on short 8kHz telephony
     # audio mis-fires (it has guessed Swedish on Hebrew/English calls), garbling output.
     locked_language = None
+    lang_hint = IL_LANGUAGE_HINT if is_israeli_number(user_phone) else None
+    if lang_hint:
+        log.info("BG: Israeli user — language detection limited to he/ru/ar/en (default he)")
 
     # No timeout alert — let the detector analyse the full call.
     # A blanket 20s fallback caused false positives on every legitimate call.
@@ -319,6 +337,7 @@ def main():
     log.info(f"BG: LLM judge {'ON' if use_judge else 'off'} for this call")
 
     judge_seen = [0]   # text_seq value at the last judge check
+    judge_wake = threading.Event()   # set when a Whisper chunk lands
 
     def judge_check(label) -> None:
         """One LLM judge check if new text arrived since the last one."""
@@ -343,8 +362,12 @@ def main():
                                 caller_number, r.get("confidence", 0.9))
 
     def _judge_worker():
-        while not call_done.wait(JUDGE_EVERY_S):
-            if alerted:
+        # Check as soon as each Whisper chunk arrives (it was a fixed 16 s timer,
+        # adding up to 16 s to every alert); the timer remains for Vosk-only text.
+        while not call_done.is_set():
+            judge_wake.wait(JUDGE_EVERY_S)
+            judge_wake.clear()
+            if alerted or call_done.is_set():
                 return
             judge_check("live")
 
@@ -376,7 +399,7 @@ def main():
                 )
                 # language=locked_language once locked (else auto-detect). Gentler
                 # VAD padding (speech_pad_ms) so word edges aren't clipped.
-                resp = _whisper_rpc(audio_np, locked_language)
+                resp = _whisper_rpc(audio_np, locked_language, lang_hint)
                 info_lang = resp.get("language")
                 info_prob = resp.get("language_probability", 0.0) or 0.0
                 if locked_language is None and info_lang and info_prob >= 0.7:
@@ -393,6 +416,7 @@ def main():
                                      "excluding English-Vosk garbage from detection")
                     add_text(text, f"ML({lang})")
                     check_and_alert("whisper-ml")
+                    judge_wake.set()
             except Exception as e:
                 log.warning(f"BG Whisper thread error: {e}")
             finally:
@@ -461,6 +485,7 @@ def main():
         log.info(f"BG audio closed: {e}")
 
     call_done.set()   # stops the LLM judge thread
+    judge_wake.set()
 
     # Final flush
     final_en = json.loads(rec_en.FinalResult()).get("text", "").strip()

@@ -29,7 +29,8 @@ log = logging.getLogger("judge")
 
 # Old app builds only know the original ScamType names; an unknown name makes the
 # app drop the type, so map the newer ones to a type every build understands.
-_TYPE_FOR_APP = {"FAMILY_EMERGENCY": "SOCIAL_ENGINEERING", "NONE": "UNKNOWN"}
+# The app has had a FAMILY_EMERGENCY type since build 45 (1.0.33).
+_TYPE_FOR_APP = {"NONE": "UNKNOWN"}
 
 _spend = {"day": date.today(), "usd": 0.0}
 _spend_lock = threading.Lock()
