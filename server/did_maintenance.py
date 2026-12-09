@@ -77,10 +77,7 @@ def send_uninstall_sms(newly: list, checked: int):
                        f"Uninstall SMS NOT sent - check FCM / service account first.")
         return
     import leave_survey
-    from twilio.rest import Client
-    sid      = open("/opt/vocaguard/twilio_sid.txt").read().strip()
-    tok      = open("/opt/vocaguard/twilio_token.txt").read().strip()
-    from_num = open("/opt/vocaguard/twilio_number.txt").read().strip()
+    import sms_sender
     for phone, token in newly:
         try:
             conn = sqlite3.connect(DB_PATH, timeout=30)
@@ -98,8 +95,7 @@ def send_uninstall_sms(newly: list, checked: int):
             if not digits.startswith("972"):
                 log.info("uninstall SMS skipped for non-IL …%s", digits[-4:])
                 continue
-            m = Client(sid, tok).messages.create(to=f"+{digits}", from_=from_num,
-                                                 body=leave_survey.sms_body(link))
+            m = sms_sender.send(f"+{digits}", leave_survey.sms_body(link))
             log.info("uninstall SMS sent to …%s survey=%s sid=%s", digits[-4:], bool(link), m.sid)
         except Exception as e:
             log.error("uninstall SMS failed for …%s: %s", phone[-4:], e)
@@ -150,11 +146,8 @@ def send_admin_sms(body: str):
         log.warning("no %s — alert not sent: %s", ADMIN_PHONE_FILE, body)
         return
     try:
-        from twilio.rest import Client
-        sid      = open("/opt/vocaguard/twilio_sid.txt").read().strip()
-        tok      = open("/opt/vocaguard/twilio_token.txt").read().strip()
-        from_num = open("/opt/vocaguard/twilio_number.txt").read().strip()
-        m = Client(sid, tok).messages.create(to=admin, from_=from_num, body=body)
+        import sms_sender
+        m = sms_sender.send(admin, body)
         log.info("admin SMS sent sid=%s", m.sid)
     except Exception as e:
         log.error("admin SMS failed: %s", e)

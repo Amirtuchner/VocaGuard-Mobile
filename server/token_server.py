@@ -13,6 +13,7 @@ Endpoints:
 """
 import os, ssl, json, re, socket, logging, sqlite3, secrets, subprocess, threading, time
 import leave_survey
+import sms_sender   # "VocaGuard" as sender for Israeli numbers, the Twilio number otherwise
 from http.server import HTTPServer, BaseHTTPRequestHandler
 from socketserver import ThreadingMixIn
 
@@ -1141,9 +1142,8 @@ def send_sms_code(phone: str, fcm: str) -> None:
         conn.commit()
     finally:
         conn.close()
-    from twilio.rest import Client
     body = f"VocaGuard code: {code}\nקוד האימות שלך ב-VocaGuard: {code}"
-    sms = Client(TWILIO_SID, TWILIO_TOKEN).messages.create(to="+" + phone, from_=TWILIO_NUMBER, body=body)
+    sms = sms_sender.send("+" + phone, body)
     log.info("verification SMS to %s sid=%s", phone, sms.sid)
 
 
@@ -2049,10 +2049,7 @@ class Handler(BaseHTTPRequestHandler):
                     return
                 def _do_sms():
                     try:
-                        from twilio.rest import Client
-                        sms = Client(TWILIO_SID, TWILIO_TOKEN).messages.create(
-                            to=to_number, from_=TWILIO_NUMBER, body=message[:320]
-                        )
+                        sms = sms_sender.send(to_number, message[:320])
                         log.info("Twilio SMS SID %s to %s", sms.sid, to_number)
                     except Exception as ex:
                         log.error("alert_caregiver twilio error: %s", ex)

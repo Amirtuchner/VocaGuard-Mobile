@@ -7,6 +7,7 @@
 """
 import sys, os, json, subprocess, re, sqlite3, time
 import leave_survey
+import sms_sender   # "VocaGuard" as sender for Israeli numbers, the Twilio number otherwise
 import firebase_admin
 from firebase_admin import credentials, messaging
 
@@ -131,15 +132,11 @@ def _handle_deleted_number(diversion_number: str, called_did: str) -> bool:
 
 def _send_deleted_sms(phone_digits: str):
     try:
-        sid      = open("/opt/vocaguard/twilio_sid.txt").read().strip()
-        tok      = open("/opt/vocaguard/twilio_token.txt").read().strip()
-        from_num = open("/opt/vocaguard/twilio_number.txt").read().strip()
-        from twilio.rest import Client
         body = ("VocaGuard: your VocaGuard account was deleted, but your phone is still "
                 "forwarding calls to VocaGuard, so callers can't reach you. To fix it, "
                 "dial ##002# from your phone, or turn off Call forwarding in your "
                 "phone's call settings.")
-        sms = Client(sid, tok).messages.create(to=f"+{phone_digits}", from_=from_num, body=body)
+        sms = sms_sender.send(f"+{phone_digits}", body)
         _log(f"deleted-account SMS sent to …{phone_digits[-4:]} sid={sms.sid}")
     except Exception as e:
         _log(f"deleted-account SMS error: {e}")
@@ -269,12 +266,8 @@ def _send_uninstall_sms(phone_digits: str, link: str | None = None):
     a stale token on an installed app (the app re-registers on token rotation,
     which clears the flag server-side)."""
     try:
-        sid      = open("/opt/vocaguard/twilio_sid.txt").read().strip()
-        tok      = open("/opt/vocaguard/twilio_token.txt").read().strip()
-        from_num = open("/opt/vocaguard/twilio_number.txt").read().strip()
-        from twilio.rest import Client
         body = leave_survey.sms_body(link)
-        sms = Client(sid, tok).messages.create(to=f"+{phone_digits}", from_=from_num, body=body)
+        sms = sms_sender.send(f"+{phone_digits}", body)
         _log(f"uninstall SMS sent to +{phone_digits} survey={bool(link)} sid={sms.sid}")
     except Exception as e:
         _log(f"uninstall SMS error: {e}")
@@ -478,14 +471,10 @@ def _local_time(phone_digits: str, ts: float) -> str:
 
 def _send_missed_sms(phone_digits: str, caller: str, pushed_at: float) -> bool:
     try:
-        sid      = open("/opt/vocaguard/twilio_sid.txt").read().strip()
-        tok      = open("/opt/vocaguard/twilio_token.txt").read().strip()
-        from_num = open("/opt/vocaguard/twilio_number.txt").read().strip()
-        from twilio.rest import Client
         body = (f"VocaGuard: you missed a call from {_format_caller(caller)}{_local_time(phone_digits, pushed_at)}. "
                 "It couldn't reach the VocaGuard app on your phone. "
                 "Please open VocaGuard so your calls ring again.")
-        sms = Client(sid, tok).messages.create(to=f"+{phone_digits}", from_=from_num, body=body)
+        sms = sms_sender.send(f"+{phone_digits}", body)
         _log(f"missed-call SMS sent to +{phone_digits[:5]}… sid={sms.sid}")
         return True
     except Exception as e:
