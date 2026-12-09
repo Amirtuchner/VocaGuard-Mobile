@@ -19,6 +19,9 @@
     <string name="paywall_subscribe">Subscribe</string>
     <string name="paywall_price_fallback">$4.99/month · cancel any time</string>
     <string name="paywall_restore">Restore purchase</string>
+    <string name="paywall_restore_found">Your subscription is active again.</string>
+    <string name="paywall_restore_none">No VocaGuard subscription was found on the Google account signed in to Google Play on this phone.</string>
+    <string name="paywall_restore_error">Couldn\'t reach Google Play. Check your internet connection and try again.</string>
     <string name="leave_dialog_title">Leave VocaGuard?</string>
     <string name="leave_dialog_body">We\'ll turn off call forwarding so your calls reach you normally, delete your account from our server, and then Android will ask you to confirm removing the app.</string>
     <string name="leave_come_back">You can download VocaGuard again any time from Google Play.</string>

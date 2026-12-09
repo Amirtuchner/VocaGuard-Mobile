@@ -177,6 +177,9 @@
     <string name="paywall_feature_senior">Режим для пожилых с упрощённым интерфейсом</string>
     <string name="paywall_price_fallback">$4.99 в месяц · отмена в любой момент</string>
     <string name="paywall_restore">Восстановить покупку</string>
+    <string name="paywall_restore_found">Ваша подписка снова активна.</string>
+    <string name="paywall_restore_none">В аккаунте Google, с которым вы вошли в Google Play на этом телефоне, подписка VocaGuard не найдена.</string>
+    <string name="paywall_restore_error">Не удалось связаться с Google Play. Проверьте подключение к интернету и попробуйте снова.</string>
     <string name="leave_dialog_title">Покинуть VocaGuard?</string>
     <string name="leave_dialog_body">Мы отключим переадресацию, чтобы звонки снова приходили к вам как обычно, удалим ваш аккаунт с нашего сервера, а затем Android попросит подтвердить удаление приложения.</string>
     <string name="leave_come_back">Вы можете снова скачать VocaGuard в любое время в Google Play.</string>

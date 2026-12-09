@@ -177,6 +177,9 @@
     <string name="paywall_feature_senior">وضع كبار السن بواجهة مبسّطة</string>
     <string name="paywall_price_fallback">‎$4.99 شهرياً · الإلغاء في أي وقت</string>
     <string name="paywall_restore">استعادة الشراء</string>
+    <string name="paywall_restore_found">اشتراكك نشط مرة أخرى.</string>
+    <string name="paywall_restore_none">لم يُعثر على اشتراك VocaGuard في حساب Google المسجّل في Google Play على هذا الهاتف.</string>
+    <string name="paywall_restore_error">تعذّر الاتصال بـ Google Play. تحقّق من اتصالك بالإنترنت وحاول مرة أخرى.</string>
     <string name="leave_dialog_title">مغادرة VocaGuard؟</string>
     <string name="leave_dialog_body">سنوقف تحويل المكالمات لتصلك مكالماتك كالمعتاد، ونحذف حسابك من خادمنا، ثم سيطلب منك Android تأكيد إزالة التطبيق.</string>
     <string name="leave_come_back">يمكنك تنزيل VocaGuard مرة أخرى في أي وقت من Google Play.</string>

@@ -167,7 +167,7 @@ class MainActivity : ComponentActivity() {
                         var showLeave by remember { mutableStateOf(false) }
                         PaywallScreen(
                             onSubscribeClick = { billing.startSubscriptionFlow(this@MainActivity) },
-                            onRestoreClick   = { billing.refresh() },
+                            onRestoreClick   = { billing.restore(this@MainActivity) },
                             priceLine        = priceLine,
                             onRedeemCode     = { code -> billing.redeemReviewerCode(code) },
                             onLeaveClick     = { showLeave = true },
@@ -186,7 +186,7 @@ class MainActivity : ComponentActivity() {
                         }
                         PaywallScreen(
                             onSubscribeClick = { billing.startSubscriptionFlow(this@MainActivity) },
-                            onRestoreClick   = { billing.refresh() },
+                            onRestoreClick   = { billing.restore(this@MainActivity) },
                             priceLine        = priceLine,
                             onRedeemCode     = { code -> billing.redeemReviewerCode(code) },
                             onLeaveClick     = { subscribeOfferDays.value = null },

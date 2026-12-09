@@ -338,6 +338,39 @@ class BillingManager private constructor(private val context: Context) :
         }
     }
 
+    /** "Restore purchase": ask Play again and ALWAYS tell the user the result (it
+     *  used to re-check silently, so with no subscription found it looked broken). */
+    fun restore(ctx: Context) {
+        scope.launch {
+            val msg = try {
+                if (!billingClient.isReady) {
+                    connect()
+                    kotlinx.coroutines.withTimeoutOrNull(10_000) {
+                        while (!billingClient.isReady) kotlinx.coroutines.delay(200)
+                    }
+                }
+                if (!billingClient.isReady) io.vocaguard.R.string.paywall_restore_error
+                else {
+                    val r = billingClient.queryPurchasesAsync(
+                        QueryPurchasesParams.newBuilder().setProductType(BillingClient.ProductType.SUBS).build())
+                    if (r.billingResult.responseCode != BillingClient.BillingResponseCode.OK) {
+                        io.vocaguard.R.string.paywall_restore_error
+                    } else {
+                        refreshStatus()
+                        if (_status.value == SubscriptionStatus.Active) io.vocaguard.R.string.paywall_restore_found
+                        else io.vocaguard.R.string.paywall_restore_none
+                    }
+                }
+            } catch (e: Exception) {
+                io.vocaguard.R.string.paywall_restore_error
+            }
+            kotlinx.coroutines.withContext(Dispatchers.Main) {
+                android.widget.Toast.makeText(ctx, io.vocaguard.LocaleHelper.text(ctx, msg),
+                    android.widget.Toast.LENGTH_LONG).show()
+            }
+        }
+    }
+
     /** Re-query subscription state — call from onResume to catch external cancellations. */
     fun refresh() {
         if (billingClient.isReady) {

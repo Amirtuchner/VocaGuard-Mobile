@@ -148,7 +148,7 @@ fun OnboardingScreen(
         val activity = context as? android.app.Activity
         PaywallScreen(
             onSubscribeClick = { activity?.let { billing.startSubscriptionFlow(it) } },
-            onRestoreClick   = { billing.refresh() },
+            onRestoreClick   = { billing.restore(context) },
             priceLine        = priceLine,
             onRedeemCode     = { code -> billing.redeemReviewerCode(code) },
             // Nothing is switched on yet (no forwarding), so "not now" just closes.
