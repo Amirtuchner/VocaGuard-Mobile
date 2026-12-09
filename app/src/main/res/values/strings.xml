@@ -85,6 +85,8 @@
     <string name="ob_battery_warn_title">Keep VocaGuard working?</string>
     <string name="ob_battery_warn_body">If you skip this, Android may put VocaGuard to sleep to save battery — and it could miss scam calls. We strongly recommend allowing it.</string>
     <string name="ob_language">Language</string>
+    <string name="ob_senior_title">Larger text, simpler screens</string>
+    <string name="ob_senior_body">Easier to read and use. Recommended for older users. You can change it later in Settings.</string>
     <string name="ob_welcome_title">Welcome to VocaGuard</string>
     <string name="ob_welcome_body">VocaGuard listens to calls from unknown numbers and warns you the moment it hears a scam.</string>
     <string name="ob_privacy_promise">Your privacy is protected. VocaGuard never uploads, sells, or shares your contacts — they stay on your phone. We only ask for the permissions needed to screen and connect your calls, and nothing more.</string>
@@ -576,4 +578,15 @@
     <string name="pm_ch">Call Protection</string>
     <string name="pm_title">VocaGuard — Scam protection active</string>
     <string name="pm_text">Monitoring your calls for scams</string>
+    <string name="st_fwd_turning_off">Turning off call forwarding…</string>
+    <string name="st_fwd_off_failed">Couldn\'t turn off call forwarding. Dial %1$s from your phone, then try again.</string>
+    <string name="st_deleting">Deleting your account…</string>
+    <string name="st_delete_no_server">Couldn\'t reach the VocaGuard server, so your account wasn\'t deleted. Check your internet connection and try again.</string>
+    <string name="st_deleted">Your account has been deleted.</string>
+    <string name="st_import_ok">Settings restored successfully</string>
+    <string name="st_import_bad">Invalid backup file</string>
+    <string name="st_checking">Checking…</string>
+    <string name="hist_btn_safe">Safe</string>
+    <string name="hist_btn_add">Add</string>
+    <string name="hist_btn_call">Call</string>
 </resources>

@@ -1,5 +1,6 @@
 package io.vocaguard.ui
 
+import androidx.compose.foundation.clickable
 import android.content.Intent
 import io.vocaguard.R
 import androidx.compose.ui.res.stringResource
@@ -79,6 +80,10 @@ private fun isBatteryUnrestricted(context: android.content.Context): Boolean {
 fun OnboardingScreen(
     permissionsManager: PermissionsManager,
     viewModel: SettingsViewModel = viewModel(),
+    // Senior Mode (large text, simpler screens), offered on the first page so the
+    // rest of setup is already large (2026-12-09). Lives in MainActivity's theme.
+    seniorMode: Boolean = false,
+    onSeniorModeChange: (Boolean) -> Unit = {},
     onFinish: () -> Unit
 ) {
     var step by remember { mutableStateOf(0) }
@@ -256,7 +261,9 @@ fun OnboardingScreen(
             when (step) {
                 0 -> TermsStep(
                     accepted       = termsAccepted,
-                    onAcceptChange = { termsAccepted = it }
+                    onAcceptChange = { termsAccepted = it },
+                    seniorMode     = seniorMode,
+                    onSeniorModeChange = onSeniorModeChange,
                 )
                 PERMISSIONS_STEP -> PermissionsStep(
                     allGranted    = missingPerms.isEmpty(),
@@ -396,7 +403,12 @@ fun OnboardingScreen(
 // ── Step composables ──────────────────────────────────────────────────────────
 
 @Composable
-private fun TermsStep(accepted: Boolean, onAcceptChange: (Boolean) -> Unit) {
+private fun TermsStep(
+    accepted: Boolean,
+    onAcceptChange: (Boolean) -> Unit,
+    seniorMode: Boolean,
+    onSeniorModeChange: (Boolean) -> Unit,
+) {
     val scrollState = rememberScrollState()
     // The whole step scrolls: its content (privacy card + full terms + consent row +
     // staff field) is taller than the fixed step area, and the parent Box centers an
@@ -440,6 +452,29 @@ private fun TermsStep(accepted: Boolean, onAcceptChange: (Boolean) -> Unit) {
                                        else MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 ) { Text(label, style = MaterialTheme.typography.labelMedium) }
+            }
+        }
+
+        // Large text & simpler screens: right under the language, before anything
+        // to read, so an older user gets big text for the whole setup.
+        Card(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable { onSeniorModeChange(!seniorMode) },
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(R.string.ob_senior_title), style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.ob_senior_body), style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                Spacer(Modifier.width(12.dp))
+                Switch(checked = seniorMode, onCheckedChange = onSeniorModeChange)
             }
         }
 
@@ -775,65 +810,6 @@ private fun RegistrationStep(
                     else         -> MaterialTheme.colorScheme.onSurfaceVariant
                 },
                 textAlign = TextAlign.Center
-            )
-        }
-    }
-}
-
-@Composable
-private fun CallForwardingStep(
-    activationCode: String,
-    isVerizon: Boolean,
-    isEnabled: Boolean,
-    onDial: () -> Unit,
-    onToggle: (Boolean) -> Unit
-) {
-    val code = activationCode
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(16.dp)
-    ) {
-        StepIcon(icon = Icons.Default.PhoneForwarded, isDone = isEnabled)
-        Text(
-            text = "Enable Call Forwarding",
-            style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.Bold,
-            textAlign = TextAlign.Center
-        )
-        Text(
-            text = if (isVerizon)
-                "Forward your incoming calls through VocaGuard's server so scammer voices can be analyzed in real time. After dialing, wait for the confirmation tone, then hang up."
-            else
-                "Forward your incoming calls through VocaGuard's server so scammer voices can be analyzed in real time.",
-            style = MaterialTheme.typography.bodyLarge,
-            textAlign = TextAlign.Center,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Surface(
-            color = MaterialTheme.colorScheme.surfaceVariant,
-            shape = MaterialTheme.shapes.medium
-        ) {
-            Text(
-                text = code,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.padding(horizontal = 24.dp, vertical = 12.dp)
-            )
-        }
-        Button(onClick = onDial, modifier = Modifier.fillMaxWidth()) {
-            Icon(Icons.Default.Call, contentDescription = null, modifier = Modifier.size(18.dp))
-            Spacer(Modifier.width(8.dp))
-            Text("Dial Now")
-        }
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Checkbox(checked = isEnabled, onCheckedChange = onToggle)
-            Spacer(Modifier.width(8.dp))
-            Text(
-                text = "I've dialled the code and call forwarding is active",
-                style = MaterialTheme.typography.bodyMedium
             )
         }
     }

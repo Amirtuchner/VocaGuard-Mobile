@@ -638,7 +638,7 @@ fun TranscriptCard(
                             )
                         }
                         Text(
-                            text = "Safe",
+                            text = stringResource(R.string.hist_btn_safe),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -678,7 +678,7 @@ fun TranscriptCard(
                             )
                         }
                         Text(
-                            text = "Add",
+                            text = stringResource(R.string.hist_btn_add),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -699,7 +699,7 @@ fun TranscriptCard(
                             )
                         }
                         Text(
-                            text = "Call",
+                            text = stringResource(R.string.hist_btn_call),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )

@@ -116,6 +116,8 @@
     <string name="ob_forwarding_on">הפניית השיחות פעילה ✓</string>
     <string name="ob_fullscreen_hint">עוד דבר אחד: לאפשר לשיחות להופיע על מסך הנעילה.</string>
     <string name="ob_language">שפה</string>
+    <string name="ob_senior_title">טקסט גדול ומסכים פשוטים</string>
+    <string name="ob_senior_body">קל יותר לקרוא ולהשתמש. מומלץ למבוגרים. אפשר לשנות בהמשך בהגדרות.</string>
     <string name="ob_later_in_settings">אפשר להפעיל את אלה מאוחר יותר בהגדרות.</string>
     <string name="ob_manual_hint">או להזין את המספר שלך – נשלח אליך קוד ב-SMS לאישור.</string>
     <string name="ob_open_settings_allow">פתיחת ההגדרות לאישור</string>
@@ -578,4 +580,15 @@
     <string name="pm_ch">הגנת שיחות</string>
     <string name="pm_title">VocaGuard – ההגנה מפני הונאות פעילה</string>
     <string name="pm_text">בודק את השיחות שלך כדי לזהות הונאות</string>
+    <string name="st_fwd_turning_off">מבטלים את העברת השיחות…</string>
+    <string name="st_fwd_off_failed">לא הצלחנו לבטל את העברת השיחות. חייגו %1$s מהטלפון ונסו שוב.</string>
+    <string name="st_deleting">מוחקים את החשבון שלך…</string>
+    <string name="st_delete_no_server">לא הצלחנו להתחבר לשרת של VocaGuard, ולכן החשבון לא נמחק. בדקו את החיבור לאינטרנט ונסו שוב.</string>
+    <string name="st_deleted">החשבון שלך נמחק.</string>
+    <string name="st_import_ok">ההגדרות שוחזרו בהצלחה</string>
+    <string name="st_import_bad">קובץ גיבוי לא תקין</string>
+    <string name="st_checking">בודקים…</string>
+    <string name="hist_btn_safe">בטוח</string>
+    <string name="hist_btn_add">הוספה</string>
+    <string name="hist_btn_call">התקשרות</string>
 </resources>

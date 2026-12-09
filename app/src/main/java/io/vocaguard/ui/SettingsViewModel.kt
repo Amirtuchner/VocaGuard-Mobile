@@ -276,10 +276,10 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
                 detectionSettings.enableVibration = v
                 _enableVibration.value = v
             }
-            _importResult.value = "Settings restored successfully"
+            _importResult.value = str(R.string.st_import_ok)
             true
         } catch (e: Exception) {
-            _importResult.value = "Invalid backup file"
+            _importResult.value = str(R.string.st_import_bad)
             false
         }
     }
@@ -322,7 +322,7 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
 
     fun checkForModelUpdate() {
         if (_modelUpdateStatus.value == "Checking…") return
-        _modelUpdateStatus.value = "Checking…"
+        _modelUpdateStatus.value = str(R.string.st_checking)
         viewModelScope.launch {
             val result = io.vocaguard.ml.ModelUpdateManager.getInstance(getApplication())
                 .checkAndDownload()
@@ -456,7 +456,7 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch {
             _forwardingCheck.value = null
             _accountBusy.value = true
-            _deleteDataStatus.value = "Turning off call forwarding…"
+            _deleteDataStatus.value = str(R.string.st_fwd_turning_off)
             val r = disableForwardingNow(code)
             _accountBusy.value = false
             when (r) {
@@ -509,12 +509,11 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
             _accountBusy.value = true
             try {
                 if (!forwardingOff && (sdm.isRegistered() || detectionSettings.callForwardingEnabled)) {
-                    _deleteDataStatus.value = "Turning off call forwarding…"
+                    _deleteDataStatus.value = str(R.string.st_fwd_turning_off)
                     when (disableForwardingNow()) {
                         ForwardingOff.FAILED -> {
                             _deleteDataStatus.value =
-                                "Couldn't turn off call forwarding. Dial ${sdm.getDeactivationCode(getApplication())} " +
-                                "from your phone, then try again."
+                                str(R.string.st_fwd_off_failed, sdm.getDeactivationCode(getApplication()))
                             return@launch
                         }
                         // Went through the dialer: only the user saw the carrier's answer.
@@ -528,16 +527,15 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
                     setCallForwardingEnabled(false)
                 }
                 if (forwardingOff) setCallForwardingEnabled(false)
-                _deleteDataStatus.value = "Deleting your account…"
+                _deleteDataStatus.value = str(R.string.st_deleting)
                 if (!sdm.deleteFromServer(reason, note)) {
                     _deleteDataStatus.value =
-                        "Couldn't reach the VocaGuard server, so your account wasn't deleted. " +
-                        "Check your internet connection and try again."
+                        str(R.string.st_delete_no_server)
                     return@launch
                 }
                 wipeLocalData()
                 _accountDeleted.value = true
-                _deleteDataStatus.value = "Your account has been deleted."
+                _deleteDataStatus.value = str(R.string.st_deleted)
                 // Start over at onboarding: its "Activate protection" registers AND turns
                 // forwarding back on. (Settings' "Register with Server" only registers, so
                 // re-registering there left forwarding off.) For uninstall, onboarding sits

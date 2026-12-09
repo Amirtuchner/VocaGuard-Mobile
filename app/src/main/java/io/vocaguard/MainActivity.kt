@@ -141,6 +141,11 @@ class MainActivity : ComponentActivity() {
                 when {
                     !onboardingDone -> OnboardingScreen(
                         permissionsManager = permissionsManager,
+                        seniorMode = seniorMode.value,
+                        onSeniorModeChange = {
+                            familySettings.seniorModeEnabled = it
+                            seniorMode.value = it
+                        },
                         onFinish = {
                             detectionSettings.onboardingComplete = true
                             detectionSettings.installTimestamp = System.currentTimeMillis()

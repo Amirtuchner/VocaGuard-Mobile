@@ -115,6 +115,8 @@
     <string name="ob_forwarding_on">تحويل المكالمات مفعّل ✓</string>
     <string name="ob_fullscreen_hint">أمر أخير: السماح بظهور المكالمات على شاشة القفل.</string>
     <string name="ob_language">اللغة</string>
+    <string name="ob_senior_title">نص أكبر وشاشات أبسط</string>
+    <string name="ob_senior_body">أسهل للقراءة والاستخدام. موصى به لكبار السن. يمكنك تغييره لاحقاً من الإعدادات.</string>
     <string name="ob_later_in_settings">يمكن تفعيل هذه لاحقاً من الإعدادات.</string>
     <string name="ob_manual_hint">أو يمكن إدخال رقمك – سنرسل رمزاً برسالة SMS للتأكيد.</string>
     <string name="ob_open_settings_allow">فتح الإعدادات للسماح</string>
@@ -591,4 +593,15 @@
     <string name="pm_ch">حماية المكالمات</string>
     <string name="pm_title">VocaGuard – الحماية من الاحتيال مفعّلة</string>
     <string name="pm_text">يفحص مكالماتك بحثاً عن الاحتيال</string>
+    <string name="st_fwd_turning_off">جارٍ إيقاف تحويل المكالمات…</string>
+    <string name="st_fwd_off_failed">تعذّر إيقاف تحويل المكالمات. اطلب %1$s من هاتفك ثم حاول مرة أخرى.</string>
+    <string name="st_deleting">جارٍ حذف حسابك…</string>
+    <string name="st_delete_no_server">تعذّر الاتصال بخادم VocaGuard، لذا لم يُحذف حسابك. تحقّق من اتصالك بالإنترنت وحاول مرة أخرى.</string>
+    <string name="st_deleted">تم حذف حسابك.</string>
+    <string name="st_import_ok">تمت استعادة الإعدادات بنجاح</string>
+    <string name="st_import_bad">ملف نسخ احتياطي غير صالح</string>
+    <string name="st_checking">جارٍ التحقق…</string>
+    <string name="hist_btn_safe">آمن</string>
+    <string name="hist_btn_add">إضافة</string>
+    <string name="hist_btn_call">اتصال</string>
 </resources>

@@ -760,7 +760,7 @@ private fun ActiveCallScreen(
                             (scamAlert.second * 100).toInt()
                         ),
                         color = Color(0xFFFFCDD2),
-                        fontSize = 13.sp,
+                        fontSize = 15.sp,
                         textAlign = TextAlign.Center
                     )
                     Text(
@@ -793,7 +793,7 @@ private fun ActiveCallScreen(
                 Text(displayNumber, color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.Bold)
             }
             Spacer(Modifier.height(8.dp))
-            Text(stringResource(R.string.call_monitoring), color = Color(0xFFAAAAAA), fontSize = 14.sp)
+            Text(stringResource(R.string.call_monitoring), color = Color(0xFFAAAAAA), fontSize = 16.sp)
         }
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -806,7 +806,7 @@ private fun ActiveCallScreen(
                         .fillMaxWidth()
                         .padding(horizontal = 48.dp)
                 ) {
-                    Text(stringResource(R.string.call_volume), color = Color(0xFFAAAAAA), fontSize = 12.sp)
+                    Text(stringResource(R.string.call_volume), color = Color(0xFFAAAAAA), fontSize = 14.sp)
                     Spacer(Modifier.height(6.dp))
                     LinearProgressIndicator(
                         progress = { volumeLevel },
@@ -821,8 +821,8 @@ private fun ActiveCallScreen(
             }
             if (connected) {
                 Row(
-                    horizontalArrangement = Arrangement.spacedBy(32.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                    horizontalArrangement = Arrangement.spacedBy(24.dp),
+                    verticalAlignment = Alignment.Top
                 ) {
                     // Speaker button
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -843,7 +843,7 @@ private fun ActiveCallScreen(
                         Spacer(Modifier.height(4.dp))
                         Text(
                             if (speakerOn) stringResource(R.string.call_speaker_on) else stringResource(R.string.call_speaker),
-                            color = Color.White, fontSize = 12.sp
+                            color = Color.White, fontSize = 15.sp, textAlign = TextAlign.Center, modifier = Modifier.widthIn(max = 100.dp)
                         )
                     }
                     // Record button
@@ -862,7 +862,7 @@ private fun ActiveCallScreen(
                         Text(
                             if (isRecording) stringResource(R.string.call_recording) else stringResource(R.string.call_record),
                             color = if (isRecording) Color(0xFFEF5350) else Color.White,
-                            fontSize = 12.sp
+                            fontSize = 15.sp, textAlign = TextAlign.Center, modifier = Modifier.widthIn(max = 100.dp)
                         )
                     }
                     // Keypad toggle — lets the user send DTMF tones (IVR menus,
@@ -879,7 +879,7 @@ private fun ActiveCallScreen(
                             Text("⌗", fontSize = 24.sp, color = Color.White)
                         }
                         Spacer(Modifier.height(4.dp))
-                        Text(stringResource(R.string.call_keypad), color = Color.White, fontSize = 12.sp)
+                        Text(stringResource(R.string.call_keypad), color = Color.White, fontSize = 15.sp, textAlign = TextAlign.Center, modifier = Modifier.widthIn(max = 100.dp))
                     }
                 }
                 Spacer(Modifier.height(20.dp))
@@ -907,7 +907,7 @@ private fun ActiveCallScreen(
             Spacer(Modifier.height(8.dp))
             Text(
                 if (connected) stringResource(R.string.call_end) else stringResource(R.string.call_cancel),
-                color = Color.White, fontSize = 12.sp
+                color = Color.White, fontSize = 16.sp
             )
         }
     }
@@ -995,7 +995,7 @@ private fun ConnectFailedScreen(
                 Text(stringResource(R.string.common_ok), fontSize = 16.sp, color = Color.White)
             }
             Spacer(Modifier.height(8.dp))
-            Text(stringResource(R.string.call_dismiss), color = Color.White, fontSize = 12.sp)
+            Text(stringResource(R.string.call_dismiss), color = Color.White, fontSize = 16.sp)
         }
     }
 }
@@ -1031,7 +1031,7 @@ private fun IncomingCallScreen(
                 Text(displayNumber, color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.Bold)
             }
             Spacer(Modifier.height(8.dp))
-            Text(stringResource(R.string.call_monitoring), color = Color(0xFFAAAAAA), fontSize = 14.sp)
+            Text(stringResource(R.string.call_monitoring), color = Color(0xFFAAAAAA), fontSize = 16.sp)
         }
 
         Row(
@@ -1050,7 +1050,7 @@ private fun IncomingCallScreen(
                     Text("X", fontSize = 24.sp, color = Color.White)
                 }
                 Spacer(Modifier.height(8.dp))
-                Text(stringResource(R.string.call_decline), color = Color.White, fontSize = 12.sp)
+                Text(stringResource(R.string.call_decline), color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
             }
 
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -1063,7 +1063,7 @@ private fun IncomingCallScreen(
                     Text("OK", fontSize = 20.sp, color = Color.White)
                 }
                 Spacer(Modifier.height(8.dp))
-                Text(stringResource(R.string.call_accept), color = Color.White, fontSize = 12.sp)
+                Text(stringResource(R.string.call_accept), color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
             }
         }
     }
