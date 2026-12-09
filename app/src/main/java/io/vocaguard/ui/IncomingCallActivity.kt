@@ -178,6 +178,14 @@ class IncomingCallActivity : ComponentActivity() {
      *  tapping it relaunched the original intent → rang again for a call long gone
      *  (2026-11-28). Inside MainActivity's task a plain finish() keeps the app's task. */
     private fun closeScreen() {
+        // Trial over, not subscribed, still set up: every call ends on the
+        // Subscribe / Leave screen (they can't keep free protection by ignoring it).
+        if (io.vocaguard.service.TrialEndLeave.isChoiceRequired(this)) {
+            try {
+                startActivity(Intent(this, io.vocaguard.MainActivity::class.java)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP))
+            } catch (_: Exception) { }
+        }
         if (isTaskRoot) finishAndRemoveTask() else finish()
     }
 

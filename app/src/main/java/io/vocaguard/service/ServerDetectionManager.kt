@@ -103,6 +103,8 @@ object ServerDetectionManager {
         val error: String        = "",
         /** Server's reason on a 401: [ERR_SMS_REQUIRED] / [ERR_VERIFICATION_REQUIRED]. */
         val errorCode: String    = "",
+        /** Server's `trial_active` (its own clock, reinstall-proof); null if absent. */
+        val trialActive: Boolean? = null,
     )
 
     /**
@@ -183,6 +185,7 @@ object ServerDetectionManager {
                     sipExtension = sipExt,
                     sipPassword  = sipPass,
                     didNumber    = didNumber,
+                    trialActive  = if (json.has("trial_active")) json.optBoolean("trial_active") else null,
                 )
             } catch (e: Exception) {
                 RegistrationResult(success = false, error = e.message ?: "Unknown error")

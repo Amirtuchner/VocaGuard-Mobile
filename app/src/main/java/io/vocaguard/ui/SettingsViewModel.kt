@@ -555,16 +555,13 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     }
 
     private suspend fun wipeLocalData() {
-        io.vocaguard.data.db.VocaGuardDatabase.getInstance(context).transcriptDao().clearAll()
-        sdm.clear()
-        detectionSettings.reset()
-        familySettings.reset()
+        io.vocaguard.service.TrialEndLeave.wipeLocalData(context)
+        io.vocaguard.service.TrialEndLeave.clear(context)
         _familyGuardEnabled.value = false
         _familyContacts.value = emptyList()
         _serverRegistered.value = false
         _serverSipExtension.value = ""
         _serverActivationCode.value = ""
-        io.vocaguard.service.VocaGuardSipManager.reinitialize(getApplication())
     }
 
     /** Cancel call forwarding: silent USSD first; if the carrier rejects that, dial the
@@ -1003,27 +1000,7 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
 
     @android.annotation.SuppressLint("MissingPermission")
     private suspend fun trySilentUssd(code: String): Boolean =
-        suspendCancellableCoroutine { cont ->
-            try {
-                val tm = context.getSystemService(android.telephony.TelephonyManager::class.java)
-                tm.sendUssdRequest(code, object : android.telephony.TelephonyManager.UssdResponseCallback() {
-                    override fun onReceiveUssdResponse(
-                        t: android.telephony.TelephonyManager, request: String, response: CharSequence
-                    ) {
-                        // A reply isn't a yes: carriers answer "Erasure unsuccessful" too.
-                        val failed = Regex("unsuccess|fail|error|not |denied|נכשל|שגיאה|не ",
-                            RegexOption.IGNORE_CASE).containsMatchIn(response)
-                        Log.i("VGAccount", "USSD $request reply='$response' failed=$failed")
-                        if (cont.isActive) cont.resume(!failed)
-                    }
-                    override fun onReceiveUssdResponseFailed(
-                        t: android.telephony.TelephonyManager, request: String, failureCode: Int
-                    ) { if (cont.isActive) cont.resume(false) }
-                }, android.os.Handler(android.os.Looper.getMainLooper()))
-            } catch (e: Exception) {
-                if (cont.isActive) cont.resume(false)
-            }
-        }
+        io.vocaguard.service.TrialEndLeave.sendSilentUssd(context, code)
 
     /** True while the Call Forwarding card is sending a code to the carrier. */
     private val _forwardingBusy = MutableStateFlow(false)

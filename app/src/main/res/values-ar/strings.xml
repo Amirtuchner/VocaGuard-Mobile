@@ -184,7 +184,9 @@
     <string name="leave_button">مغادرة</string>
     <string name="notif_ch_subscription">الاشتراك</string>
     <string name="trial_end_notif_title">انتهت الفترة التجريبية المجانية لـ VocaGuard</string>
-    <string name="trial_end_notif_body">افتح VocaGuard لتختار: الاشتراك للبقاء محمياً، أو المغادرة وسنوقف تحويل المكالمات نيابة عنك.</string>
+    <string name="trial_end_notif_body">انتهت الفترة التجريبية المجانية. افتح VocaGuard لتختار: الاشتراك للبقاء محمياً، أو المغادرة وسنوقف تحويل المكالمات ونحذف حسابك.</string>
+    <string name="trial_off_notif_title">تم إيقاف VocaGuard</string>
+    <string name="trial_off_notif_body">انتهت الفترة التجريبية المجانية، لذا أوقفنا تحويل المكالمات (تصلك مكالماتك كالمعتاد) وحذفنا حسابك. اضغط لإزالة التطبيق. يمكنك تنزيل VocaGuard مرة أخرى في أي وقت من Google Play.</string>
     <string name="paywall_trial_ended">انتهت الفترة التجريبية المجانية. اشترك لإكمال إعداد VocaGuard ومواصلة حماية مكالماتك.</string>
     <string name="paywall_not_now">ليس الآن</string>
     <string name="paywall_leave">مغادرة VocaGuard</string>

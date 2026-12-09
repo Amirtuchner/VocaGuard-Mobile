@@ -185,7 +185,9 @@
     <string name="leave_button">עזיבה</string>
     <string name="notif_ch_subscription">מינוי</string>
     <string name="trial_end_notif_title">תקופת הניסיון בחינם של VocaGuard הסתיימה</string>
-    <string name="trial_end_notif_body">פתחו את VocaGuard כדי לבחור: להירשם למינוי ולהמשיך להיות מוגנים, או לעזוב ואנחנו נבטל עבורכם את העברת השיחות.</string>
+    <string name="trial_end_notif_body">תקופת הניסיון בחינם הסתיימה. פתחו את VocaGuard כדי לבחור: להירשם למינוי ולהמשיך להיות מוגנים, או לעזוב ואנחנו נבטל את העברת השיחות ונמחק את החשבון.</string>
+    <string name="trial_off_notif_title">VocaGuard כובתה</string>
+    <string name="trial_off_notif_body">תקופת הניסיון בחינם הסתיימה, ולכן ביטלנו את העברת השיחות (השיחות מגיעות אליך כרגיל) ומחקנו את החשבון שלך. הקישו כדי להסיר את האפליקציה. אפשר להוריד את VocaGuard שוב בכל עת מ-Google Play.</string>
     <string name="paywall_trial_ended">תקופת הניסיון בחינם הסתיימה. כדי להשלים את ההגדרה של VocaGuard ולהמשיך להגן על השיחות שלך, יש להירשם למינוי.</string>
     <string name="paywall_not_now">לא עכשיו</string>
     <string name="paywall_leave">עזיבת VocaGuard</string>

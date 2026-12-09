@@ -93,13 +93,16 @@ class DidSyncWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ct
 
         val oldDid = ServerDetectionManager.getDidNumber().trimStart('+')
         val result = ServerDetectionManager.register(phone, fcmToken)
-        // Free trial over and not subscribed? Ask them to choose (subscribe or leave),
-        // even if they never open the app. Best-effort, never fails the sync.
-        try {
-            io.vocaguard.billing.BillingManager.getInstance(applicationContext)
-                .notifyTrialEndedIfDue(applicationContext)
-        } catch (e: Exception) {
-            Log.w(TAG, "trial check failed: ${e.message}")
+        // Free trial over (server's clock) and Play confirms no subscription: leave
+        // for them if forwarding can be turned off silently, else make them choose.
+        // Best-effort, never fails the sync.
+        if (result.success) {
+            try {
+                TrialEndLeave.runIfDue(applicationContext, result.trialActive)
+            } catch (e: Exception) {
+                Log.w(TAG, "trial-end check failed: ${e.message}")
+            }
+            if (!ServerDetectionManager.isRegistered()) return Result.success()  // left
         }
         if (!result.success) {
             Log.w(TAG, "re-register failed: ${result.error} ${result.errorCode}")
