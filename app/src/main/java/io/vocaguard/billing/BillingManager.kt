@@ -83,6 +83,25 @@ class BillingManager private constructor(private val context: Context) :
         return elapsedDays < TRIAL_DAYS
     }
 
+    /** Setup (onboarding), right after the number is registered: is this user's free
+     *  trial already used up, with no subscription? Then setup stops on the payment
+     *  screen BEFORE turning on call forwarding, and continues once they pay
+     *  (returning users, 2026-12-09). Trial start is the server's, which survives
+     *  reinstalls. If Play billing can't be reached, don't block setup. */
+    suspend fun needsPaymentNow(): Boolean {
+        if (isReviewerUnlocked() || io.vocaguard.BuildConfig.DEBUG) return false
+        if (trialActive()) return false
+        if (!billingClient.isReady) {
+            connect()
+            kotlinx.coroutines.withTimeoutOrNull(10_000) {
+                while (!billingClient.isReady) kotlinx.coroutines.delay(200)
+            }
+            if (!billingClient.isReady) return false
+        }
+        refreshStatus()
+        return _status.value == SubscriptionStatus.Expired
+    }
+
     /** Redeem an access code — the Google-review code OR the admin/employee key.
      *  Either grants free premium (persisted). Returns true if the code matched. */
     fun redeemReviewerCode(code: String): Boolean {

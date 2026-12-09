@@ -911,14 +911,13 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
                     _serverSipExtension.value = result.sipExtension
                     _serverActivationCode.value = sdm.getActivationCode(getApplication())
                     io.vocaguard.service.VocaGuardSipManager.reinitialize(getApplication())
-                    // Enable call forwarding (silent USSD → auto-dial fallback).
-                    if (enableForwardingNow()) {
-                        setCallForwardingEnabled(true)
-                        _serverRegStatus.value = str(R.string.st_protection_active)
-                    } else {
-                        _serverRegStatus.value =
-                            str(R.string.st_registered_tap_fwd)
+                    // Returning user whose free trial is already used up: payment
+                    // first, then call forwarding (continueAfterPayment).
+                    if (paymentGate()) {
+                        _serverIsRegistering.value = false
+                        return@launch
                     }
+                    turnOnForwardingAfterRegister()
                     _serverIsRegistering.value = false
                 }
             }
@@ -927,6 +926,45 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
                 ErrorReporter.report(getApplication(), "FCM token error: ${e.message}")
                 _serverIsRegistering.value = false
             }
+    }
+
+    /** Setup paused on the payment screen: the user's free trial is over and they
+     *  have no subscription. Forwarding stays off until they pay. */
+    private val _paymentRequired = MutableStateFlow(false)
+    val paymentRequired: StateFlow<Boolean> = _paymentRequired.asStateFlow()
+
+    /** True (and shows the payment screen) when setup must wait for payment. */
+    private suspend fun paymentGate(): Boolean {
+        if (!io.vocaguard.billing.BillingManager.getInstance(context).needsPaymentNow()) return false
+        _paymentRequired.value = true
+        _serverRegStatus.value = ""
+        return true
+    }
+
+    /** Call forwarding (silent USSD → auto-dial fallback) once registered. */
+    private suspend fun turnOnForwardingAfterRegister() {
+        if (enableForwardingNow()) {
+            setCallForwardingEnabled(true)
+            _serverRegStatus.value = str(R.string.st_protection_active)
+        } else {
+            _serverRegStatus.value = str(R.string.st_registered_tap_fwd)
+        }
+    }
+
+    /** They paid (or restored a purchase / entered a staff code): finish what setup
+     *  skipped — turn on call forwarding — and let onboarding carry on. */
+    fun continueAfterPayment() {
+        if (!_paymentRequired.value) return
+        _paymentRequired.value = false
+        viewModelScope.launch {
+            _serverIsRegistering.value = true
+            _serverRegStatus.value = str(R.string.st_activating)
+            try {
+                turnOnForwardingAfterRegister()
+            } finally {
+                _serverIsRegistering.value = false
+            }
+        }
     }
 
     /** Enable call forwarding. Tries a silent USSD first (works on some carriers);
@@ -998,6 +1036,7 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch {
             _forwardingBusy.value = true
             try {
+                if (paymentGate()) return@launch   // trial over, not paid: pay first
                 if (enableForwardingNow()) setCallForwardingEnabled(true)
             } finally {
                 _forwardingBusy.value = false

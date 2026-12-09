@@ -177,10 +177,12 @@
     <string name="paywall_feature_family">שומר המשפחה – עדכון אוטומטי של בני המשפחה</string>
     <string name="paywall_feature_history">היסטוריית שיחות מלאה עם תמלילים</string>
     <string name="paywall_feature_senior">מצב מבוגרים עם ממשק פשוט</string>
-    <string name="paywall_price_fallback">חודש חינם · אחר כך 4.99$ לחודש · אפשר לבטל בכל עת</string>
+    <string name="paywall_price_fallback">4.99$ לחודש · אפשר לבטל בכל עת</string>
     <string name="paywall_restore">שחזור רכישה</string>
+    <string name="paywall_trial_ended">תקופת הניסיון בחינם הסתיימה. כדי להשלים את ההגדרה של VocaGuard ולהמשיך להגן על השיחות שלך, יש להירשם למינוי.</string>
+    <string name="paywall_not_now">לא עכשיו</string>
     <string name="paywall_leave">לא עכשיו. ביטול העברת השיחות והסרת VocaGuard</string>
-    <string name="paywall_start_trial">התחלת תקופת ניסיון בחינם</string>
+    <string name="paywall_subscribe">הרשמה למינוי</string>
     <string name="paywall_tagline">הגנה על כל שיחה בעזרת AI</string>
     <string name="perm_desc_calls">יכול להשתיק או לדחות שיחות הונאה שזוהו</string>
     <string name="perm_desc_contacts">תוספת: מציג מי מתקשר וסומך על אנשים שמוכרים לך – נשאר בטלפון</string>

@@ -16,9 +16,11 @@
     <string name="paywall_feature_family">Family Guard — notify caregivers automatically</string>
     <string name="paywall_feature_history">Full call history with transcripts</string>
     <string name="paywall_feature_senior">Senior Mode with simplified interface</string>
-    <string name="paywall_start_trial">Start free trial</string>
-    <string name="paywall_price_fallback">1 month free · then $4.99/month · cancel any time</string>
+    <string name="paywall_subscribe">Subscribe</string>
+    <string name="paywall_price_fallback">$4.99/month · cancel any time</string>
     <string name="paywall_restore">Restore purchase</string>
+    <string name="paywall_trial_ended">Your free trial has ended. Subscribe to finish setting up VocaGuard and keep your calls protected.</string>
+    <string name="paywall_not_now">Not now</string>
     <string name="paywall_leave">Not now. Turn off call forwarding and remove VocaGuard</string>
     <string name="paywall_code_title">Enter access code</string>
     <string name="paywall_code_label">Code</string>

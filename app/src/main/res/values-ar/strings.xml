@@ -176,10 +176,12 @@
     <string name="paywall_feature_family">حماية العائلة – إبلاغ المقرّبين تلقائياً</string>
     <string name="paywall_feature_history">سجل مكالمات كامل مع النصوص</string>
     <string name="paywall_feature_senior">وضع كبار السن بواجهة مبسّطة</string>
-    <string name="paywall_price_fallback">شهر مجاني · ثم ‎$4.99 شهرياً · الإلغاء في أي وقت</string>
+    <string name="paywall_price_fallback">‎$4.99 شهرياً · الإلغاء في أي وقت</string>
     <string name="paywall_restore">استعادة الشراء</string>
+    <string name="paywall_trial_ended">انتهت الفترة التجريبية المجانية. اشترك لإكمال إعداد VocaGuard ومواصلة حماية مكالماتك.</string>
+    <string name="paywall_not_now">ليس الآن</string>
     <string name="paywall_leave">ليس الآن. إيقاف تحويل المكالمات وإزالة VocaGuard</string>
-    <string name="paywall_start_trial">بدء الفترة التجريبية المجانية</string>
+    <string name="paywall_subscribe">اشترك</string>
     <string name="paywall_tagline">حماية كل مكالمة بالذكاء الاصطناعي</string>
     <string name="perm_desc_calls">يمكنه كتم مكالمات الاحتيال المكتشفة أو رفضها</string>
     <string name="perm_desc_contacts">إضافي: يعرض اسم المتصل ويثق بالأشخاص الذين تعرفهم – تبقى البيانات على هاتفك</string>

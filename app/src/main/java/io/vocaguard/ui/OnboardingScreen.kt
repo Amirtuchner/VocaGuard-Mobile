@@ -127,6 +127,32 @@ fun OnboardingScreen(
     val awaitingNumberVerify by viewModel.awaitingNumberVerify.collectAsStateWithLifecycle()
     val detectionFailed     by viewModel.detectionFailed.collectAsStateWithLifecycle()
     val smsCodePhone        by viewModel.smsCodePhone.collectAsStateWithLifecycle()
+    val paymentRequired     by viewModel.paymentRequired.collectAsStateWithLifecycle()
+
+    // Returning user whose free trial is already over: setup stops here, before call
+    // forwarding, until they subscribe (or restore / enter a staff code). Then it
+    // turns forwarding on and carries on with the remaining steps.
+    if (paymentRequired) {
+        val billing = io.vocaguard.billing.BillingManager.getInstance(context)
+        val billingStatus by billing.status.collectAsStateWithLifecycle()
+        val priceLine by billing.priceLine.collectAsStateWithLifecycle()
+        LaunchedEffect(billingStatus) {
+            if (billingStatus == io.vocaguard.billing.SubscriptionStatus.Active) {
+                viewModel.continueAfterPayment()
+            }
+        }
+        val activity = context as? android.app.Activity
+        PaywallScreen(
+            onSubscribeClick = { activity?.let { billing.startSubscriptionFlow(it) } },
+            onRestoreClick   = { billing.refresh() },
+            priceLine        = priceLine,
+            onRedeemCode     = { code -> billing.redeemReviewerCode(code) },
+            // Nothing is switched on yet (no forwarding), so "not now" just closes.
+            onLeaveClick     = { activity?.finishAndRemoveTask() },
+            leaveLabel       = stringResource(R.string.paywall_not_now),
+        )
+        return
+    }
 
     val callScreeningLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.StartActivityForResult()

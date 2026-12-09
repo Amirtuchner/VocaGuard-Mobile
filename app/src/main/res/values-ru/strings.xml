@@ -176,10 +176,12 @@
     <string name="paywall_feature_family">Семейная защита — автоматическое уведомление близких</string>
     <string name="paywall_feature_history">Полная история звонков с расшифровками</string>
     <string name="paywall_feature_senior">Режим для пожилых с упрощённым интерфейсом</string>
-    <string name="paywall_price_fallback">1 месяц бесплатно · затем $4.99 в месяц · отмена в любой момент</string>
+    <string name="paywall_price_fallback">$4.99 в месяц · отмена в любой момент</string>
     <string name="paywall_restore">Восстановить покупку</string>
+    <string name="paywall_trial_ended">Бесплатный пробный период закончился. Оформите подписку, чтобы завершить настройку VocaGuard и защищать свои звонки.</string>
+    <string name="paywall_not_now">Не сейчас</string>
     <string name="paywall_leave">Не сейчас. Отключить переадресацию и удалить VocaGuard</string>
-    <string name="paywall_start_trial">Начать бесплатный период</string>
+    <string name="paywall_subscribe">Оформить подписку</string>
     <string name="paywall_tagline">Защита каждого звонка с помощью ИИ</string>
     <string name="perm_desc_calls">Может отключать звук или отклонять мошеннические звонки</string>
     <string name="perm_desc_contacts">Дополнительно: показывает, кто звонит, и доверяет знакомым — данные остаются в телефоне</string>

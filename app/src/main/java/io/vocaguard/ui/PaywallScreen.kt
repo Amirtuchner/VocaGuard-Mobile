@@ -46,6 +46,8 @@ fun PaywallScreen(
     // user whose trial is over had no way out of this screen while their calls were
     // forwarded to VocaGuard (partner report 2026-12-09).
     onLeaveClick: (() -> Unit)? = null,
+    // Label for that exit; default = turn forwarding off and remove the app.
+    leaveLabel: String? = null,
     leaveStatus: String = "",
     leaveBusy: Boolean = false,
 ) {
@@ -124,6 +126,15 @@ fun PaywallScreen(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
 
+        // Only users whose free trial is over ever see this screen.
+        Spacer(Modifier.height(12.dp))
+        Text(
+            text = stringResource(R.string.paywall_trial_ended),
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.SemiBold,
+            textAlign = TextAlign.Center,
+        )
+
         Spacer(Modifier.height(32.dp))
 
         val features = listOf(
@@ -164,7 +175,7 @@ fun PaywallScreen(
                 .height(56.dp),
         ) {
             Text(
-                text = stringResource(R.string.paywall_start_trial),
+                text = stringResource(R.string.paywall_subscribe),
                 style = MaterialTheme.typography.titleMedium,
             )
         }
@@ -188,7 +199,7 @@ fun PaywallScreen(
             Spacer(Modifier.height(8.dp))
             TextButton(onClick = onLeaveClick, enabled = !leaveBusy) {
                 Text(
-                    stringResource(R.string.paywall_leave),
+                    leaveLabel ?: stringResource(R.string.paywall_leave),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
                 )
