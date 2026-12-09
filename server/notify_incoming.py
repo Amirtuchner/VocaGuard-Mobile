@@ -342,6 +342,12 @@ def _track_push(channel: str, token: str, called_did: str, status: str):
                            (token,)).fetchone() if token else None
         conn.execute("DELETE FROM call_events WHERE pushed_at < ?",
                      (time.time() - CALL_EVENTS_DAYS * 86400,))
+        # Asterisk channel names restart at -00000000 after every Asterisk restart,
+        # so a new call can reuse an old call's name. A row older than an hour is a
+        # different call: drop it, or INSERT OR IGNORE would silently skip this one
+        # and its acks would stamp the old row (seen 2026-12-09 after an apt restart).
+        conn.execute("DELETE FROM call_events WHERE channel=? AND pushed_at < ?",
+                     (channel, time.time() - 3600))
         conn.execute(
             "INSERT OR IGNORE INTO call_events (channel, phone_number, called_did, pushed_at, push_status) "
             "VALUES (?, ?, ?, ?, ?)",
