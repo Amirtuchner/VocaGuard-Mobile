@@ -99,7 +99,8 @@ fun SettingsTab(
     var advancedExpanded by remember { mutableStateOf(false) }
     var showDeleteDataDialog by remember { mutableStateOf(false) }
     var showUninstallDialog by remember { mutableStateOf(false) }
-    // Optional "why are you leaving?" answer, shared by both dialogs.
+    // Optional "why are you leaving?" answer for the delete dialog (the uninstall
+    // dialog keeps its own, see UninstallDialog).
     var leaveReason by remember { mutableStateOf<String?>(null) }
     var leaveNote by remember { mutableStateOf("") }
     val deleteDataStatus by viewModel.deleteDataStatus.collectAsStateWithLifecycle()
@@ -898,104 +899,9 @@ fun SettingsTab(
     }
 
     if (showUninstallDialog) {
-        AlertDialog(
-            onDismissRequest = { showUninstallDialog = false },
-            title = { Text(stringResource(R.string.set_uninstall_title)) },
-            text = {
-                Column(Modifier.verticalScroll(rememberScrollState())) {
-                    Text(stringResource(R.string.set_uninstall_dialog))
-                    LeavingReasonPicker(leaveReason, { leaveReason = it }, leaveNote, { leaveNote = it })
-                }
-            },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        showUninstallDialog = false
-                        viewModel.deleteAccount(thenUninstall = true, reason = leaveReason, note = leaveNote)
-                    }
-                ) {
-                    Text(stringResource(R.string.set_uninstall_button), color = MaterialTheme.colorScheme.error)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showUninstallDialog = false }) {
-                    Text(stringResource(R.string.common_cancel))
-                }
-            }
-        )
+        UninstallDialog(viewModel, onDismiss = { showUninstallDialog = false })
     }
-    // The cancel code went through the dialer, so only the user saw the carrier's
-    // answer. Ask before deleting anything; offer fixes if it didn't work.
-    val fwdCheck by viewModel.forwardingCheck.collectAsStateWithLifecycle()
-    fwdCheck?.let { check ->
-        val ctx = androidx.compose.ui.platform.LocalContext.current
-        if (!check.showFixes) {
-            AlertDialog(
-                onDismissRequest = { viewModel.cancelForwardingCheck() },
-                title = { Text(stringResource(R.string.set_fwd_check_title)) },
-                text = {
-                    Text(stringResource(R.string.set_fwd_check_body))
-                },
-                confirmButton = {
-                    TextButton(onClick = { viewModel.forwardingCheckAnswer(true) }) { Text(stringResource(R.string.set_fwd_yes_off)) }
-                },
-                dismissButton = {
-                    TextButton(onClick = { viewModel.forwardingCheckAnswer(false) }) { Text(stringResource(R.string.set_fwd_not_sure)) }
-                }
-            )
-        } else {
-            AlertDialog(
-                onDismissRequest = { viewModel.cancelForwardingCheck() },
-                title = { Text(stringResource(R.string.set_fwd_fix_title)) },
-                text = {
-                    Column(
-                        Modifier.verticalScroll(rememberScrollState()),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Text(stringResource(R.string.set_fwd_fix_body))
-                        OutlinedButton(
-                            onClick = { viewModel.retryForwardingOff(viewModel.deactivationCode()) },
-                            modifier = Modifier.fillMaxWidth()
-                        ) { Text(stringResource(R.string.set_try_again)) }
-                        viewModel.strongDeactivationCode?.let { strong ->
-                            OutlinedButton(
-                                onClick = { viewModel.retryForwardingOff(strong) },
-                                modifier = Modifier.fillMaxWidth()
-                            ) { Text(stringResource(R.string.set_cancel_all_fwd, strong)) }
-                        }
-                        OutlinedButton(
-                            onClick = {
-                                try {
-                                    ctx.startActivity(Intent(android.telecom.TelecomManager.ACTION_SHOW_CALL_SETTINGS)
-                                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-                                } catch (_: Exception) { }
-                            },
-                            modifier = Modifier.fillMaxWidth()
-                        ) { Text(stringResource(R.string.set_open_call_settings)) }
-                        Text(stringResource(R.string.set_fwd_fix_hint),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Text(
-                            if (check.thenUninstall)
-                                stringResource(R.string.set_fwd_uninstall_anyway_note)
-                            else
-                                stringResource(R.string.set_fwd_delete_anyway_note),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                },
-                confirmButton = {
-                    TextButton(onClick = { viewModel.forwardingCheckAnswer(true) }) { Text(stringResource(R.string.set_fwd_off_now)) }
-                },
-                dismissButton = {
-                    TextButton(onClick = { viewModel.proceedWithForwardingOn() }) {
-                        Text(if (check.thenUninstall) stringResource(R.string.set_uninstall_anyway) else stringResource(R.string.set_delete_anyway),
-                            color = MaterialTheme.colorScheme.error)
-                    }
-                }
-            )
-        }
-    }
+    ForwardingCheckDialogs(viewModel)
     SnackbarHost(
         hostState = snackbarHostState,
         modifier = Modifier.align(Alignment.BottomCenter)
@@ -1565,9 +1471,120 @@ private val leavingReasons = listOf(
     "other"     to R.string.leave_other,
 )
 
+
+/** The cancel code went through the dialer, so only the user saw the carrier's
+ *  answer. Ask before deleting anything; offer fixes if it didn't work. Shared by
+ *  Settings and the paywall's "Not now" exit. */
+@Composable
+internal fun ForwardingCheckDialogs(viewModel: SettingsViewModel) {
+    val fwdCheck by viewModel.forwardingCheck.collectAsStateWithLifecycle()
+    fwdCheck?.let { check ->
+        val ctx = androidx.compose.ui.platform.LocalContext.current
+        if (!check.showFixes) {
+            AlertDialog(
+                onDismissRequest = { viewModel.cancelForwardingCheck() },
+                title = { Text(stringResource(R.string.set_fwd_check_title)) },
+                text = {
+                    Text(stringResource(R.string.set_fwd_check_body))
+                },
+                confirmButton = {
+                    TextButton(onClick = { viewModel.forwardingCheckAnswer(true) }) { Text(stringResource(R.string.set_fwd_yes_off)) }
+                },
+                dismissButton = {
+                    TextButton(onClick = { viewModel.forwardingCheckAnswer(false) }) { Text(stringResource(R.string.set_fwd_not_sure)) }
+                }
+            )
+        } else {
+            AlertDialog(
+                onDismissRequest = { viewModel.cancelForwardingCheck() },
+                title = { Text(stringResource(R.string.set_fwd_fix_title)) },
+                text = {
+                    Column(
+                        Modifier.verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(stringResource(R.string.set_fwd_fix_body))
+                        OutlinedButton(
+                            onClick = { viewModel.retryForwardingOff(viewModel.deactivationCode()) },
+                            modifier = Modifier.fillMaxWidth()
+                        ) { Text(stringResource(R.string.set_try_again)) }
+                        viewModel.strongDeactivationCode?.let { strong ->
+                            OutlinedButton(
+                                onClick = { viewModel.retryForwardingOff(strong) },
+                                modifier = Modifier.fillMaxWidth()
+                            ) { Text(stringResource(R.string.set_cancel_all_fwd, strong)) }
+                        }
+                        OutlinedButton(
+                            onClick = {
+                                try {
+                                    ctx.startActivity(Intent(android.telecom.TelecomManager.ACTION_SHOW_CALL_SETTINGS)
+                                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                                } catch (_: Exception) { }
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) { Text(stringResource(R.string.set_open_call_settings)) }
+                        Text(stringResource(R.string.set_fwd_fix_hint),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(
+                            if (check.thenUninstall)
+                                stringResource(R.string.set_fwd_uninstall_anyway_note)
+                            else
+                                stringResource(R.string.set_fwd_delete_anyway_note),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                },
+                confirmButton = {
+                    TextButton(onClick = { viewModel.forwardingCheckAnswer(true) }) { Text(stringResource(R.string.set_fwd_off_now)) }
+                },
+                dismissButton = {
+                    TextButton(onClick = { viewModel.proceedWithForwardingOn() }) {
+                        Text(if (check.thenUninstall) stringResource(R.string.set_uninstall_anyway) else stringResource(R.string.set_delete_anyway),
+                            color = MaterialTheme.colorScheme.error)
+                    }
+                }
+            )
+        }
+    }
+}
+
+/** "Uninstall VocaGuard?": forwarding off → (optional reason) → delete account →
+ *  Android's uninstall prompt. Shared by Settings and the paywall's "Not now" exit. */
+@Composable
+internal fun UninstallDialog(viewModel: SettingsViewModel, onDismiss: () -> Unit) {
+    var leaveReason by remember { mutableStateOf<String?>(null) }
+    var leaveNote by remember { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.set_uninstall_title)) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                Text(stringResource(R.string.set_uninstall_dialog))
+                LeavingReasonPicker(leaveReason, { leaveReason = it }, leaveNote, { leaveNote = it })
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    onDismiss()
+                    viewModel.deleteAccount(thenUninstall = true, reason = leaveReason, note = leaveNote)
+                }
+            ) {
+                Text(stringResource(R.string.set_uninstall_button), color = MaterialTheme.colorScheme.error)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.common_cancel))
+            }
+        }
+    )
+}
+
 /** Optional "why are you leaving?" question in the delete / uninstall dialogs. */
 @Composable
-private fun LeavingReasonPicker(
+internal fun LeavingReasonPicker(
     selected: String?,
     onSelect: (String) -> Unit,
     note: String,

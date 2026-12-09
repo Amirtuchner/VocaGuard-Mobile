@@ -1,6 +1,8 @@
 package io.vocaguard.ui
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -40,6 +42,12 @@ fun PaywallScreen(
     priceLine: String? = null,
     // Returns true if the reviewer/testing code was accepted (premium granted).
     onRedeemCode: (String) -> Boolean = { false },
+    // "Not now": turn call forwarding off and remove the app. Without it, a returning
+    // user whose trial is over had no way out of this screen while their calls were
+    // forwarded to VocaGuard (partner report 2026-12-09).
+    onLeaveClick: (() -> Unit)? = null,
+    leaveStatus: String = "",
+    leaveBusy: Boolean = false,
 ) {
     // Hidden reviewer access: tap the title 7× to open a code entry (for Google
     // app review — the code is supplied in Play Console → App access).
@@ -84,6 +92,7 @@ fun PaywallScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .verticalScroll(rememberScrollState())
             .padding(32.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
@@ -173,6 +182,25 @@ fun PaywallScreen(
 
         TextButton(onClick = onRestoreClick) {
             Text(stringResource(R.string.paywall_restore))
+        }
+
+        if (onLeaveClick != null) {
+            Spacer(Modifier.height(8.dp))
+            TextButton(onClick = onLeaveClick, enabled = !leaveBusy) {
+                Text(
+                    stringResource(R.string.paywall_leave),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                )
+            }
+            if (leaveStatus.isNotEmpty()) {
+                Text(
+                    leaveStatus,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                )
+            }
         }
     }
 }

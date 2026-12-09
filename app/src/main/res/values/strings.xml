@@ -19,6 +19,7 @@
     <string name="paywall_start_trial">Start free trial</string>
     <string name="paywall_price_fallback">1 month free · then $4.99/month · cancel any time</string>
     <string name="paywall_restore">Restore purchase</string>
+    <string name="paywall_leave">Not now. Turn off call forwarding and remove VocaGuard</string>
     <string name="paywall_code_title">Enter access code</string>
     <string name="paywall_code_label">Code</string>
     <string name="paywall_code_invalid">Invalid code</string>

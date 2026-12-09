@@ -179,6 +179,7 @@
     <string name="paywall_feature_senior">מצב מבוגרים עם ממשק פשוט</string>
     <string name="paywall_price_fallback">חודש חינם · אחר כך 4.99$ לחודש · אפשר לבטל בכל עת</string>
     <string name="paywall_restore">שחזור רכישה</string>
+    <string name="paywall_leave">לא עכשיו. ביטול העברת השיחות והסרת VocaGuard</string>
     <string name="paywall_start_trial">התחלת תקופת ניסיון בחינם</string>
     <string name="paywall_tagline">הגנה על כל שיחה בעזרת AI</string>
     <string name="perm_desc_calls">יכול להשתיק או לדחות שיחות הונאה שזוהו</string>

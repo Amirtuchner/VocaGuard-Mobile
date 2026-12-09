@@ -49,7 +49,10 @@ import io.vocaguard.ui.CrashReporter
 import io.vocaguard.ui.HistoryTab
 import io.vocaguard.ui.HomeTab
 import io.vocaguard.ui.OnboardingScreen
+import io.vocaguard.ui.ForwardingCheckDialogs
 import io.vocaguard.ui.PaywallScreen
+import io.vocaguard.ui.SettingsViewModel
+import io.vocaguard.ui.UninstallDialog
 import io.vocaguard.ui.PermissionsManager
 import io.vocaguard.ui.SeniorHomeScreen
 import io.vocaguard.ui.SettingsTab
@@ -151,12 +154,23 @@ class MainActivity : ComponentActivity() {
                         }}
                     ) { _ ->
                         val priceLine by billing.priceLine.collectAsState()
+                        // "Not now": the same forwarding-off → delete → uninstall flow as
+                        // Settings, which this screen otherwise blocks.
+                        val leaveVm: SettingsViewModel = androidx.lifecycle.viewmodel.compose.viewModel()
+                        val leaveStatus by leaveVm.deleteDataStatus.collectAsState()
+                        val leaveBusy by leaveVm.accountBusy.collectAsState()
+                        var showLeave by remember { mutableStateOf(false) }
                         PaywallScreen(
                             onSubscribeClick = { billing.startSubscriptionFlow(this@MainActivity) },
                             onRestoreClick   = { billing.refresh() },
                             priceLine        = priceLine,
                             onRedeemCode     = { code -> billing.redeemReviewerCode(code) },
+                            onLeaveClick     = { showLeave = true },
+                            leaveStatus      = leaveStatus,
+                            leaveBusy        = leaveBusy,
                         )
+                        if (showLeave) UninstallDialog(leaveVm, onDismiss = { showLeave = false })
+                        ForwardingCheckDialogs(leaveVm)
                     }
                     else -> MainScreen(
                         permissionsManager  = permissionsManager,
