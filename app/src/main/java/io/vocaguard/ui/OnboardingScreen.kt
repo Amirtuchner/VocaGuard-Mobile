@@ -549,6 +549,11 @@ private fun TermsStep(
                 TermsBullet(stringResource(R.string.ob_terms_5))
                 TermsBullet(stringResource(R.string.ob_terms_6))
                 TermsBullet(stringResource(R.string.ob_terms_7))
+                var showTermsDoc by remember { mutableStateOf(false) }
+                TextButton(onClick = { showTermsDoc = true }) {
+                    Text(stringResource(R.string.ob_terms_full))
+                }
+                if (showTermsDoc) LegalDocDialog(LegalDoc.TERMS, onDismiss = { showTermsDoc = false })
 
                 Spacer(Modifier.height(8.dp))
                 Text(

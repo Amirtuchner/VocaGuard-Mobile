@@ -93,6 +93,7 @@ fun SettingsTab(
     var sliderValue by remember(sensitivity) { mutableStateOf(sensitivity.toFloat()) }
     var localeDropdownExpanded by remember { mutableStateOf(false) }
     var showPrivacyPolicy by remember { mutableStateOf(false) }
+    var showTerms by remember { mutableStateOf(false) }
     var alertTypeExpanded by remember { mutableStateOf(false) }
     var reportEndpointInput by remember(reportEndpointUrl) { mutableStateOf(reportEndpointUrl) }
     var showMessengerTipDialog by remember { mutableStateOf(false) }
@@ -137,6 +138,9 @@ fun SettingsTab(
         }
     }
 
+    if (showTerms) {
+        LegalDocDialog(LegalDoc.TERMS, onDismiss = { showTerms = false })
+    }
     if (showPrivacyPolicy) {
         PrivacyPolicyDialog(onDismiss = { showPrivacyPolicy = false })
     }
@@ -817,6 +821,10 @@ fun SettingsTab(
                         onClick = { showPrivacyPolicy = true },
                         modifier = Modifier.fillMaxWidth()
                     ) { Text(stringResource(R.string.ob_privacy_heading)) }
+                    OutlinedButton(
+                        onClick = { showTerms = true },
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Text(stringResource(R.string.ob_terms_heading)) }
                 }
             }
         }
@@ -914,7 +922,18 @@ fun SettingsTab(
 // ---------------------------------------------------------------------------
 
 @Composable
-fun PrivacyPolicyDialog(onDismiss: () -> Unit) {
+fun PrivacyPolicyDialog(onDismiss: () -> Unit) = LegalDocDialog(LegalDoc.PRIVACY, onDismiss)
+
+/** The two bundled legal documents; each has en/he/ru/ar files in assets. */
+enum class LegalDoc(val baseName: String, @androidx.annotation.StringRes val title: Int) {
+    PRIVACY("privacy_policy", R.string.ob_privacy_heading),
+    TERMS("terms_of_use", R.string.ob_terms_heading),
+}
+
+/** Shows [doc] in the app's language (translations say the English version governs);
+ *  English for any other language. */
+@Composable
+fun LegalDocDialog(doc: LegalDoc, onDismiss: () -> Unit) {
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false)
@@ -934,7 +953,7 @@ fun PrivacyPolicyDialog(onDismiss: () -> Unit) {
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = stringResource(R.string.ob_privacy_heading),
+                        text = stringResource(doc.title),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )
@@ -945,17 +964,15 @@ fun PrivacyPolicyDialog(onDismiss: () -> Unit) {
                     factory = { ctx ->
                         WebView(ctx).apply {
                             webViewClient = WebViewClient()
-                            // The policy in the app's language (translations say the
-                            // English version governs); English for anything else.
                             val lang = io.vocaguard.LocaleHelper.uiLanguage(
                                 io.vocaguard.data.DetectionSettings.getInstance(ctx).locale)
-                            val file = when (lang) {
-                                "iw" -> "privacy_policy_he.html"
-                                "ru" -> "privacy_policy_ru.html"
-                                "ar" -> "privacy_policy_ar.html"
-                                else -> "privacy_policy.html"
+                            val suffix = when (lang) {
+                                "iw" -> "_he"
+                                "ru" -> "_ru"
+                                "ar" -> "_ar"
+                                else -> ""
                             }
-                            loadUrl("file:///android_asset/$file")
+                            loadUrl("file:///android_asset/${doc.baseName}$suffix.html")
                         }
                     },
                     onRelease = { webView -> webView.destroy() },
