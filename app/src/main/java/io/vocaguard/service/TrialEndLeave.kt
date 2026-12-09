@@ -85,8 +85,12 @@ object TrialEndLeave {
     }
 
     /** Silent USSD; true only if the carrier answered and the answer isn't a refusal. */
-    suspend fun sendSilentUssd(context: Context, code: String): Boolean =
-        suspendCancellableCoroutine { cont ->
+    suspend fun sendSilentUssd(context: Context, code: String): Boolean {
+        // USSD needs CALL_PHONE (granted in onboarding, but the user can revoke it).
+        if (androidx.core.content.ContextCompat.checkSelfPermission(
+                context, android.Manifest.permission.CALL_PHONE
+            ) != android.content.pm.PackageManager.PERMISSION_GRANTED) return false
+        return suspendCancellableCoroutine { cont ->
             try {
                 val tm = context.getSystemService(android.telephony.TelephonyManager::class.java)
                 tm.sendUssdRequest(code, object : android.telephony.TelephonyManager.UssdResponseCallback() {
@@ -103,10 +107,13 @@ object TrialEndLeave {
                         t: android.telephony.TelephonyManager, request: String, failureCode: Int
                     ) { if (cont.isActive) cont.resume(false) }
                 }, android.os.Handler(android.os.Looper.getMainLooper()))
+            } catch (e: SecurityException) {
+                if (cont.isActive) cont.resume(false)
             } catch (e: Exception) {
                 if (cont.isActive) cont.resume(false)
             }
         }
+    }
 
     /** Everything the app stores about the account (after it's deleted on the server). */
     suspend fun wipeLocalData(context: Context) {
