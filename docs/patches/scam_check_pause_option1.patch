@@ -1,0 +1,350 @@
+diff --git a/app/src/main/java/io/vocaguard/billing/BillingManager.kt b/app/src/main/java/io/vocaguard/billing/BillingManager.kt
+index 66d0434..b464927 100644
+--- a/app/src/main/java/io/vocaguard/billing/BillingManager.kt
++++ b/app/src/main/java/io/vocaguard/billing/BillingManager.kt
+@@ -1,5 +1,7 @@
+ package io.vocaguard.billing
+ 
++import okhttp3.MediaType.Companion.toMediaType
++import okhttp3.RequestBody.Companion.toRequestBody
+ import android.app.Activity
+ import android.content.Context
+ import com.android.billingclient.api.AcknowledgePurchaseParams
+@@ -49,6 +51,7 @@ class BillingManager private constructor(private val context: Context) :
+          *  title. Not secret-grade — it only grants the trial feature set so a
+          *  reviewer can evaluate the paid functionality without a live subscription. */
+         const val REVIEWER_CODE = "vocaguard-review-2026"
++        private const val PAUSED_NOTIFICATION_ID = 4711
+ 
+         /** Admin/employee key: VocaGuard staff enter this during onboarding to use the
+          *  app for free (no payment details). Same effect as a redeemed subscription.
+@@ -112,6 +115,91 @@ class BillingManager private constructor(private val context: Context) :
+ 
+     init {
+         connect()
++        // Tell the server whether this user is paid up (or in trial): when the trial
++        // is over with no subscription, the server stops checking their calls for
++        // scams (calls still ring) until they subscribe. 2026-12-09.
++        scope.launch {
++            status.collect { st ->
++                when (st) {
++                    SubscriptionStatus.Active  -> reportToServer("active")
++                    SubscriptionStatus.Expired -> reportToServer("expired")
++                    else -> Unit   // Unknown/loading: say nothing, server keeps checking
++                }
++            }
++        }
++    }
++
++    /** POST /subscription-status when the value changes, or to re-confirm it once a
++     *  day. Best-effort: on failure the next status update or daily check retries. */
++    private fun reportToServer(value: String) {
++        val sdm = io.vocaguard.service.ServerDetectionManager
++        if (!sdm.isRegistered()) return
++        val phone = sdm.getPhoneNumber()
++        if (phone.isEmpty()) return
++        val last = prefs.getString("sub_reported", null)
++        val lastAt = prefs.getLong("sub_reported_at", 0L)
++        if (last == value && System.currentTimeMillis() - lastAt < 20 * 3600_000L) return
++        try {
++            val body = org.json.JSONObject().apply {
++                put("phone_number", phone)
++                put("status", value)
++            }.toString().toRequestBody("application/json".toMediaType())
++            val req = io.vocaguard.service.ServerApi.request("/subscription-status").post(body).build()
++            io.vocaguard.service.ServerApi.client.newCall(req).execute().use { resp ->
++                if (resp.isSuccessful) {
++                    prefs.edit().putString("sub_reported", value)
++                        .putLong("sub_reported_at", System.currentTimeMillis()).apply()
++                } else {
++                    android.util.Log.w("BillingManager", "subscription-status HTTP ${resp.code}")
++                }
++            }
++        } catch (e: Exception) {
++            android.util.Log.w("BillingManager", "subscription-status not sent: ${e.message}")
++        }
++    }
++
++    /** True when the server is pausing the scam check (trial over, no subscription).
++     *  Before Play billing answers (a cold start from an incoming call), falls back
++     *  to what was last reported to the server, which is what the server acts on. */
++    fun isScamCheckPaused(): Boolean = when (_status.value) {
++        SubscriptionStatus.Expired -> true
++        SubscriptionStatus.Unknown -> prefs.getString("sub_reported", null) == "expired"
++        else -> false
++    }
++
++    /** After a call the server didn't check: remind the user, at most once a day.
++     *  Tapping opens the app, which shows the subscription screen. */
++    fun notifyScamCheckPausedIfDue(ctx: Context) {
++        if (!isScamCheckPaused()) return
++        val now = System.currentTimeMillis()
++        if (now - prefs.getLong("paused_notified_at", 0L) < 20 * 3600_000L) return
++        try {
++            val nm = ctx.getSystemService(android.app.NotificationManager::class.java)
++            val channelId = "subscription_channel"
++            if (nm.getNotificationChannel(channelId) == null) {
++                nm.createNotificationChannel(android.app.NotificationChannel(
++                    channelId, ctx.getString(io.vocaguard.R.string.notif_ch_subscription),
++                    android.app.NotificationManager.IMPORTANCE_DEFAULT))
++            }
++            val open = android.app.PendingIntent.getActivity(
++                ctx, 7,
++                android.content.Intent(ctx, io.vocaguard.MainActivity::class.java)
++                    .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
++                android.app.PendingIntent.FLAG_IMMUTABLE or android.app.PendingIntent.FLAG_UPDATE_CURRENT)
++            val n = androidx.core.app.NotificationCompat.Builder(ctx, channelId)
++                .setSmallIcon(io.vocaguard.R.drawable.ic_launcher_foreground)
++                .setContentTitle(ctx.getString(io.vocaguard.R.string.paused_notif_title))
++                .setContentText(ctx.getString(io.vocaguard.R.string.paused_notif_body))
++                .setStyle(androidx.core.app.NotificationCompat.BigTextStyle()
++                    .bigText(ctx.getString(io.vocaguard.R.string.paused_notif_body)))
++                .setContentIntent(open)
++                .setAutoCancel(true)
++                .build()
++            nm.notify(PAUSED_NOTIFICATION_ID, n)
++            prefs.edit().putLong("paused_notified_at", now).apply()
++        } catch (e: Exception) {   // no notification permission etc.
++            android.util.Log.w("BillingManager", "paused notification not shown: ${e.message}")
++        }
+     }
+ 
+     private fun connect() {
+diff --git a/app/src/main/java/io/vocaguard/service/DidSyncWorker.kt b/app/src/main/java/io/vocaguard/service/DidSyncWorker.kt
+index 2c47fa1..fe77cb1 100644
+--- a/app/src/main/java/io/vocaguard/service/DidSyncWorker.kt
++++ b/app/src/main/java/io/vocaguard/service/DidSyncWorker.kt
+@@ -81,6 +81,9 @@ class DidSyncWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ct
+     override suspend fun doWork(): Result {
+         ServerDetectionManager.init(applicationContext)
+         if (!ServerDetectionManager.isRegistered()) return Result.success()
++        // Re-check billing daily even if the app isn't opened, so a trial that ended
++        // in the background is reported to the server (BillingManager reports it).
++        io.vocaguard.billing.BillingManager.getInstance(applicationContext).refresh()
+         val phone = ServerDetectionManager.getPhoneNumber()
+         if (phone.isEmpty()) return Result.success()
+ 
+diff --git a/app/src/main/java/io/vocaguard/ui/IncomingCallActivity.kt b/app/src/main/java/io/vocaguard/ui/IncomingCallActivity.kt
+index 2989ce9..9687846 100644
+--- a/app/src/main/java/io/vocaguard/ui/IncomingCallActivity.kt
++++ b/app/src/main/java/io/vocaguard/ui/IncomingCallActivity.kt
+@@ -178,6 +178,8 @@ class IncomingCallActivity : ComponentActivity() {
+      *  tapping it relaunched the original intent → rang again for a call long gone
+      *  (2026-11-28). Inside MainActivity's task a plain finish() keeps the app's task. */
+     private fun closeScreen() {
++        // Trial over, not subscribed: the server didn't check this call — say so.
++        io.vocaguard.billing.BillingManager.getInstance(this).notifyScamCheckPausedIfDue(this)
+         if (isTaskRoot) finishAndRemoveTask() else finish()
+     }
+ 
+@@ -785,7 +787,7 @@ private fun ActiveCallScreen(
+                 Text(displayNumber, color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.Bold)
+             }
+             Spacer(Modifier.height(8.dp))
+-            Text(stringResource(R.string.call_monitoring), color = Color(0xFFAAAAAA), fontSize = 14.sp)
++            MonitoringLine()
+         }
+         Column(
+             horizontalAlignment = Alignment.CenterHorizontally,
+@@ -1023,7 +1025,7 @@ private fun IncomingCallScreen(
+                 Text(displayNumber, color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.Bold)
+             }
+             Spacer(Modifier.height(8.dp))
+-            Text(stringResource(R.string.call_monitoring), color = Color(0xFFAAAAAA), fontSize = 14.sp)
++            MonitoringLine()
+         }
+ 
+         Row(
+@@ -1060,3 +1062,17 @@ private fun IncomingCallScreen(
+         }
+     }
+ }
++
++/** "VocaGuard is monitoring this call", or, when the trial is over and there's no
++ *  subscription (the server then skips the scam check), says it's paused. */
++@Composable
++private fun MonitoringLine() {
++    val ctx = androidx.compose.ui.platform.LocalContext.current
++    val paused = remember { io.vocaguard.billing.BillingManager.getInstance(ctx).isScamCheckPaused() }
++    if (paused) {
++        Text(stringResource(R.string.call_check_paused), color = Color(0xFFFFB300), fontSize = 14.sp,
++            textAlign = androidx.compose.ui.text.style.TextAlign.Center)
++    } else {
++        Text(stringResource(R.string.call_monitoring), color = Color(0xFFAAAAAA), fontSize = 14.sp)
++    }
++}
+diff --git a/app/src/main/res/values-ar/strings.xml b/app/src/main/res/values-ar/strings.xml
+index ecf4d91..66ec83d 100644
+--- a/app/src/main/res/values-ar/strings.xml
++++ b/app/src/main/res/values-ar/strings.xml
+@@ -15,6 +15,10 @@
+     <string name="call_incoming">مكالمة واردة</string>
+     <string name="call_keypad">لوحة المفاتيح</string>
+     <string name="call_monitoring">VocaGuard يراقب هذه المكالمة</string>
++    <string name="call_check_paused">فحص الاحتيال متوقف: انتهت الفترة التجريبية</string>
++    <string name="paused_notif_title">لم يفحص VocaGuard مكالماتك</string>
++    <string name="paused_notif_body">انتهت الفترة التجريبية المجانية. اشترك لإعادة تشغيل الحماية من الاحتيال.</string>
++    <string name="notif_ch_subscription">الاشتراك</string>
+     <string name="call_record">تسجيل</string>
+     <string name="call_recording">جارٍ التسجيل</string>
+     <string name="call_scam_detected">تم كشف احتيال</string>
+diff --git a/app/src/main/res/values-iw/strings.xml b/app/src/main/res/values-iw/strings.xml
+index 6e551bf..8cffb24 100644
+--- a/app/src/main/res/values-iw/strings.xml
++++ b/app/src/main/res/values-iw/strings.xml
+@@ -16,6 +16,10 @@
+     <string name="call_incoming">שיחה נכנסת</string>
+     <string name="call_keypad">מקלדת</string>
+     <string name="call_monitoring">VocaGuard בודק את השיחה הזו</string>
++    <string name="call_check_paused">בדיקת ההונאות מושהית: תקופת הניסיון הסתיימה</string>
++    <string name="paused_notif_title">VocaGuard לא בדקה את השיחות שלך</string>
++    <string name="paused_notif_body">תקופת הניסיון בחינם הסתיימה. כדי להפעיל מחדש את ההגנה מפני הונאות, יש להירשם למינוי.</string>
++    <string name="notif_ch_subscription">מינוי</string>
+     <string name="call_record">הקלטה</string>
+     <string name="call_recording">מקליט</string>
+     <string name="call_scam_detected">זוהתה הונאה</string>
+diff --git a/app/src/main/res/values-ru/strings.xml b/app/src/main/res/values-ru/strings.xml
+index f4be99e..fc6c10f 100644
+--- a/app/src/main/res/values-ru/strings.xml
++++ b/app/src/main/res/values-ru/strings.xml
+@@ -15,6 +15,10 @@
+     <string name="call_incoming">Входящий звонок</string>
+     <string name="call_keypad">Клавиатура</string>
+     <string name="call_monitoring">VocaGuard проверяет этот звонок</string>
++    <string name="call_check_paused">Проверка на мошенничество приостановлена: пробный период закончился</string>
++    <string name="paused_notif_title">VocaGuard не проверял ваши звонки</string>
++    <string name="paused_notif_body">Бесплатный пробный период закончился. Оформите подписку, чтобы снова включить защиту от мошенников.</string>
++    <string name="notif_ch_subscription">Подписка</string>
+     <string name="call_record">Запись</string>
+     <string name="call_recording">Идёт запись</string>
+     <string name="call_scam_detected">ОБНАРУЖЕНО МОШЕННИЧЕСТВО</string>
+diff --git a/app/src/main/res/values/strings.xml b/app/src/main/res/values/strings.xml
+index 493e345..b69092e 100644
+--- a/app/src/main/res/values/strings.xml
++++ b/app/src/main/res/values/strings.xml
+@@ -34,6 +34,10 @@
+     <string name="call_active">Call Active</string>
+     <string name="call_connecting">Connecting…</string>
+     <string name="call_monitoring">VocaGuard is monitoring this call</string>
++    <string name="call_check_paused">Scam check paused: your free trial has ended</string>
++    <string name="paused_notif_title">VocaGuard didn't check your calls for scams</string>
++    <string name="paused_notif_body">Your free trial has ended. Subscribe to turn scam protection back on.</string>
++    <string name="notif_ch_subscription">Subscription</string>
+     <string name="call_volume">Volume</string>
+     <string name="call_speaker">Speaker</string>
+     <string name="call_speaker_on">Speaker On</string>
+diff --git a/server/scam_detector_bg.py b/server/scam_detector_bg.py
+index d249213..af28d29 100644
+--- a/server/scam_detector_bg.py
++++ b/server/scam_detector_bg.py
+@@ -33,6 +33,27 @@ send_fcm_alert       = _sd.send_fcm_alert
+ DB_PATH        = "/opt/vocaguard/data/users.db"   # root:asterisk 0660 in a 2770 dir so AGI helpers (asterisk user) can write
+ 
+ 
++def scam_check_paused(phone_number: str) -> bool:
++    """True when the user's app last reported its free trial over and no
++    subscription (users.sub_status = 'expired', sent by app build 51+). The call
++    still goes through; only the scam check is skipped, and the app tells the
++    user why. No report (older builds, unknown billing state) → never paused,
++    so nobody loses protection by mistake. 2026-12-09, user decision."""
++    digits = "".join(c for c in (phone_number or "") if c.isdigit())
++    if len(digits) < 8:
++        return False
++    try:
++        conn = sqlite3.connect(DB_PATH, timeout=30)
++        rows = conn.execute(
++            "SELECT sub_status FROM users WHERE phone_number LIKE ?", (f"%{digits[-9:]}",)
++        ).fetchall()
++        conn.close()
++        return len(rows) == 1 and rows[0][0] == "expired"
++    except Exception as e:      # column missing / DB busy → fail open
++        log.warning(f"BG: subscription lookup failed: {e}")
++        return False
++
++
+ def get_fcm_token_for_number(phone_number: str) -> str:
+     """FCM token of the user on this call. token_server passes the number as "+972…"
+     while users.phone_number is stored digits-only, so match on digits (last 9, like
+@@ -258,6 +279,24 @@ def main():
+ 
+     threading.Thread(target=_open_fifo, daemon=True).start()
+ 
++    # Trial over, not subscribed: let the call run but don't check it (no Google
++    # streaming, Whisper or AI judge). Keep reading the FIFO to the end so
++    # MixMonitor never blocks on a pipe nobody reads.
++    if scam_check_paused(user_phone):
++        log.info("BG: scam check PAUSED for this call (trial over, no subscription)")
++        fifo_ready.wait(120)   # opens once MixMonitor starts writing (~1-2 s)
++        f = fifo_holder[0]
++        if f:
++            with f:
++                while f.read(65536):
++                    pass
++        log.info("BG call ended. (scam check paused)")
++        try:
++            os.unlink(audio_path)
++        except Exception:
++            pass
++        return
++
+     try:
+         rec_en = KaldiRecognizer(Model(MODEL_PATH_EN), SAMPLE_RATE)
+         log.info("BG: Vosk model loaded")
+diff --git a/server/token_server.py b/server/token_server.py
+index 8a62dd3..a6ff7f0 100644
+--- a/server/token_server.py
++++ b/server/token_server.py
+@@ -265,6 +265,14 @@ def init_db():
+     # accept, link check, ...). Used for DAU/WAU counts; see touch_last_seen().
+     if "last_seen" not in _cols:
+         conn.execute("ALTER TABLE users ADD COLUMN last_seen REAL")
++    # What the app last said about payment (build 51+, POST /subscription-status):
++    # 'active' (subscribed, in trial, or staff/reviewer unlock) or 'expired' (trial
++    # over, not subscribed). 'expired' pauses the scam check on their calls
++    # (scam_detector_bg.scam_check_paused); calls still ring. NULL = never reported.
++    if "sub_status" not in _cols:
++        conn.execute("ALTER TABLE users ADD COLUMN sub_status TEXT")
++    if "sub_reported_at" not in _cols:
++        conn.execute("ALTER TABLE users ADD COLUMN sub_reported_at REAL")
+     # Pending SMS verification codes (manual number entry / re-claiming an account).
+     conn.execute("""
+         CREATE TABLE IF NOT EXISTS sms_codes (
+@@ -1930,6 +1938,38 @@ class Handler(BaseHTTPRequestHandler):
+                 log.error("call-event error: %s", e)
+                 self._send(500)
+ 
++        elif self.path == "/subscription-status":
++            # {phone_number, status: active|expired}. Sent by the app whenever its
++            # billing status settles or changes; 'expired' pauses the scam check.
++            try:
++                data   = self._read_json()
++                phone  = _normalize_phone(str(data.get("phone_number", "")).strip())
++                status = str(data.get("status", ""))
++                if not phone or status not in ("active", "expired"):
++                    self._send(400, {"error": "invalid"})
++                    return
++                if not self._caller_ok(phone):
++                    self._deny("subscription-status", phone)
++                    return
++                conn = db_connect()
++                try:
++                    prev = conn.execute("SELECT sub_status FROM users WHERE phone_number=?",
++                                        (phone,)).fetchone()
++                    if prev is None:
++                        self._send(404, {"error": "user not found"})
++                        return
++                    conn.execute("UPDATE users SET sub_status=?, sub_reported_at=? WHERE phone_number=?",
++                                 (status, time.time(), phone))
++                    conn.commit()
++                finally:
++                    conn.close()
++                if prev[0] != status:
++                    log.info("subscription status %s: %s -> %s", _safe_callerid(phone), prev[0], status)
++                self._send(200)
++            except Exception as e:
++                log.error("subscription-status error: %s", e)
++                self._send(500)
++
+         elif self.path == "/hangup":
+             try:
+                 data    = self._read_json()
