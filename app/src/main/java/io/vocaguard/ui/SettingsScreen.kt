@@ -1552,15 +1552,25 @@ internal fun ForwardingCheckDialogs(viewModel: SettingsViewModel) {
 /** "Uninstall VocaGuard?": forwarding off → (optional reason) → delete account →
  *  Android's uninstall prompt. Shared by Settings and the paywall's "Not now" exit. */
 @Composable
-internal fun UninstallDialog(viewModel: SettingsViewModel, onDismiss: () -> Unit) {
+internal fun UninstallDialog(
+    viewModel: SettingsViewModel,
+    onDismiss: () -> Unit,
+    // From the end-of-trial payment screen's "Leave": same steps, plus "you can come
+    // back any time from Google Play".
+    leavingFromPaywall: Boolean = false,
+) {
     var leaveReason by remember { mutableStateOf<String?>(null) }
     var leaveNote by remember { mutableStateOf("") }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.set_uninstall_title)) },
+        title = { Text(stringResource(if (leavingFromPaywall) R.string.leave_dialog_title else R.string.set_uninstall_title)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
-                Text(stringResource(R.string.set_uninstall_dialog))
+                Text(stringResource(if (leavingFromPaywall) R.string.leave_dialog_body else R.string.set_uninstall_dialog))
+                if (leavingFromPaywall) {
+                    Spacer(Modifier.height(12.dp))
+                    Text(stringResource(R.string.leave_come_back), fontWeight = FontWeight.SemiBold)
+                }
                 LeavingReasonPicker(leaveReason, { leaveReason = it }, leaveNote, { leaveNote = it })
             }
         },
@@ -1571,7 +1581,8 @@ internal fun UninstallDialog(viewModel: SettingsViewModel, onDismiss: () -> Unit
                     viewModel.deleteAccount(thenUninstall = true, reason = leaveReason, note = leaveNote)
                 }
             ) {
-                Text(stringResource(R.string.set_uninstall_button), color = MaterialTheme.colorScheme.error)
+                Text(stringResource(if (leavingFromPaywall) R.string.leave_button else R.string.set_uninstall_button),
+                    color = MaterialTheme.colorScheme.error)
             }
         },
         dismissButton = {

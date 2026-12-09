@@ -19,6 +19,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -189,22 +190,24 @@ fun PaywallScreen(
             textAlign = TextAlign.Center,
         )
 
-        Spacer(Modifier.height(16.dp))
-
-        TextButton(onClick = onRestoreClick) {
-            Text(stringResource(R.string.paywall_restore))
-        }
-
+        // The two choices: Subscribe (above) or Leave.
         if (onLeaveClick != null) {
-            Spacer(Modifier.height(8.dp))
-            TextButton(onClick = onLeaveClick, enabled = !leaveBusy) {
+            Spacer(Modifier.height(12.dp))
+            OutlinedButton(
+                onClick = onLeaveClick,
+                enabled = !leaveBusy,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(56.dp),
+            ) {
                 Text(
                     leaveLabel ?: stringResource(R.string.paywall_leave),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.titleMedium,
                     textAlign = TextAlign.Center,
                 )
             }
             if (leaveStatus.isNotEmpty()) {
+                Spacer(Modifier.height(8.dp))
                 Text(
                     leaveStatus,
                     style = MaterialTheme.typography.bodySmall,
@@ -212,6 +215,12 @@ fun PaywallScreen(
                     textAlign = TextAlign.Center,
                 )
             }
+        }
+
+        // Not a third choice: for people who already pay (new phone / reinstall).
+        Spacer(Modifier.height(8.dp))
+        TextButton(onClick = onRestoreClick) {
+            Text(stringResource(R.string.paywall_restore))
         }
     }
 }

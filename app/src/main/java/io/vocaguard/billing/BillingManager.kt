@@ -49,6 +49,7 @@ class BillingManager private constructor(private val context: Context) :
          *  title. Not secret-grade — it only grants the trial feature set so a
          *  reviewer can evaluate the paid functionality without a live subscription. */
         const val REVIEWER_CODE = "vocaguard-review-2026"
+        private const val TRIAL_END_NOTIFICATION_ID = 4711
 
         /** Admin/employee key: VocaGuard staff enter this during onboarding to use the
          *  app for free (no payment details). Same effect as a redeemed subscription.
@@ -100,6 +101,43 @@ class BillingManager private constructor(private val context: Context) :
         }
         refreshStatus()
         return _status.value == SubscriptionStatus.Expired
+    }
+
+    /** The free trial just ended and the app may not be opened for a while: tell the
+     *  user it's time to choose (subscribe or leave). Daily worker; shown when the
+     *  trial ends, then at most every 3 days until they choose. Tap → the app, which
+     *  shows the payment screen. */
+    suspend fun notifyTrialEndedIfDue(ctx: Context) {
+        if (!needsPaymentNow()) return
+        val now = System.currentTimeMillis()
+        if (now - prefs.getLong("trial_end_notified_at", 0L) < 3 * 86_400_000L) return
+        try {
+            val nm = ctx.getSystemService(android.app.NotificationManager::class.java)
+            val channelId = "subscription_channel"
+            if (nm.getNotificationChannel(channelId) == null) {
+                nm.createNotificationChannel(android.app.NotificationChannel(
+                    channelId, ctx.getString(io.vocaguard.R.string.notif_ch_subscription),
+                    android.app.NotificationManager.IMPORTANCE_DEFAULT))
+            }
+            val open = android.app.PendingIntent.getActivity(
+                ctx, 7,
+                android.content.Intent(ctx, io.vocaguard.MainActivity::class.java)
+                    .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
+                android.app.PendingIntent.FLAG_IMMUTABLE or android.app.PendingIntent.FLAG_UPDATE_CURRENT)
+            val body = ctx.getString(io.vocaguard.R.string.trial_end_notif_body)
+            val n = androidx.core.app.NotificationCompat.Builder(ctx, channelId)
+                .setSmallIcon(io.vocaguard.R.drawable.ic_launcher_foreground)
+                .setContentTitle(ctx.getString(io.vocaguard.R.string.trial_end_notif_title))
+                .setContentText(body)
+                .setStyle(androidx.core.app.NotificationCompat.BigTextStyle().bigText(body))
+                .setContentIntent(open)
+                .setAutoCancel(true)
+                .build()
+            nm.notify(TRIAL_END_NOTIFICATION_ID, n)
+            prefs.edit().putLong("trial_end_notified_at", now).apply()
+        } catch (e: Exception) {   // no notification permission etc.
+            android.util.Log.w("BillingManager", "trial-ended notification not shown: ${e.message}")
+        }
     }
 
     /** Redeem an access code — the Google-review code OR the admin/employee key.

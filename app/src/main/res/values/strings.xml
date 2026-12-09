@@ -19,9 +19,16 @@
     <string name="paywall_subscribe">Subscribe</string>
     <string name="paywall_price_fallback">$4.99/month · cancel any time</string>
     <string name="paywall_restore">Restore purchase</string>
+    <string name="leave_dialog_title">Leave VocaGuard?</string>
+    <string name="leave_dialog_body">We\'ll turn off call forwarding so your calls reach you normally, delete your account from our server, and then Android will ask you to confirm removing the app.</string>
+    <string name="leave_come_back">You can download VocaGuard again any time from Google Play.</string>
+    <string name="leave_button">Leave</string>
+    <string name="notif_ch_subscription">Subscription</string>
+    <string name="trial_end_notif_title">Your free VocaGuard trial has ended</string>
+    <string name="trial_end_notif_body">Open VocaGuard to choose: subscribe to stay protected, or leave and we\'ll turn off call forwarding for you.</string>
     <string name="paywall_trial_ended">Your free trial has ended. Subscribe to finish setting up VocaGuard and keep your calls protected.</string>
     <string name="paywall_not_now">Not now</string>
-    <string name="paywall_leave">Not now. Turn off call forwarding and remove VocaGuard</string>
+    <string name="paywall_leave">Leave VocaGuard</string>
     <string name="paywall_code_title">Enter access code</string>
     <string name="paywall_code_label">Code</string>
     <string name="paywall_code_invalid">Invalid code</string>

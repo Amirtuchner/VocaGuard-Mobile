@@ -169,7 +169,8 @@ class MainActivity : ComponentActivity() {
                             leaveStatus      = leaveStatus,
                             leaveBusy        = leaveBusy,
                         )
-                        if (showLeave) UninstallDialog(leaveVm, onDismiss = { showLeave = false })
+                        if (showLeave) UninstallDialog(leaveVm, onDismiss = { showLeave = false },
+                                                       leavingFromPaywall = true)
                         ForwardingCheckDialogs(leaveVm)
                     }
                     else -> MainScreen(

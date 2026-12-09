@@ -178,9 +178,16 @@
     <string name="paywall_feature_senior">Режим для пожилых с упрощённым интерфейсом</string>
     <string name="paywall_price_fallback">$4.99 в месяц · отмена в любой момент</string>
     <string name="paywall_restore">Восстановить покупку</string>
+    <string name="leave_dialog_title">Покинуть VocaGuard?</string>
+    <string name="leave_dialog_body">Мы отключим переадресацию, чтобы звонки снова приходили к вам как обычно, удалим ваш аккаунт с нашего сервера, а затем Android попросит подтвердить удаление приложения.</string>
+    <string name="leave_come_back">Вы можете снова скачать VocaGuard в любое время в Google Play.</string>
+    <string name="leave_button">Покинуть</string>
+    <string name="notif_ch_subscription">Подписка</string>
+    <string name="trial_end_notif_title">Бесплатный пробный период VocaGuard закончился</string>
+    <string name="trial_end_notif_body">Откройте VocaGuard и выберите: оформить подписку и оставаться под защитой или уйти, и мы отключим для вас переадресацию.</string>
     <string name="paywall_trial_ended">Бесплатный пробный период закончился. Оформите подписку, чтобы завершить настройку VocaGuard и защищать свои звонки.</string>
     <string name="paywall_not_now">Не сейчас</string>
-    <string name="paywall_leave">Не сейчас. Отключить переадресацию и удалить VocaGuard</string>
+    <string name="paywall_leave">Покинуть VocaGuard</string>
     <string name="paywall_subscribe">Оформить подписку</string>
     <string name="paywall_tagline">Защита каждого звонка с помощью ИИ</string>
     <string name="perm_desc_calls">Может отключать звук или отклонять мошеннические звонки</string>

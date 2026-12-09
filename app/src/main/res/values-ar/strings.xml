@@ -178,9 +178,16 @@
     <string name="paywall_feature_senior">وضع كبار السن بواجهة مبسّطة</string>
     <string name="paywall_price_fallback">‎$4.99 شهرياً · الإلغاء في أي وقت</string>
     <string name="paywall_restore">استعادة الشراء</string>
+    <string name="leave_dialog_title">مغادرة VocaGuard؟</string>
+    <string name="leave_dialog_body">سنوقف تحويل المكالمات لتصلك مكالماتك كالمعتاد، ونحذف حسابك من خادمنا، ثم سيطلب منك Android تأكيد إزالة التطبيق.</string>
+    <string name="leave_come_back">يمكنك تنزيل VocaGuard مرة أخرى في أي وقت من Google Play.</string>
+    <string name="leave_button">مغادرة</string>
+    <string name="notif_ch_subscription">الاشتراك</string>
+    <string name="trial_end_notif_title">انتهت الفترة التجريبية المجانية لـ VocaGuard</string>
+    <string name="trial_end_notif_body">افتح VocaGuard لتختار: الاشتراك للبقاء محمياً، أو المغادرة وسنوقف تحويل المكالمات نيابة عنك.</string>
     <string name="paywall_trial_ended">انتهت الفترة التجريبية المجانية. اشترك لإكمال إعداد VocaGuard ومواصلة حماية مكالماتك.</string>
     <string name="paywall_not_now">ليس الآن</string>
-    <string name="paywall_leave">ليس الآن. إيقاف تحويل المكالمات وإزالة VocaGuard</string>
+    <string name="paywall_leave">مغادرة VocaGuard</string>
     <string name="paywall_subscribe">اشترك</string>
     <string name="paywall_tagline">حماية كل مكالمة بالذكاء الاصطناعي</string>
     <string name="perm_desc_calls">يمكنه كتم مكالمات الاحتيال المكتشفة أو رفضها</string>

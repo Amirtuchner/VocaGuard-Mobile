@@ -179,9 +179,16 @@
     <string name="paywall_feature_senior">מצב מבוגרים עם ממשק פשוט</string>
     <string name="paywall_price_fallback">4.99$ לחודש · אפשר לבטל בכל עת</string>
     <string name="paywall_restore">שחזור רכישה</string>
+    <string name="leave_dialog_title">לעזוב את VocaGuard?</string>
+    <string name="leave_dialog_body">נבטל את העברת השיחות כדי שהשיחות יגיעו אליך כרגיל, נמחק את החשבון שלך מהשרת שלנו, ואז Android יבקש ממך לאשר את הסרת האפליקציה.</string>
+    <string name="leave_come_back">אפשר להוריד את VocaGuard שוב בכל עת מ-Google Play.</string>
+    <string name="leave_button">עזיבה</string>
+    <string name="notif_ch_subscription">מינוי</string>
+    <string name="trial_end_notif_title">תקופת הניסיון בחינם של VocaGuard הסתיימה</string>
+    <string name="trial_end_notif_body">פתחו את VocaGuard כדי לבחור: להירשם למינוי ולהמשיך להיות מוגנים, או לעזוב ואנחנו נבטל עבורכם את העברת השיחות.</string>
     <string name="paywall_trial_ended">תקופת הניסיון בחינם הסתיימה. כדי להשלים את ההגדרה של VocaGuard ולהמשיך להגן על השיחות שלך, יש להירשם למינוי.</string>
     <string name="paywall_not_now">לא עכשיו</string>
-    <string name="paywall_leave">לא עכשיו. ביטול העברת השיחות והסרת VocaGuard</string>
+    <string name="paywall_leave">עזיבת VocaGuard</string>
     <string name="paywall_subscribe">הרשמה למינוי</string>
     <string name="paywall_tagline">הגנה על כל שיחה בעזרת AI</string>
     <string name="perm_desc_calls">יכול להשתיק או לדחות שיחות הונאה שזוהו</string>
