@@ -12,7 +12,6 @@ Endpoints:
   POST /hangup            — AMI hangup: {channel, phone_number}
 """
 import os, ssl, json, re, socket, logging, sqlite3, secrets, subprocess, threading, time
-import urllib.parse
 import leave_survey
 from http.server import HTTPServer, BaseHTTPRequestHandler
 from socketserver import ThreadingMixIn
@@ -336,8 +335,9 @@ def init_db():
             created_at  REAL NOT NULL
         )
     """)
-    # 'app' = the in-app delete dialog; 'uninstall' = the leave_survey link in the
-    # uninstall SMS (2026-12-09). NULL on rows from before the column existed = 'app'.
+    # Where the answer came from: 'app' = the in-app delete dialog (NULL on rows
+    # from before the column existed). Leaving reasons from the uninstall SMS go to
+    # the website contact form instead (leave_survey.py), not this table.
     _fcols = [r[1] for r in conn.execute("PRAGMA table_info(deletion_feedback)").fetchall()]
     if "source" not in _fcols:
         conn.execute("ALTER TABLE deletion_feedback ADD COLUMN source TEXT")
@@ -1719,77 +1719,7 @@ class Handler(BaseHTTPRequestHandler):
         else:
             self.end_headers()
 
-    # --- "Why did you leave?" page (leave_survey.py). Public: opened from an SMS
-    # link in a browser, so no Bearer secret; the one-time token is the key. ---
-
-    def _send_html(self, code: int, page: str):
-        payload = page.encode("utf-8")
-        self.send_response(code)
-        self.send_header("Content-Type", "text/html; charset=utf-8")
-        self.send_header("Content-Length", str(len(payload)))
-        self.send_header("Cache-Control", "no-store")
-        self.send_header("Referrer-Policy", "no-referrer")
-        self.send_header("X-Robots-Tag", "noindex")
-        self.send_header("X-Content-Type-Options", "nosniff")
-        self.send_header("Content-Security-Policy",
-                         "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; "
-                         "frame-ancestors 'none'; base-uri 'none'")
-        self.end_headers()
-        self.wfile.write(payload)
-
-    def _why_parts(self):
-        """(token, lang) from /why/<token>?lang=xx."""
-        u = urllib.parse.urlsplit(self.path)
-        token = u.path[len("/why/"):].strip("/")
-        q = urllib.parse.parse_qs(u.query)
-        lang = leave_survey.pick_lang((q.get("lang") or [""])[0],
-                                      self.headers.get("Accept-Language", ""))
-        return token, lang
-
-    def _why_get(self):
-        token, lang = self._why_parts()
-        try:
-            conn = db_connect()
-            try:
-                ok = leave_survey.lookup(conn, token) is not None
-            finally:
-                conn.close()
-        except Exception as e:
-            log.error("why page error: %s", e)
-            self._send(500)
-            return
-        self._send_html(200, leave_survey.form_page(lang, token) if ok else leave_survey.gone_page(lang))
-
-    def _why_post(self):
-        token, lang = self._why_parts()
-        try:
-            length = min(int(self.headers.get("Content-Length", 0) or 0), 4096)
-            form = urllib.parse.parse_qs(self.rfile.read(length).decode("utf-8", "replace"))
-            reason = (form.get("reason") or [""])[0]
-            note = (form.get("note") or [""])[0]
-            conn = db_connect()
-            try:
-                row = leave_survey.lookup(conn, token)
-                if row is None:
-                    self._send_html(200, leave_survey.gone_page(lang))
-                    return
-                if reason not in DELETION_REASONS:
-                    self._send_html(200, leave_survey.form_page(lang, token, error=True))
-                    return
-                leave_survey.consume(conn, token)
-                conn.commit()
-            finally:
-                conn.close()
-            record_deletion_feedback(row[0], reason, note, source="uninstall")
-            self._send_html(200, leave_survey.thanks_page(lang))
-        except Exception as e:
-            log.error("why submit error: %s", e)
-            self._send(500)
-
     def do_POST(self):
-        if self.path.startswith("/why/"):
-            self._why_post()
-            return
         if not self._auth_ok():
             self._send(403)
             return
@@ -2252,9 +2182,6 @@ class Handler(BaseHTTPRequestHandler):
             self._send(404)
 
     def do_GET(self):
-        if self.path.startswith("/why/"):
-            self._why_get()
-            return
         if self.path == "/blocklist":
             try:
                 conn = db_connect()
