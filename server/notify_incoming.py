@@ -6,6 +6,7 @@
    the call was originally for, then looks up their FCM token from the DB.
 """
 import sys, os, json, subprocess, re, sqlite3, time
+import leave_survey
 import firebase_admin
 from firebase_admin import credentials, messaging
 
@@ -262,7 +263,7 @@ def get_token_by_did(called_did: str) -> str:
     return ""
 
 
-def _send_uninstall_sms(phone_digits: str):
+def _send_uninstall_sms(phone_digits: str, link: str | None = None):
     """One-time Twilio SMS telling the user their forwarding may still be live.
     Soft wording: an UNREGISTERED token USUALLY means uninstall, but can also be
     a stale token on an installed app (the app re-registers on token rotation,
@@ -272,11 +273,9 @@ def _send_uninstall_sms(phone_digits: str):
         tok      = open("/opt/vocaguard/twilio_token.txt").read().strip()
         from_num = open("/opt/vocaguard/twilio_number.txt").read().strip()
         from twilio.rest import Client
-        body = ("VocaGuard: it looks like the app was removed from your phone, but "
-                "call forwarding may still be active. To cancel it, dial ##21# from "
-                "your phone. If you still use VocaGuard, just open the app.")
+        body = leave_survey.sms_body(link)
         sms = Client(sid, tok).messages.create(to=f"+{phone_digits}", from_=from_num, body=body)
-        _log(f"uninstall SMS sent to +{phone_digits} sid={sms.sid}")
+        _log(f"uninstall SMS sent to +{phone_digits} survey={bool(link)} sid={sms.sid}")
     except Exception as e:
         _log(f"uninstall SMS error: {e}")
 
@@ -301,9 +300,14 @@ def _handle_dead_token(token: str):
                 "UPDATE users SET uninstalled_at=? WHERE fcm_token=?",
                 (time.time(), token)
             )
+            try:
+                link = leave_survey.new_link(conn, row[0])   # "why did you leave?"
+            except Exception as e:
+                _log(f"leave survey link error: {e}")
+                link = None
             conn.commit()
             conn.close()
-            _send_uninstall_sms(row[0])
+            _send_uninstall_sms(row[0], link)
         else:
             conn.close()
     except Exception as e:

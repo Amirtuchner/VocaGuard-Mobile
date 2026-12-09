@@ -2,7 +2,9 @@
 """Daily DID-pool maintenance (run by vocaguard-did-maintenance.timer).
 
 1. Dead-token check: FCM dry-run to every user's token. UNREGISTERED → token_dead_at.
-   (Separate from uninstalled_at, which gates the call-time "cancel forwarding" SMS.)
+   A token that died since the last run also gets the one-time "cancel forwarding"
+   SMS with the leave-survey link (leave_survey.py), marked by uninstalled_at, which
+   the call-time SMS in notify_incoming.py checks too. Capped per run.
 2. Reclaim: a dedicated DID whose owner has been gone (uninstalled_at / token_dead_at)
    for RECLAIM_DAYS goes back to the pool. token_server only re-assigns it after
    DID_QUARANTINE_DAYS with no forwarded calls, so stale *21* can't ring a new owner.
@@ -29,13 +31,17 @@ logging.basicConfig(
 log = logging.getLogger("did_maint")
 
 
-def check_dead_tokens(conn) -> int:
+def check_dead_tokens(conn) -> tuple[int, int, list]:
+    """Returns (dead, tokens_checked, newly_dead) — newly_dead = [(phone, token)]
+    whose token died since the last run and who haven't had the uninstall SMS."""
     import firebase_admin
     from firebase_admin import credentials, messaging
     firebase_admin.initialize_app(credentials.Certificate(SERVICE_ACCOUNT))
     dead = 0
-    for phone, token, dead_at in conn.execute(
-            "SELECT phone_number, fcm_token, token_dead_at FROM users WHERE fcm_token != ''").fetchall():
+    newly = []
+    rows = conn.execute("SELECT phone_number, fcm_token, token_dead_at, uninstalled_at "
+                        "FROM users WHERE fcm_token != ''").fetchall()
+    for phone, token, dead_at, uninstalled_at in rows:
         try:
             messaging.send(messaging.Message(data={"type": "ping"}, token=token), dry_run=True)
             if dead_at:  # alive again without re-registering (rare) → clear
@@ -45,9 +51,58 @@ def check_dead_tokens(conn) -> int:
             if not dead_at:
                 log.info("token dead: %s", phone)
                 conn.execute("UPDATE users SET token_dead_at=? WHERE phone_number=?", (time.time(), phone))
+                if not uninstalled_at:
+                    newly.append((phone, token))
         except Exception as e:
             log.warning("dry-run failed for %s: %s (left unchanged)", phone, e)
-    return dead
+    return dead, len(rows), newly
+
+
+# A burst of newly-dead tokens in one night is far more likely an FCM / service-
+# account problem than a wave of uninstalls: text nobody, tell the admin instead.
+MAX_UNINSTALL_SMS_PER_RUN = 5
+
+
+def send_uninstall_sms(newly: list, checked: int):
+    """Same one-time "forwarding may still be on, dial ##21#" SMS that
+    notify_incoming.py sends at call time, plus the leave-survey link
+    (leave_survey.py). Without this, someone who uninstalls and gets no forwarded
+    call never hears from us. uninstalled_at marks it sent for both paths."""
+    if not newly:
+        return
+    if len(newly) > MAX_UNINSTALL_SMS_PER_RUN or len(newly) > max(2, checked // 3):
+        log.warning("%d tokens died since the last run (of %d) — suspicious, uninstall SMS skipped",
+                    len(newly), checked)
+        send_admin_sms(f"VocaGuard: {len(newly)} of {checked} app tokens went dead overnight. "
+                       f"Uninstall SMS NOT sent - check FCM / service account first.")
+        return
+    import leave_survey
+    from twilio.rest import Client
+    sid      = open("/opt/vocaguard/twilio_sid.txt").read().strip()
+    tok      = open("/opt/vocaguard/twilio_token.txt").read().strip()
+    from_num = open("/opt/vocaguard/twilio_number.txt").read().strip()
+    for phone, token in newly:
+        try:
+            conn = sqlite3.connect(DB_PATH, timeout=30)
+            # Claim it: still the same dead token (no re-register since) and no SMS yet.
+            cur = conn.execute("UPDATE users SET uninstalled_at=? WHERE phone_number=? "
+                               "AND fcm_token=? AND uninstalled_at IS NULL",
+                               (time.time(), phone, token))
+            if cur.rowcount != 1:
+                conn.close()
+                continue
+            link = leave_survey.new_link(conn, phone)
+            conn.commit()
+            conn.close()
+            digits = "".join(c for c in phone if c.isdigit())
+            if not digits.startswith("972"):
+                log.info("uninstall SMS skipped for non-IL …%s", digits[-4:])
+                continue
+            m = Client(sid, tok).messages.create(to=f"+{digits}", from_=from_num,
+                                                 body=leave_survey.sms_body(link))
+            log.info("uninstall SMS sent to …%s survey=%s sid=%s", digits[-4:], bool(link), m.sid)
+        except Exception as e:
+            log.error("uninstall SMS failed for …%s: %s", phone[-4:], e)
 
 
 def reclaim(conn) -> list:
@@ -107,16 +162,18 @@ def send_admin_sms(body: str):
 
 def main():
     conn = sqlite3.connect(DB_PATH, timeout=30)
-    dead = check_dead_tokens(conn)
+    dead, checked, newly = check_dead_tokens(conn)
     reclaimed = reclaim(conn)
     st = pool_status(conn)
-    log.info("dead_tokens=%d reclaimed=%d pool=%s%s", dead, len(reclaimed), st, " (DRY RUN)" if DRY else "")
+    log.info("dead_tokens=%d newly_dead=%d reclaimed=%d pool=%s%s", dead, len(newly),
+             len(reclaimed), st, " (DRY RUN)" if DRY else "")
     if DRY:
         conn.rollback()
         conn.close()
         return
     conn.commit()
     conn.close()
+    send_uninstall_sms(newly, checked)
     # Waiting users with free DIDs just need their app to re-register (DidSyncWorker)
     # — not a reason to buy more. Alert only when the pool is low or can't cover them.
     if st["available"] < LOW_POOL_THRESHOLD or st["waiting"] > st["available"]:
