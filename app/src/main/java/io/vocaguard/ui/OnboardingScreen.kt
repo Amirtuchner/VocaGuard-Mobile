@@ -563,6 +563,12 @@ private fun TermsStep(
                 TermsBullet(stringResource(R.string.ob_privacy_3))
                 TermsBullet(stringResource(R.string.ob_privacy_4))
                 TermsBullet(stringResource(R.string.ob_privacy_5))
+                // The full policy, in the app's language (same viewer as Settings).
+                var showPolicy by remember { mutableStateOf(false) }
+                TextButton(onClick = { showPolicy = true }) {
+                    Text(stringResource(R.string.ob_privacy_full))
+                }
+                if (showPolicy) PrivacyPolicyDialog(onDismiss = { showPolicy = false })
                 // Translations only: the English terms are the binding version.
                 val governing = stringResource(R.string.ob_terms_governing)
                 if (governing.isNotBlank()) {

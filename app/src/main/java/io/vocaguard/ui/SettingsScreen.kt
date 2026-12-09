@@ -945,7 +945,17 @@ fun PrivacyPolicyDialog(onDismiss: () -> Unit) {
                     factory = { ctx ->
                         WebView(ctx).apply {
                             webViewClient = WebViewClient()
-                            loadUrl("file:///android_asset/privacy_policy.html")
+                            // The policy in the app's language (translations say the
+                            // English version governs); English for anything else.
+                            val lang = io.vocaguard.LocaleHelper.uiLanguage(
+                                io.vocaguard.data.DetectionSettings.getInstance(ctx).locale)
+                            val file = when (lang) {
+                                "iw" -> "privacy_policy_he.html"
+                                "ru" -> "privacy_policy_ru.html"
+                                "ar" -> "privacy_policy_ar.html"
+                                else -> "privacy_policy.html"
+                            }
+                            loadUrl("file:///android_asset/$file")
                         }
                     },
                     onRelease = { webView -> webView.destroy() },

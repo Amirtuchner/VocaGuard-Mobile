@@ -104,6 +104,7 @@
     <string name="ob_terms_6">By enabling call forwarding you consent to this analysis and accept sole responsibility for compliance with call monitoring laws in your jurisdiction.</string>
     <string name="ob_terms_7">Subscription billing is handled through Google Play.</string>
     <string name="ob_privacy_heading">Privacy Policy</string>
+    <string name="ob_privacy_full">Read the full privacy policy</string>
     <string name="ob_privacy_1">Your phone number and FCM device token are stored on our server (Hetzner, Germany) to route scam alerts to your device. You can request deletion at any time.</string>
     <string name="ob_privacy_2">Call transcripts of flagged calls are stored locally on your device only and are never uploaded to our servers.</string>
     <string name="ob_privacy_3">Anonymous crash reports are sent to Firebase Crashlytics. They contain no call audio or phone numbers.</string>
