@@ -186,6 +186,17 @@
     <string name="notif_ch_subscription">מינוי</string>
     <string name="trial_end_notif_title">תקופת הניסיון בחינם של VocaGuard הסתיימה</string>
     <string name="trial_end_notif_body">תקופת הניסיון בחינם הסתיימה. פתחו את VocaGuard כדי לבחור: להירשם למינוי ולהמשיך להיות מוגנים, או לעזוב ואנחנו נבטל את העברת השיחות ונמחק את החשבון.</string>
+    <string name="trial_warn_body">הירשמו למינוי כדי להמשיך להיות מוגנים. אחרת, בסוף תקופת הניסיון VocaGuard תבטל את העברת השיחות ותמחק את החשבון. הקישו כדי להירשם.</string>
+    <plurals name="trial_warn_title">
+        <item quantity="one">תקופת הניסיון בחינם של VocaGuard מסתיימת מחר</item>
+        <item quantity="two">תקופת הניסיון בחינם של VocaGuard מסתיימת בעוד יומיים</item>
+        <item quantity="other">תקופת הניסיון בחינם של VocaGuard מסתיימת בעוד %d ימים</item>
+    </plurals>
+    <plurals name="paywall_trial_ends_in">
+        <item quantity="one">תקופת הניסיון בחינם מסתיימת מחר. כדי להמשיך להיות מוגנים, הירשמו למינוי עכשיו.</item>
+        <item quantity="two">תקופת הניסיון בחינם מסתיימת בעוד יומיים. כדי להמשיך להיות מוגנים, הירשמו למינוי עכשיו.</item>
+        <item quantity="other">תקופת הניסיון בחינם מסתיימת בעוד %d ימים. כדי להמשיך להיות מוגנים, הירשמו למינוי עכשיו.</item>
+    </plurals>
     <string name="trial_off_notif_title">VocaGuard כובתה</string>
     <string name="trial_off_notif_body">תקופת הניסיון בחינם הסתיימה, ולכן ביטלנו את העברת השיחות (השיחות מגיעות אליך כרגיל) ומחקנו את החשבון שלך. הקישו כדי להסיר את האפליקציה. אפשר להוריד את VocaGuard שוב בכל עת מ-Google Play.</string>
     <string name="paywall_trial_ended">תקופת הניסיון בחינם הסתיימה. כדי להשלים את ההגדרה של VocaGuard ולהמשיך להגן על השיחות שלך, יש להירשם למינוי.</string>

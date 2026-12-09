@@ -98,6 +98,7 @@ class DidSyncWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ct
         // Best-effort, never fails the sync.
         if (result.success) {
             try {
+                TrialEndLeave.warnIfEnding(applicationContext, result.trialActive, result.trialDaysLeft)
                 TrialEndLeave.runIfDue(applicationContext, result.trialActive)
             } catch (e: Exception) {
                 Log.w(TAG, "trial-end check failed: ${e.message}")

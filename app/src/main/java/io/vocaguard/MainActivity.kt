@@ -173,6 +173,22 @@ class MainActivity : ComponentActivity() {
                                                        leavingFromPaywall = true)
                         ForwardingCheckDialogs(leaveVm)
                     }
+                    subscribeOfferDays.value != null && billingStatus != SubscriptionStatus.Expired -> {
+                        val priceLine by billing.priceLine.collectAsState()
+                        // Subscribed from the offer → back to the app.
+                        LaunchedEffect(Unit) {
+                            billing.purchased.collect { subscribeOfferDays.value = null }
+                        }
+                        PaywallScreen(
+                            onSubscribeClick = { billing.startSubscriptionFlow(this@MainActivity) },
+                            onRestoreClick   = { billing.refresh() },
+                            priceLine        = priceLine,
+                            onRedeemCode     = { code -> billing.redeemReviewerCode(code) },
+                            onLeaveClick     = { subscribeOfferDays.value = null },
+                            leaveLabel       = stringResource(R.string.paywall_not_now),
+                            trialDaysLeft    = subscribeOfferDays.value,
+                        )
+                    }
                     else -> MainScreen(
                         permissionsManager  = permissionsManager,
                         selectedTab         = selectedTab,
@@ -225,7 +241,13 @@ class MainActivity : ComponentActivity() {
         if (intent?.getStringExtra("scam_type") != null) {
             selectedTab.value = 1  // History tab
         }
+        // "3 days left in your trial" notification → the subscription offer.
+        val days = intent?.getIntExtra(io.vocaguard.service.TrialEndLeave.EXTRA_SUBSCRIBE_OFFER, -1) ?: -1
+        if (days > 0) subscribeOfferDays.value = days
     }
+
+    /** Days left, while the "subscribe before your trial ends" offer is open. */
+    private val subscribeOfferDays = mutableStateOf<Int?>(null)
 
     override fun onResume() {
         super.onResume()

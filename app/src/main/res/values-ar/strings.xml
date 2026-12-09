@@ -185,6 +185,23 @@
     <string name="notif_ch_subscription">الاشتراك</string>
     <string name="trial_end_notif_title">انتهت الفترة التجريبية المجانية لـ VocaGuard</string>
     <string name="trial_end_notif_body">انتهت الفترة التجريبية المجانية. افتح VocaGuard لتختار: الاشتراك للبقاء محمياً، أو المغادرة وسنوقف تحويل المكالمات ونحذف حسابك.</string>
+    <string name="trial_warn_body">اشترك للبقاء محمياً. وإلا فسيوقف VocaGuard تحويل المكالمات ويحذف حسابك عند انتهاء الفترة التجريبية. اضغط للاشتراك.</string>
+    <plurals name="trial_warn_title">
+        <item quantity="zero">تنتهي الفترة التجريبية المجانية لـ VocaGuard قريباً</item>
+        <item quantity="one">تنتهي الفترة التجريبية المجانية لـ VocaGuard غداً</item>
+        <item quantity="two">تنتهي الفترة التجريبية المجانية لـ VocaGuard بعد يومين</item>
+        <item quantity="few">تنتهي الفترة التجريبية المجانية لـ VocaGuard بعد %d أيام</item>
+        <item quantity="many">تنتهي الفترة التجريبية المجانية لـ VocaGuard بعد %d يوماً</item>
+        <item quantity="other">تنتهي الفترة التجريبية المجانية لـ VocaGuard بعد %d يوم</item>
+    </plurals>
+    <plurals name="paywall_trial_ends_in">
+        <item quantity="zero">تنتهي الفترة التجريبية المجانية قريباً. اشترك الآن للبقاء محمياً.</item>
+        <item quantity="one">تنتهي الفترة التجريبية المجانية غداً. اشترك الآن للبقاء محمياً.</item>
+        <item quantity="two">تنتهي الفترة التجريبية المجانية بعد يومين. اشترك الآن للبقاء محمياً.</item>
+        <item quantity="few">تنتهي الفترة التجريبية المجانية بعد %d أيام. اشترك الآن للبقاء محمياً.</item>
+        <item quantity="many">تنتهي الفترة التجريبية المجانية بعد %d يوماً. اشترك الآن للبقاء محمياً.</item>
+        <item quantity="other">تنتهي الفترة التجريبية المجانية بعد %d يوم. اشترك الآن للبقاء محمياً.</item>
+    </plurals>
     <string name="trial_off_notif_title">تم إيقاف VocaGuard</string>
     <string name="trial_off_notif_body">انتهت الفترة التجريبية المجانية، لذا أوقفنا تحويل المكالمات (تصلك مكالماتك كالمعتاد) وحذفنا حسابك. اضغط لإزالة التطبيق. يمكنك تنزيل VocaGuard مرة أخرى في أي وقت من Google Play.</string>
     <string name="paywall_trial_ended">انتهت الفترة التجريبية المجانية. اشترك لإكمال إعداد VocaGuard ومواصلة حماية مكالماتك.</string>

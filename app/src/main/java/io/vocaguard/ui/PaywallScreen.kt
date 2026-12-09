@@ -51,6 +51,8 @@ fun PaywallScreen(
     leaveLabel: String? = null,
     leaveStatus: String = "",
     leaveBusy: Boolean = false,
+    // Shown from the "3 days left" warning, during the trial (not after it).
+    trialDaysLeft: Int? = null,
 ) {
     // Hidden reviewer access: tap the title 7× to open a code entry (for Google
     // app review — the code is supplied in Play Console → App access).
@@ -130,7 +132,9 @@ fun PaywallScreen(
         // Only users whose free trial is over ever see this screen.
         Spacer(Modifier.height(12.dp))
         Text(
-            text = stringResource(R.string.paywall_trial_ended),
+            text = if (trialDaysLeft != null)
+                androidx.compose.ui.res.pluralStringResource(R.plurals.paywall_trial_ends_in, trialDaysLeft, trialDaysLeft)
+            else stringResource(R.string.paywall_trial_ended),
             style = MaterialTheme.typography.bodyMedium,
             fontWeight = FontWeight.SemiBold,
             textAlign = TextAlign.Center,

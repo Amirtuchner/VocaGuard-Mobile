@@ -39,6 +39,9 @@ object TrialEndLeave {
     private const val KEY_CHOICE_REQUIRED = "choice_required"
     private const val CHANNEL_ID = "subscription_channel"
     private const val NOTIFICATION_ID = 4711
+    private const val KEY_WARNED_FOR = "warned_for_trial_start"
+    /** Int extra (days left): MainActivity shows the subscription offer. */
+    const val EXTRA_SUBSCRIBE_OFFER = "subscribe_offer_days_left"
 
     /** Trial over, not subscribed, and the automatic leave couldn't finish: the app
      *  shows the Subscribe/Leave screen after every call. */
@@ -82,6 +85,38 @@ object TrialEndLeave {
         wipeLocalData(context)
         setChoiceRequired(context, false)
         notifyTurnedOff(context)
+    }
+
+    /** Fair warning before the automatic leave: once per trial, when the server says
+     *  3 days or fewer are left and Play confirms they haven't subscribed. Tap → the
+     *  subscription offer (MainActivity [EXTRA_SUBSCRIBE_OFFER]). */
+    suspend fun warnIfEnding(context: Context, trialActive: Boolean?, daysLeft: Int?) {
+        if (trialActive != true || daysLeft == null || daysLeft !in 1..3) return
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val trialStart = ServerDetectionManager.getTrialStartEpoch()
+        if (prefs.getLong(KEY_WARNED_FOR, 0L) == trialStart) return
+        if (!BillingManager.getInstance(context).confirmedNoSubscription()) return
+        try {
+            val open = PendingIntent.getActivity(
+                context, 9,
+                Intent(context, io.vocaguard.MainActivity::class.java)
+                    .putExtra(EXTRA_SUBSCRIBE_OFFER, daysLeft)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+            val title = context.resources.getQuantityString(R.plurals.trial_warn_title, daysLeft, daysLeft)
+            val body = context.getString(R.string.trial_warn_body)
+            channel(context).notify(NOTIFICATION_ID, NotificationCompat.Builder(context, CHANNEL_ID)
+                .setSmallIcon(R.drawable.ic_launcher_foreground)
+                .setContentTitle(title)
+                .setContentText(body)
+                .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+                .setContentIntent(open)
+                .setAutoCancel(true)
+                .build())
+            prefs.edit().putLong(KEY_WARNED_FOR, trialStart).apply()
+        } catch (e: Exception) {
+            Log.w(TAG, "trial warning not shown: ${e.message}")
+        }
     }
 
     /** Silent USSD; true only if the carrier answered and the answer isn't a refusal. */

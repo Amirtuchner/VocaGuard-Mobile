@@ -26,6 +26,15 @@
     <string name="notif_ch_subscription">Subscription</string>
     <string name="trial_end_notif_title">Your free VocaGuard trial has ended</string>
     <string name="trial_end_notif_body">Your free trial has ended. Open VocaGuard to choose: subscribe to stay protected, or leave and we\'ll turn off call forwarding and delete your account.</string>
+    <string name="trial_warn_body">Subscribe to stay protected. If you don\'t, VocaGuard will turn off call forwarding and delete your account when the trial ends. Tap to subscribe.</string>
+    <plurals name="trial_warn_title">
+        <item quantity="one">Your free VocaGuard trial ends tomorrow</item>
+        <item quantity="other">Your free VocaGuard trial ends in %d days</item>
+    </plurals>
+    <plurals name="paywall_trial_ends_in">
+        <item quantity="one">Your free trial ends tomorrow. Subscribe now to stay protected.</item>
+        <item quantity="other">Your free trial ends in %d days. Subscribe now to stay protected.</item>
+    </plurals>
     <string name="trial_off_notif_title">VocaGuard has been turned off</string>
     <string name="trial_off_notif_body">Your free trial ended, so we turned off call forwarding (your calls reach you normally) and deleted your account. Tap to remove the app. You can download VocaGuard again any time from Google Play.</string>
     <string name="paywall_trial_ended">Your free trial has ended. Subscribe to finish setting up VocaGuard and keep your calls protected.</string>

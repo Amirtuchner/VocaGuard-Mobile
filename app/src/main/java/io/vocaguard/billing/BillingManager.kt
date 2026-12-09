@@ -135,6 +135,10 @@ class BillingManager private constructor(private val context: Context) :
         return false
     }
 
+    /** Fires when a purchase completes (status alone can't tell during the trial). */
+    private val _purchased = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+    val purchased: SharedFlow<Unit> = _purchased.asSharedFlow()
+
     private val _billingError = MutableSharedFlow<String>(extraBufferCapacity = 1)
     val billingError: SharedFlow<String> = _billingError.asSharedFlow()
 
@@ -234,6 +238,7 @@ class BillingManager private constructor(private val context: Context) :
             }
             if (active) {
                 _status.value = SubscriptionStatus.Active
+                _purchased.tryEmit(Unit)
                 // Conversion event — fires when the user actually completes a purchase
                 // (this callback), not on every launch of an existing subscription.
                 io.vocaguard.TenjinEvents.send(context, io.vocaguard.TenjinEvents.SUBSCRIBED)

@@ -185,6 +185,19 @@
     <string name="notif_ch_subscription">Подписка</string>
     <string name="trial_end_notif_title">Бесплатный пробный период VocaGuard закончился</string>
     <string name="trial_end_notif_body">Бесплатный пробный период закончился. Откройте VocaGuard и выберите: оформить подписку и оставаться под защитой или уйти, и мы отключим переадресацию и удалим ваш аккаунт.</string>
+    <string name="trial_warn_body">Оформите подписку, чтобы оставаться под защитой. Иначе по окончании пробного периода VocaGuard отключит переадресацию и удалит ваш аккаунт. Нажмите, чтобы оформить подписку.</string>
+    <plurals name="trial_warn_title">
+        <item quantity="one">Бесплатный период VocaGuard закончится через %d день</item>
+        <item quantity="few">Бесплатный период VocaGuard закончится через %d дня</item>
+        <item quantity="many">Бесплатный период VocaGuard закончится через %d дней</item>
+        <item quantity="other">Бесплатный период VocaGuard закончится через %d дня</item>
+    </plurals>
+    <plurals name="paywall_trial_ends_in">
+        <item quantity="one">Бесплатный период закончится через %d день. Оформите подписку, чтобы оставаться под защитой.</item>
+        <item quantity="few">Бесплатный период закончится через %d дня. Оформите подписку, чтобы оставаться под защитой.</item>
+        <item quantity="many">Бесплатный период закончится через %d дней. Оформите подписку, чтобы оставаться под защитой.</item>
+        <item quantity="other">Бесплатный период закончится через %d дня. Оформите подписку, чтобы оставаться под защитой.</item>
+    </plurals>
     <string name="trial_off_notif_title">VocaGuard отключён</string>
     <string name="trial_off_notif_body">Бесплатный пробный период закончился, поэтому мы отключили переадресацию (звонки приходят к вам как обычно) и удалили ваш аккаунт. Нажмите, чтобы удалить приложение. Вы можете снова скачать VocaGuard в любое время в Google Play.</string>
     <string name="paywall_trial_ended">Бесплатный пробный период закончился. Оформите подписку, чтобы завершить настройку VocaGuard и защищать свои звонки.</string>

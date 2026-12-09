@@ -105,6 +105,8 @@ object ServerDetectionManager {
         val errorCode: String    = "",
         /** Server's `trial_active` (its own clock, reinstall-proof); null if absent. */
         val trialActive: Boolean? = null,
+        /** Server's `trial_days_left`; null if absent. */
+        val trialDaysLeft: Int? = null,
     )
 
     /**
@@ -186,6 +188,7 @@ object ServerDetectionManager {
                     sipPassword  = sipPass,
                     didNumber    = didNumber,
                     trialActive  = if (json.has("trial_active")) json.optBoolean("trial_active") else null,
+                    trialDaysLeft = if (json.has("trial_days_left")) json.optInt("trial_days_left") else null,
                 )
             } catch (e: Exception) {
                 RegistrationResult(success = false, error = e.message ?: "Unknown error")
