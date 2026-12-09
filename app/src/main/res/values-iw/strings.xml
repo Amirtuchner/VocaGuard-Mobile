@@ -107,8 +107,7 @@
     <string name="ob_allset_body_no">יש ללחוץ על \"חזרה\" ואז על \"הפעלת ההגנה\" כדי לסיים.</string>
     <string name="ob_allset_title">ההגנה פעילה!</string>
     <string name="ob_almost">כמעט סיימנו</string>
-    <string name="ob_battery_body">Android עלול להרדים את VocaGuard כדי לחסוך בסוללה, ואז הוא לא יוכל לבדוק את השיחות שלך. יש ללחוץ על \"אישור\" כדי ש-VocaGuard ימשיך להגן עליך כל הזמן.</string>
-    <string name="ob_battery_title">הפעלה ברקע</string>
+    <string name="ob_battery_hint">עוד צעד אחד: כדי שהשיחות שלך תמיד יצלצלו, אפשרו ל-VocaGuard לפעול ברקע. הקישו על \"אישור\" ואשרו בחלון שנפתח.</string>
     <string name="ob_battery_warn_body">אם מדלגים על זה, Android עלול להרדים את VocaGuard כדי לחסוך בסוללה – ואז הוא עלול לפספס שיחות הונאה. מומלץ מאוד לאשר.</string>
     <string name="ob_battery_warn_title">להשאיר את VocaGuard פועל?</string>
     <string name="ob_block_known">חסימת מספרי הונאה ידועים</string>
@@ -119,8 +118,6 @@
     <string name="ob_language">שפה</string>
     <string name="ob_later_in_settings">אפשר להפעיל את אלה מאוחר יותר בהגדרות.</string>
     <string name="ob_manual_hint">או להזין את המספר שלך – נשלח אליך קוד ב-SMS לאישור.</string>
-    <string name="ob_messages_body">VocaGuard יכול להזהיר אותך מפני הודעות הונאה וקישורים מסוכנים ב-SMS, WhatsApp, Telegram, Facebook Messenger ו-Instagram. לשם כך הוא צריך גישה להתראות שלך.\n\nההודעות נבדקות בטלפון שלך. רק קישורים נשלחים לשרת שלנו לבדיקה – לעולם לא ההודעה עצמה או מי ששלח אותה.\n\nאופציונלי: אפשר להפעיל את זה מאוחר יותר בהגדרות.</string>
-    <string name="ob_messages_title">הגנה על ההודעות שלך</string>
     <string name="ob_open_settings_allow">פתיחת ההגדרות לאישור</string>
     <string name="ob_optional_extra">אופציונלי – להגנה חזקה עוד יותר:</string>
     <string name="ob_perm_blocked">Android לא ישאל שוב. בהגדרות יש להיכנס ל\"הרשאות\", לאשר טלפון, מיקרופון והתראות, ולחזור לכאן.</string>

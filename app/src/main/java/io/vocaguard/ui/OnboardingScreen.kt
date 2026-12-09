@@ -44,11 +44,12 @@ import io.vocaguard.service.ServerDetectionManager
 // link checking is useless if nobody grants access — with a plain Skip, no warning.
 // The page also serves as Play's required disclosure before notification access.
 // 2026-12-07: + Permissions step (explained, instead of system dialogs on first launch).
-private const val TOTAL_STEPS = 6  // Terms · Permissions · Activate · Keep-running · Messages · Done
+// 2026-12-09: 6 → 4 screens for older users. "Keep running" (battery) is now the last
+// stage of Permissions; "Messages" (notification access) moved out of setup to the
+// home screen's "protect your messages" card, as it isn't needed for call protection.
+private const val TOTAL_STEPS = 4  // Terms · Permissions (+ battery) · Activate · Done
 private const val PERMISSIONS_STEP = 1
 private const val ACTIVATE_STEP = 2
-private const val BATTERY_STEP = 3
-private const val MESSAGES_STEP = 4
 
 /** Android 14+: may this app show a full-screen ring on the lock screen? */
 private fun canFullScreen(context: android.content.Context): Boolean =
@@ -87,7 +88,6 @@ fun OnboardingScreen(
     // Re-check system permission states whenever the user returns from system settings.
     val lifecycleOwner = LocalLifecycleOwner.current
     var callScreeningOk  by remember { mutableStateOf(permissionsManager.isCallScreeningEnabled()) }
-    var notificationListenerOk by remember { mutableStateOf(permissionsManager.hasNotificationListenerAccess()) }
     var batteryUnrestricted by remember { mutableStateOf(isBatteryUnrestricted(context)) }
     var missingPerms by remember { mutableStateOf(missingPermissions(context)) }
     var fullScreenOk by remember { mutableStateOf(canFullScreen(context)) }
@@ -109,7 +109,6 @@ fun OnboardingScreen(
                 if (missingPerms.isEmpty()) permsBlocked = false
                 fullScreenOk = canFullScreen(context)
                 callScreeningOk = permissionsManager.isCallScreeningEnabled()
-                notificationListenerOk = permissionsManager.hasNotificationListenerAccess()
                 batteryUnrestricted = isBatteryUnrestricted(context)
             }
         }
@@ -264,6 +263,8 @@ fun OnboardingScreen(
                     blocked       = permsBlocked,
                     onAllow       = requestPerms,
                     fullScreenOk  = fullScreenOk,
+                    batteryOk     = batteryUnrestricted,
+                    onAllowBattery = enableBattery,
                     onAllowFullScreen = {
                         try {
                             context.startActivity(
@@ -297,14 +298,6 @@ fun OnboardingScreen(
                     onResendCode    = viewModel::resendSmsCode,
                     onCancelCode    = viewModel::cancelSmsVerification
                 )
-                BATTERY_STEP -> BatteryOptimizationStep(
-                    isDone   = batteryUnrestricted,
-                    onEnable = enableBattery
-                )
-                MESSAGES_STEP -> NotificationListenerStep(
-                    isDone   = notificationListenerOk,
-                    onEnable = { permissionsManager.openNotificationListenerSettings() }
-                )
                 TOTAL_STEPS - 1 -> AllSetStep(
                     isRegistered         = serverRegistered,
                     callScreeningOk      = callScreeningOk,
@@ -333,7 +326,7 @@ fun OnboardingScreen(
                     when {
                         // Soft-gate: skipping the battery step un-granted risks missed calls.
                         step == PERMISSIONS_STEP && missingPerms.isNotEmpty() -> showPermsWarning = true
-                        step == BATTERY_STEP && !batteryUnrestricted -> showBatteryWarning = true
+                        step == PERMISSIONS_STEP && !batteryUnrestricted -> showBatteryWarning = true
                         step < lastStep -> nextStep()
                         else -> onFinish()
                     }
@@ -349,8 +342,6 @@ fun OnboardingScreen(
             ) {
                 Text(when {
                     step == lastStep -> stringResource(R.string.onboarding_get_started)
-                    // Optional page: say plainly that moving on means skipping it.
-                    step == MESSAGES_STEP && !notificationListenerOk -> stringResource(R.string.common_skip)
                     else -> stringResource(R.string.onboarding_next)
                 })
             }
@@ -369,7 +360,11 @@ fun OnboardingScreen(
                 TextButton(onClick = { showPermsWarning = false; requestPerms() }) { Text(stringResource(R.string.common_allow)) }
             },
             dismissButton = {
-                TextButton(onClick = { showPermsWarning = false; nextStep() }) { Text(stringResource(R.string.common_skip_anyway)) }
+                TextButton(onClick = {
+                    showPermsWarning = false
+                    // Battery is on the same screen: still ask for it once before moving on.
+                    if (!batteryUnrestricted) showBatteryWarning = true else nextStep()
+                }) { Text(stringResource(R.string.common_skip_anyway)) }
             }
         )
     }
@@ -640,30 +635,6 @@ private fun CallScreeningStep(isDone: Boolean, onEnable: () -> Unit) {
         description = "Set VocaGuard as your default call screening app to identify and filter known scam numbers before your phone rings.",
         isDone      = isDone,
         actionLabel = "Enable",
-        onAction    = onEnable
-    )
-}
-
-@Composable
-private fun NotificationListenerStep(isDone: Boolean, onEnable: () -> Unit) {
-    StepLayout(
-        icon        = Icons.Default.Notifications,
-        title       = stringResource(R.string.ob_messages_title),
-        description = stringResource(R.string.ob_messages_body),
-        isDone      = isDone,
-        actionLabel = stringResource(R.string.common_turn_on),
-        onAction    = onEnable
-    )
-}
-
-@Composable
-private fun BatteryOptimizationStep(isDone: Boolean, onEnable: () -> Unit) {
-    StepLayout(
-        icon        = Icons.Default.BatteryChargingFull,
-        title       = stringResource(R.string.ob_battery_title),
-        description = stringResource(R.string.ob_battery_body),
-        isDone      = isDone,
-        actionLabel = stringResource(R.string.common_allow),
         onAction    = onEnable
     )
 }
@@ -943,12 +914,14 @@ private fun PermissionsStep(
     onAllow: () -> Unit,
     fullScreenOk: Boolean,
     onAllowFullScreen: () -> Unit,
+    batteryOk: Boolean,
+    onAllowBattery: () -> Unit,
 ) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        StepIcon(icon = Icons.Default.Security, isDone = allGranted && fullScreenOk)
+        StepIcon(icon = Icons.Default.Security, isDone = allGranted && fullScreenOk && batteryOk)
         Text(
             stringResource(R.string.ob_perm_title),
             style = MaterialTheme.typography.headlineSmall,
@@ -988,6 +961,17 @@ private fun PermissionsStep(
             )
             Button(onClick = onAllowFullScreen, modifier = Modifier.fillMaxWidth()) {
                 Text(stringResource(R.string.common_allow_fullscreen))
+            }
+        } else if (!batteryOk) {
+            // Last stage (was its own "Keep running" screen): Android's one-tap
+            // "let it run in the background" dialog, so incoming calls always wake us.
+            Text(
+                stringResource(R.string.ob_battery_hint),
+                style = MaterialTheme.typography.bodyMedium,
+                textAlign = TextAlign.Center
+            )
+            Button(onClick = onAllowBattery, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.common_allow))
             }
         } else {
             Text(stringResource(R.string.common_done), style = MaterialTheme.typography.bodyMedium,

@@ -106,8 +106,7 @@
     <string name="ob_allset_body_no">Нажмите «Назад», затем «Включить защиту», чтобы завершить.</string>
     <string name="ob_allset_title">Защита включена!</string>
     <string name="ob_almost">Почти готово</string>
-    <string name="ob_battery_body">Android может усыпить VocaGuard ради экономии батареи, и тогда он перестанет проверять ваши звонки. Нажмите «Разрешить», чтобы VocaGuard защищал вас постоянно.</string>
-    <string name="ob_battery_title">Работа в фоновом режиме</string>
+    <string name="ob_battery_hint">Ещё один шаг: чтобы звонки всегда доходили, разрешите VocaGuard работать в фоне. Нажмите «Разрешить» и подтвердите в открывшемся окне.</string>
     <string name="ob_battery_warn_body">Если пропустить этот шаг, Android может усыпить VocaGuard ради экономии батареи — и тогда он может пропустить мошеннические звонки. Настоятельно рекомендуем разрешить.</string>
     <string name="ob_battery_warn_title">Оставить VocaGuard работающим?</string>
     <string name="ob_block_known">Блокировать известные мошеннические номера</string>
@@ -118,8 +117,6 @@
     <string name="ob_language">Язык</string>
     <string name="ob_later_in_settings">Это можно включить позже в настройках.</string>
     <string name="ob_manual_hint">Или введите номер — мы пришлём код по SMS для подтверждения.</string>
-    <string name="ob_messages_body">VocaGuard может предупреждать о мошеннических сообщениях и опасных ссылках в SMS, WhatsApp, Telegram, Facebook Messenger и Instagram. Для этого нужен доступ к вашим уведомлениям.\n\nСообщения проверяются на вашем телефоне. На наш сервер для проверки отправляются только ссылки — никогда само сообщение или его отправитель.\n\nНеобязательно: это можно включить позже в настройках.</string>
-    <string name="ob_messages_title">Защита сообщений</string>
     <string name="ob_open_settings_allow">Открыть настройки, чтобы разрешить</string>
     <string name="ob_optional_extra">Необязательно — для ещё более надёжной защиты:</string>
     <string name="ob_perm_blocked">Android больше не будет спрашивать. В настройках откройте «Разрешения», разрешите Телефон, Микрофон и Уведомления, затем вернитесь.</string>

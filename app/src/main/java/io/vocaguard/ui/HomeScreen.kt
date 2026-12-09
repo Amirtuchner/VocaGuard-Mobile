@@ -158,9 +158,8 @@ fun HomeTab(
     // so the warning disappears as soon as the user allows it.
     var canFullScreen by remember { mutableStateOf(canUseFullScreenIntent(context)) }
 
-    // Message protection needs Notification Access. New users are offered it during
-    // onboarding (since 1.0.32); users who onboarded earlier never saw that page, so
-    // offer it here once. Hidden for good by "Not now", if the user turned message
+    // Message protection needs Notification Access. Offered here, not in setup (setup
+    // keeps only what calls need since 2026-12-09; it was a setup page 1.0.32–1.0.38). Hidden for good by "Not now", if the user turned message
     // scanning off in Settings, or as soon as access is granted (re-checked on resume).
     val detectionSettings = remember { DetectionSettings.getInstance(context) }
     var hasMessageAccess by remember { mutableStateOf(permissionsManager.hasNotificationListenerAccess()) }

@@ -106,8 +106,7 @@
     <string name="ob_allset_body_no">يُرجى الضغط على \"رجوع\" ثم على \"تفعيل الحماية\" للإنهاء.</string>
     <string name="ob_allset_title">الحماية مفعّلة!</string>
     <string name="ob_almost">اقتربنا من الانتهاء</string>
-    <string name="ob_battery_body">قد يُوقف Android تطبيق VocaGuard لتوفير البطارية، فيتوقف عن فحص مكالماتك. يُرجى الضغط على \"سماح\" ليواصل VocaGuard حمايتك طوال الوقت.</string>
-    <string name="ob_battery_title">التشغيل في الخلفية</string>
+    <string name="ob_battery_hint">خطوة أخيرة: لكي ترنّ مكالماتك دائماً، اسمح لـ VocaGuard بالعمل في الخلفية. اضغط «سماح» ثم أكّد في النافذة التي تظهر.</string>
     <string name="ob_battery_warn_body">عند التخطّي، قد يُوقف Android تطبيق VocaGuard لتوفير البطارية – وقد تفوته عندها مكالمات احتيال. ننصح بشدة بالسماح.</string>
     <string name="ob_battery_warn_title">إبقاء VocaGuard يعمل؟</string>
     <string name="ob_block_known">حظر أرقام الاحتيال المعروفة</string>
@@ -118,8 +117,6 @@
     <string name="ob_language">اللغة</string>
     <string name="ob_later_in_settings">يمكن تفعيل هذه لاحقاً من الإعدادات.</string>
     <string name="ob_manual_hint">أو يمكن إدخال رقمك – سنرسل رمزاً برسالة SMS للتأكيد.</string>
-    <string name="ob_messages_body">يمكن لـ VocaGuard تنبيهك من رسائل الاحتيال والروابط الخطرة في SMS وWhatsApp وTelegram وFacebook Messenger وInstagram. لذلك يحتاج إلى الوصول إلى إشعاراتك.\n\nتُفحص الرسائل على هاتفك. تُرسل الروابط فقط إلى خادمنا للفحص – وليس الرسالة نفسها أو مرسلها أبداً.\n\nاختياري: يمكن تفعيل ذلك لاحقاً من الإعدادات.</string>
-    <string name="ob_messages_title">حماية رسائلك</string>
     <string name="ob_open_settings_allow">فتح الإعدادات للسماح</string>
     <string name="ob_optional_extra">اختياري – لحماية أقوى:</string>
     <string name="ob_perm_blocked">لن يسأل Android مرة أخرى. في الإعدادات يُرجى فتح \"الأذونات\" والسماح بالهاتف والميكروفون والإشعارات، ثم العودة إلى هنا.</string>

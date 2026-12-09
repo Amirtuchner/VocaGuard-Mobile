@@ -106,11 +106,8 @@
     <string name="ob_privacy_5">When the Notification Listener is enabled, only messages from unknown senders are analysed. Messages from saved contacts are never scanned and no message content is transmitted to our servers.</string>
     <string name="ob_terms_agree">I have read and agree to the Terms of Use and Privacy Policy</string>
     <string name="ob_terms_required">* Required to continue</string>
-    <string name="ob_messages_title">Protect Your Messages</string>
-    <string name="ob_messages_body">VocaGuard can warn you about scam messages and dangerous links in SMS, WhatsApp, Telegram, Facebook Messenger and Instagram. To do this it needs access to your notifications.\n\nMessages are checked on your phone. Only links are sent to our server to be checked — never the message or who sent it.\n\nOptional: you can turn this on later in Settings.</string>
     <string name="common_turn_on">Turn on</string>
-    <string name="ob_battery_title">Allow Background Running</string>
-    <string name="ob_battery_body">Android may put VocaGuard to sleep to save battery, which stops it from screening your calls. Tap Allow so VocaGuard can keep protecting you at all times.</string>
+    <string name="ob_battery_hint">One more: so your calls always ring, let VocaGuard keep running in the background. Tap Allow, then confirm in the box that opens.</string>
     <string name="ob_activate_title">Activate Protection</string>
     <string name="ob_activate_body">One tap — VocaGuard detects your number with a quick call to itself, then turns on scam detection and call forwarding automatically. No typing needed.</string>
     <string name="ob_protected_check">Protected ✓</string>
