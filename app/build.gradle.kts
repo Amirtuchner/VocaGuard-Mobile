@@ -21,8 +21,8 @@ android {
         applicationId = "io.vocaguard"
         minSdk = 29
         targetSdk = 36
-        versionCode = 52
-        versionName = "1.0.40"
+        versionCode = 53
+        versionName = "1.0.41"
 
         // ARM-only. x86/x86_64 are emulator-only (no real phones), and LiteRT's
         // x86_64 libtensorflowlite_jni.so is still 4KB-aligned, which fails Play's
@@ -102,6 +102,16 @@ android {
         compose = true
         buildConfig = true
         mlModelBinding = true
+    }
+
+    // The UI language is chosen inside the app (LocaleHelper), not by the phone's
+    // system language. With language splits on, Play only installs the string
+    // resources for the device's system languages, so in-app Russian/Arabic/Hebrew
+    // fell back to English on store installs. Ship every language in the base APK.
+    bundle {
+        language {
+            enableSplit = false
+        }
     }
 }
 
