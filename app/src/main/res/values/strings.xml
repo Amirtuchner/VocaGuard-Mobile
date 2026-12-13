@@ -117,7 +117,7 @@
     <string name="ob_battery_hint">One more: so your calls always ring, let VocaGuard keep running in the background. Tap Allow, then confirm in the box that opens.</string>
     <string name="ob_activate_title">Activate Protection</string>
     <string name="ob_activate_body">One tap — VocaGuard detects your number with a quick call to itself, then turns on scam detection and call forwarding automatically. No typing needed.</string>
-    <string name="ob_protected_check">Protected ✓</string>
+    <string name="ob_protected_check">Your calls are protected ✓</string>
     <string name="ob_try_detect_again">Try detecting again</string>
     <string name="ob_activate_button">Activate protection</string>
     <string name="ob_manual_hint">Or enter your number — we\'ll text you a code to confirm it.</string>

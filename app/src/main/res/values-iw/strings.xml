@@ -144,7 +144,7 @@
     <string name="ob_privacy_full">לקריאת מדיניות הפרטיות המלאה</string>
     <string name="ob_terms_full">לקריאת תנאי השימוש המלאים</string>
     <string name="ob_privacy_promise">הפרטיות שלך מוגנת. VocaGuard לעולם לא מעלה, מוכר או משתף את אנשי הקשר שלך – הם נשארים בטלפון. אנחנו מבקשים רק את ההרשאות הדרושות כדי לבדוק ולחבר את השיחות שלך, ולא יותר.</string>
-    <string name="ob_protected_check">מוגן ✓</string>
+    <string name="ob_protected_check">השיחות שלך מוגנות ✓</string>
     <string name="ob_terms_1">VocaGuard מנתב את השיחות שלך דרך שרת מאובטח כדי לזהות הונאות בזמן אמת.</string>
     <string name="ob_terms_2">שמע השיחות אינו נשמר. השמע מעובד בזיכרון בלבד ונמחק מיד בסיום השיחה.</string>
     <string name="ob_terms_3" formatted="false">VocaGuard אינו מבטיח זיהוי של 100% מההונאות. ייתכן שחלק משיחות ההונאה לא יזוהו.</string>

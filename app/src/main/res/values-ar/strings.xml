@@ -143,7 +143,7 @@
     <string name="ob_privacy_full">قراءة سياسة الخصوصية الكاملة</string>
     <string name="ob_terms_full">قراءة شروط الاستخدام الكاملة</string>
     <string name="ob_privacy_promise">خصوصيتك محمية. لا يرفع VocaGuard جهات اتصالك ولا يبيعها ولا يشاركها أبداً – تبقى على هاتفك. نطلب فقط الأذونات اللازمة لفحص مكالماتك وتوصيلها، لا أكثر.</string>
-    <string name="ob_protected_check">محمي ✓</string>
+    <string name="ob_protected_check">مكالماتك محمية ✓</string>
     <string name="ob_terms_1">يمرّر VocaGuard مكالماتك عبر خادم آمن لكشف الاحتيال فورياً.</string>
     <string name="ob_terms_2">لا يُحفظ صوت المكالمات. تتم معالجته في الذاكرة فقط ويُحذف فور انتهاء المكالمة.</string>
     <string name="ob_terms_3" formatted="false">لا يضمن VocaGuard كشف الاحتيال بنسبة 100%. قد لا يتم التعرّف على بعض مكالمات الاحتيال.</string>
