@@ -415,6 +415,12 @@ class VocaGuardFcmService : FirebaseMessagingService() {
             "call_transcript" -> {
                 val callerNumber = message.data["caller_number"] ?: ""
                 val transcript   = message.data["transcript"] ?: ""
+                // No alert on this call: show that VocaGuard checked it (users otherwise
+                // never see it working) and let them say "It was a scam" if we missed one.
+                if (message.data["alerted"] == "0" && callerNumber.isNotBlank() &&
+                    io.vocaguard.data.ContactsHelper.getContactName(this, callerNumber) == null) {
+                    showCallCheckedNotification(callerNumber)
+                }
                 if (callerNumber.isNotBlank() && transcript.isNotBlank()) {
                     Log.i(TAG, "Server transcript received for $callerNumber (${transcript.length} chars)")
                     CoroutineScope(Dispatchers.IO + SupervisorJob()).launch {
@@ -563,6 +569,36 @@ class VocaGuardFcmService : FirebaseMessagingService() {
             .setContentIntent(pending)
             .setAutoCancel(true)
             .setTimeoutAfter(10 * 60_000L)
+            .build())
+    }
+
+    /** "✓ Call checked — no scam signs" after an unknown caller's call (2026-12-13),
+     *  with an "It was a scam" button that reports a missed scam. */
+    private fun showCallCheckedNotification(callerNumber: String) {
+        val channelId = "call_checked_channel"
+        val nm = getSystemService(NotificationManager::class.java)
+        val ui = io.vocaguard.LocaleHelper.wrap(this)
+        if (nm.getNotificationChannel(channelId) == null) {
+            nm.createNotificationChannel(NotificationChannel(channelId,
+                ui.getString(R.string.notif_ch_checked), NotificationManager.IMPORTANCE_DEFAULT))
+        }
+        val id = 2010
+        val open = PendingIntent.getActivity(this, id,
+            Intent(this, io.vocaguard.MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        val wasScam = PendingIntent.getBroadcast(this, id,
+            io.vocaguard.receiver.CallFeedbackReceiver.intent(this, "scam", "post_call", callerNumber, null, id),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        val body = ui.getString(R.string.call_checked_body, "⁦$callerNumber⁩")
+        nm.notify(id, NotificationCompat.Builder(this, channelId)
+            .setContentTitle(ui.getString(R.string.call_checked_title))
+            .setContentText(body)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+            .setSmallIcon(R.drawable.ic_launcher_foreground)
+            .setContentIntent(open)
+            .setAutoCancel(true)
+            .setTimeoutAfter(24 * 3600_000L)
+            .addAction(R.drawable.ic_launcher_foreground, ui.getString(R.string.feedback_was_scam), wasScam)
             .build())
     }
 

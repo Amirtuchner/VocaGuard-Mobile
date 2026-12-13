@@ -648,6 +648,8 @@ def main():
                     "type":          "call_transcript",
                     "caller_number": caller_number,
                     "transcript":    trunc,
+                    # App: no alert on this call → "✓ checked, no scam signs" + "It was a scam".
+                    "alerted":       "1" if alerted else "0",
                 },
                 android=fcm_msg.AndroidConfig(priority="high"),
                 token=fcm_token,

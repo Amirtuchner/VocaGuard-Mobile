@@ -267,6 +267,12 @@ class ScamAlertManager(private val context: Context) {
             builder.addAction(R.drawable.ic_launcher_foreground, text(ui, io.vocaguard.R.string.alert_block_caller), blockIntent)
         }
 
+        // "Not a scam": a false alarm, reported for the accuracy measurement.
+        builder.addAction(R.drawable.ic_launcher_foreground, text(ui, io.vocaguard.R.string.feedback_not_scam),
+            PendingIntent.getBroadcast(context, ALERT_NOTIFICATION_ID,
+                io.vocaguard.receiver.CallFeedbackReceiver.intent(context, "not_scam", "alert",
+                    phoneNumber, scamType.name, ALERT_NOTIFICATION_ID),
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
         notificationManager.notify(ALERT_NOTIFICATION_ID, builder.build())
     }
 

@@ -604,4 +604,10 @@
     <string name="ob_sim_label">SIM %1$d – %2$s</string>
     <string name="ob_sim_mismatch">SIM-карта сообщает номер %1$s. Если вы хотите защитить этот номер, нажмите «Изменить номер».</string>
     <string name="call_suspicious_spread">⚠ Подозрительный звонок: этот номер сегодня звонил многим людям. Возможно, это мошенники.</string>
+    <string name="notif_ch_checked">Проверка звонков</string>
+    <string name="call_checked_title">✓ Звонок проверен</string>
+    <string name="call_checked_body">VocaGuard проверил звонок с номера %1$s — признаков мошенничества не найдено.</string>
+    <string name="feedback_was_scam">Это были мошенники</string>
+    <string name="feedback_not_scam">Это не мошенники</string>
+    <string name="feedback_thanks">Спасибо — это помогает VocaGuard работать лучше.</string>
 </resources>

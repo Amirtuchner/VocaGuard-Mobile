@@ -601,4 +601,10 @@
     <string name="ob_sim_label">SIM %1$d – %2$s</string>
     <string name="ob_sim_mismatch">Your SIM reports the number %1$s. If that\'s the number you want to protect, tap “Change number”.</string>
     <string name="call_suspicious_spread">⚠ Suspicious caller: this number has called many people today. It may be a scam.</string>
+    <string name="notif_ch_checked">Call checks</string>
+    <string name="call_checked_title">✓ Call checked</string>
+    <string name="call_checked_body">VocaGuard checked the call from %1$s — no scam signs found.</string>
+    <string name="feedback_was_scam">It was a scam</string>
+    <string name="feedback_not_scam">Not a scam</string>
+    <string name="feedback_thanks">Thanks — this helps VocaGuard get better.</string>
 </resources>

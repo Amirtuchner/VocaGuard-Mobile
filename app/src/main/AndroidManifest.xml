@@ -191,6 +191,10 @@
         </receiver>
 
         <!-- Block-caller broadcast receiver (notification action) -->
+        <!-- "It was a scam" / "Not a scam" notification buttons (2026-12-13). -->
+        <receiver
+            android:name=".receiver.CallFeedbackReceiver"
+            android:exported="false" />
         <receiver
             android:name=".receiver.BlockCallerReceiver"
             android:exported="false">

@@ -2153,6 +2153,38 @@ class Handler(BaseHTTPRequestHandler):
                 log.error("report-link error: %s", e)
                 self._send(500, {"error": "internal error"})
 
+        elif self.path == "/call-feedback":
+            # "Was this a scam?" from the app (2026-12-13): "It was a scam" on the
+            # post-call "checked" notification (missed scam) or "Not a scam" on an
+            # alert (false alarm). Stored without the user's or caller's number: only
+            # the label, where it came from, the alert type and a keyed caller hash
+            # (to spot repeat callers). Used for the weekly accuracy report.
+            try:
+                data  = self._read_json()
+                phone = data.get("phone_number", "").strip()
+                label = data.get("label", "")
+                if label not in ("scam", "not_scam"):
+                    self._send(400, {"error": "bad label"})
+                    return
+                if not self._caller_ok(phone):
+                    self._deny("call-feedback", phone)
+                    return
+                caller = re.sub(r"[^0-9]", "", data.get("caller", ""))[-9:]
+                ch = hmac.new(_auth_key(), b"fbcaller|" + caller.encode(), hashlib.sha256).hexdigest()[:24]                     if caller else None
+                conn = db_connect()
+                conn.execute("CREATE TABLE IF NOT EXISTS call_feedback (id INTEGER PRIMARY KEY AUTOINCREMENT, "
+                             "ts REAL NOT NULL, label TEXT NOT NULL, source TEXT, scam_type TEXT, caller_hash TEXT)")
+                conn.execute("INSERT INTO call_feedback (ts, label, source, scam_type, caller_hash) VALUES (?, ?, ?, ?, ?)",
+                             (time.time(), label, str(data.get("source", ""))[:20],
+                              str(data.get("scam_type", ""))[:40] or None, ch))
+                conn.commit()
+                conn.close()
+                log.info("call-feedback: %s (%s)", label, data.get("source", ""))
+                self._send(200, {"status": "ok"})
+            except Exception as e:
+                log.error("call-feedback error: %s", e)
+                self._send(500, {"error": "internal error"})
+
         elif self.path == "/report-scam":
             try:
                 data   = self._read_json()

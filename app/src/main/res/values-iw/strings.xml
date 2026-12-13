@@ -603,4 +603,10 @@
     <string name="ob_sim_label">סים %1$d – %2$s</string>
     <string name="ob_sim_mismatch">הסים מדווח על המספר %1$s. אם זה המספר שברצונך להגן עליו, יש להקיש על „שינוי מספר”.</string>
     <string name="call_suspicious_spread">⚠ מתקשר חשוד: המספר הזה התקשר היום לאנשים רבים. ייתכן שמדובר בהונאה.</string>
+    <string name="notif_ch_checked">בדיקות שיחות</string>
+    <string name="call_checked_title">✓ השיחה נבדקה</string>
+    <string name="call_checked_body">VocaGuard בדקה את השיחה מ־%1$s — לא נמצאו סימני הונאה.</string>
+    <string name="feedback_was_scam">זו הייתה הונאה</string>
+    <string name="feedback_not_scam">זו לא הונאה</string>
+    <string name="feedback_thanks">תודה — זה עוזר ל־VocaGuard להשתפר.</string>
 </resources>
