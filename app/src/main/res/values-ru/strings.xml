@@ -120,7 +120,7 @@
     <string name="ob_later_in_settings">Это можно включить позже в настройках.</string>
     <string name="ob_manual_hint">Или введите номер — мы пришлём код по SMS для подтверждения.</string>
     <string name="ob_open_settings_allow">Открыть настройки, чтобы разрешить</string>
-    <string name="ob_optional_extra">Необязательно — для ещё более надёжной защиты:</string>
+    <string name="ob_optional_extra">Опционально — для ещё более надёжной защиты:</string>
     <string name="ob_perm_blocked">Android больше не будет спрашивать. В настройках откройте «Разрешения», разрешите Телефон, Микрофон и Уведомления, затем вернитесь.</string>
     <string name="ob_perm_intro">Android попросит разрешить несколько вещей:</string>
     <string name="ob_perm_mic">Микрофон</string>
@@ -160,7 +160,7 @@
     <string name="ob_text_me_code">Прислать код по SMS</string>
     <string name="ob_try_detect_again">Попробовать ещё раз</string>
     <string name="ob_turn_on_forwarding">Включить переадресацию</string>
-    <string name="ob_uninstall_tip">Совет: чтобы потом удалить VocaGuard, используйте «Настройки → Удалить VocaGuard». Так звонки автоматически вернутся в обычный режим. (Удаляете иначе? Сначала наберите %1$s.)</string>
+    <string name="ob_uninstall_tip">Совет: если решите удалить VocaGuard, используйте «Настройки → Удалить VocaGuard». Так звонки автоматически вернутся в обычный режим. (Удаляете иначе? Сначала наберите %1$s.)</string>
     <string name="ob_use_anyway">Всё равно использовать этот номер</string>
     <string name="ob_welcome_body">VocaGuard прослушивает звонки с незнакомых номеров и предупреждает вас, как только распознаёт мошенничество.</string>
     <string name="ob_welcome_title">Добро пожаловать в VocaGuard</string>
