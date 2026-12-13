@@ -928,6 +928,14 @@ private fun PermissionsStep(
         PermissionReason(Icons.Default.Notifications, stringResource(R.string.ob_perm_notif),
             stringResource(R.string.ob_perm_notif_why))
         if (!allGranted) {
+            // "Only this time" for the microphone expires minutes after setup, so the
+            // first protected call would have no audio (2026-12-13).
+            Text(
+                stringResource(R.string.ob_perm_mic_while_using),
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center
+            )
             Button(onClick = onAllow, modifier = Modifier.fillMaxWidth()) {
                 Text(if (blocked) stringResource(R.string.ob_open_settings_allow) else stringResource(R.string.common_allow))
             }

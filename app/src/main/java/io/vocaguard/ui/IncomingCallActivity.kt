@@ -154,6 +154,24 @@ class IncomingCallActivity : ComponentActivity() {
     }
 
     private var ringtone: Ringtone? = null
+
+    // Microphone safety net (2026-12-13): a mic permission granted "Only this time"
+    // during setup is revoked by Android a few minutes later, and the next answered
+    // call then has no audio in either direction (the record track is refused and the
+    // audio graph never starts). If the mic is missing when Accept is tapped, ask for
+    // it here first (the dialog shows over the lock screen, on top of this activity),
+    // then answer whatever the result.
+    private var micAsked = false
+    private var pendingAnswer: Pair<String, String>? = null
+    private val micPermLauncher = registerForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        android.util.Log.i("IncomingCallActivity", "Mic permission at answer: granted=$granted")
+        val p = pendingAnswer ?: return@registerForActivityResult
+        pendingAnswer = null
+        answer(p.first, p.second)
+    }
+
     private var activeChannel: String = ""
     private var callActive by mutableStateOf(false)
     private var activeCallerNumber: String = ""
@@ -568,9 +586,17 @@ class IncomingCallActivity : ComponentActivity() {
      * channel, ringing the user again right after they just answered.
      */
     private fun answer(callerNumber: String, channel: String) {
-        if (callActive) return
+        if (callActive || pendingAnswer != null) return
         ringtone?.stop()
         ringtone = null
+        if (!micAsked && checkSelfPermission(android.Manifest.permission.RECORD_AUDIO)
+                != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            micAsked = true
+            pendingAnswer = callerNumber to channel
+            android.widget.Toast.makeText(this, R.string.call_mic_needed, android.widget.Toast.LENGTH_LONG).show()
+            micPermLauncher.launch(android.Manifest.permission.RECORD_AUDIO)
+            return
+        }
         getSystemService(NotificationManager::class.java).cancel(NOTIFICATION_ID)
         activeChannel = channel
         activeCallerNumber = callerNumber

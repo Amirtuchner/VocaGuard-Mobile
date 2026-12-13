@@ -609,4 +609,6 @@
     <string name="hist_btn_safe">آمن</string>
     <string name="hist_btn_add">إضافة</string>
     <string name="hist_btn_call">اتصال</string>
+    <string name="ob_perm_mic_while_using">بالنسبة للميكروفون، اختر «أثناء استخدام التطبيق فقط» وليس «هذه المرة فقط»، وإلا فلن يكون هناك صوت في المكالمات.</string>
+    <string name="call_mic_needed">يحتاج VocaGuard إلى الميكروفون لتوصيل هذه المكالمة.</string>
 </resources>

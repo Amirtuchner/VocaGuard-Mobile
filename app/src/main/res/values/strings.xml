@@ -594,4 +594,6 @@
     <string name="hist_btn_safe">Safe</string>
     <string name="hist_btn_add">Add</string>
     <string name="hist_btn_call">Call</string>
+    <string name="ob_perm_mic_while_using">For the microphone, choose “While using the app” — not “Only this time”, or your calls will have no sound.</string>
+    <string name="call_mic_needed">VocaGuard needs the microphone to connect this call.</string>
 </resources>
