@@ -268,8 +268,8 @@
     <string name="st_detect_start_failed">تعذّر بدء التعرّف على الرقم – يمكن إدخاله يدوياً أدناه.</string>
     <string name="st_detect_timeout">تعذّر التعرّف على الرقم تلقائياً – يمكن إدخاله يدوياً أدناه.</string>
     <string name="st_detecting">جارٍ التعرّف على رقمك…</string>
-    <string name="st_no_device_token">تعذّر الحصول على معرّف الجهاز: %1$s</string>
-    <string name="st_no_fcm">تعذّر الحصول على معرّف الإشعارات: %1$s</string>
+    <string name="st_no_device_token">تعذّر الاتصال بخدمات Google Play. تأكد من اتصال الهاتف بالإنترنت ثم حاول مرة أخرى.</string>
+    <string name="st_no_fcm">تعذّر الاتصال بخدمات Google Play. تأكد من اتصال الهاتف بالإنترنت ثم حاول مرة أخرى.</string>
     <string name="st_number_detected">تم التعرّف على الرقم: ⁦%1$s⁩</string>
     <string name="st_pick_number">يُرجى اختيار رقم الهاتف أو إدخاله أولاً</string>
     <string name="st_protection_active">الحماية مفعّلة ✓</string>

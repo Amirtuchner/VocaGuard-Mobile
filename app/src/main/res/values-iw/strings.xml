@@ -263,8 +263,8 @@
     <string name="st_detect_start_failed">לא הצלחנו להתחיל את זיהוי המספר – אפשר להזין אותו ידנית למטה.</string>
     <string name="st_detect_timeout">לא הצלחנו לזהות את המספר אוטומטית – אפשר להזין אותו ידנית למטה.</string>
     <string name="st_detecting">מזהים את המספר שלך…</string>
-    <string name="st_no_device_token">לא הצלחנו לקבל מזהה מכשיר: %1$s</string>
-    <string name="st_no_fcm">לא הצלחנו לקבל מזהה התראות: %1$s</string>
+    <string name="st_no_device_token">לא הצלחנו להתחבר לשירותי Google Play. יש לוודא שהטלפון מחובר לאינטרנט ולנסות שוב.</string>
+    <string name="st_no_fcm">לא הצלחנו להתחבר לשירותי Google Play. יש לוודא שהטלפון מחובר לאינטרנט ולנסות שוב.</string>
     <string name="st_number_detected">המספר זוהה: ⁦%1$s⁩</string>
     <string name="st_pick_number">יש לבחור או להזין קודם את מספר הטלפון</string>
     <string name="st_protection_active">ההגנה פעילה ✓</string>

@@ -689,12 +689,42 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         result.errorCode == io.vocaguard.service.ServerDetectionManager.ERR_SMS_REQUIRED ||
             result.errorCode == io.vocaguard.service.ServerDetectionManager.ERR_VERIFICATION_REQUIRED
 
+    /**
+     * The device's push token, retrying while Google Play services reports a passing
+     * failure. 2026-12-13 a user's setup stopped at "Could not get FCM token:
+     * SERVICE_NOT_AVAILABLE" (Play services couldn't reach Google for a moment);
+     * Google's guidance for that error is to retry with backoff. Up to 4 tries over
+     * ~17 s; the returned task fails only if all of them do.
+     */
+    private fun fcmTokenWithRetry(): com.google.android.gms.tasks.Task<String> {
+        val tcs = com.google.android.gms.tasks.TaskCompletionSource<String>()
+        viewModelScope.launch {
+            var last: Exception = Exception("no token")
+            for (wait in longArrayOf(0, 2_000, 5_000, 10_000)) {
+                if (wait > 0) kotlinx.coroutines.delay(wait)
+                try {
+                    val token = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                        com.google.android.gms.tasks.Tasks.await(
+                            com.google.firebase.messaging.FirebaseMessaging.getInstance().token,
+                            20, java.util.concurrent.TimeUnit.SECONDS)
+                    }
+                    if (!token.isNullOrEmpty()) { tcs.trySetResult(token); return@launch }
+                } catch (e: Exception) {
+                    last = (e as? java.util.concurrent.ExecutionException)?.cause as? Exception ?: e
+                    Log.w("VGActivate", "FCM token attempt failed: ${last.message}")
+                }
+            }
+            tcs.trySetException(last)
+        }
+        return tcs.task
+    }
+
     /** Text a 6-digit code to [phone]; the UI then shows the code field. */
     fun startSmsVerification(phone: String, thenForward: Boolean = smsThenForward) {
         smsThenForward = thenForward
         _serverIsRegistering.value = true
         _serverRegStatus.value = str(R.string.st_sending_code, phone)
-        com.google.firebase.messaging.FirebaseMessaging.getInstance().token
+        fcmTokenWithRetry()
             .addOnSuccessListener { fcmToken ->
                 viewModelScope.launch {
                     val s = sdm.requestSmsCode(phone, fcmToken)
@@ -733,7 +763,7 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         if (_serverIsRegistering.value) return
         _serverIsRegistering.value = true
         _serverRegStatus.value = str(R.string.st_checking_code)
-        com.google.firebase.messaging.FirebaseMessaging.getInstance().token
+        fcmTokenWithRetry()
             .addOnSuccessListener { fcmToken ->
                 viewModelScope.launch {
                     val (s, ticket) = sdm.checkSmsCode(phone, fcmToken, code)
@@ -781,7 +811,7 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         _serverPhoneInput.value = phone
         _serverIsRegistering.value = true
         _serverRegStatus.value = str(R.string.st_registering)
-        com.google.firebase.messaging.FirebaseMessaging.getInstance().token
+        fcmTokenWithRetry()
             .addOnSuccessListener { fcmToken ->
                 viewModelScope.launch {
                     val result = sdm.register(phone, fcmToken, ticket)
@@ -829,7 +859,7 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         if (_serverIsRegistering.value || _awaitingNumberVerify.value) return
         _awaitingNumberVerify.value = true
         _serverRegStatus.value = str(R.string.st_detecting)
-        com.google.firebase.messaging.FirebaseMessaging.getInstance().token
+        fcmTokenWithRetry()
             .addOnSuccessListener { fcmToken ->
                 viewModelScope.launch {
                     val vs = sdm.startNumberVerification(fcmToken)
@@ -885,7 +915,7 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         _serverPhoneInput.value = phone
         _serverIsRegistering.value = true
         _serverRegStatus.value = str(R.string.st_activating)
-        com.google.firebase.messaging.FirebaseMessaging.getInstance().token
+        fcmTokenWithRetry()
             .addOnSuccessListener { fcmToken ->
                 viewModelScope.launch {
                     val result = sdm.register(phone, fcmToken, ticket)

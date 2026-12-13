@@ -264,8 +264,8 @@
     <string name="st_detect_start_failed">Не удалось начать определение номера — введите его вручную ниже.</string>
     <string name="st_detect_timeout">Не удалось определить номер автоматически — введите его вручную ниже.</string>
     <string name="st_detecting">Определяем ваш номер…</string>
-    <string name="st_no_device_token">Не удалось получить токен устройства: %1$s</string>
-    <string name="st_no_fcm">Не удалось получить токен уведомлений: %1$s</string>
+    <string name="st_no_device_token">Не удалось подключиться к сервисам Google Play. Проверьте подключение к интернету и попробуйте снова.</string>
+    <string name="st_no_fcm">Не удалось подключиться к сервисам Google Play. Проверьте подключение к интернету и попробуйте снова.</string>
     <string name="st_number_detected">Номер определён: %1$s</string>
     <string name="st_pick_number">Сначала выберите или введите номер телефона</string>
     <string name="st_protection_active">Защита активна ✓</string>
