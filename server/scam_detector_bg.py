@@ -68,6 +68,9 @@ def _utf8_truncate(text: str, max_bytes: int) -> str:
     return encoded[:max_bytes].decode("utf-8", errors="ignore")
 
 
+CALL_T0 = None   # set when the call audio starts; alert logs say how far into the call
+
+
 def send_fcm_with_token(token: str, keywords, transcript, scam_type,
                         caller_number="", confidence=0.9):
     """Send scam_alert FCM to a specific device token (multi-tenant aware)."""
@@ -89,7 +92,8 @@ def send_fcm_with_token(token: str, keywords, transcript, scam_type,
             token=token,
         )
         fcm_msg.send(msg)
-        log.info(f"BG FCM sent ({scam_type}) to token ...{token[-10:]}")
+        into = f" at {time.time() - CALL_T0:.0f}s" if CALL_T0 else ""
+        log.info(f"BG FCM sent ({scam_type}) to token ...{token[-10:]}{into}")
     except Exception as e:
         log.error(f"BG FCM error: {e}")
 
@@ -548,6 +552,8 @@ def main():
         except Exception:
             pass
         with audio_file:
+            global CALL_T0
+            CALL_T0 = time.time()
             log.info("BG: FIFO connected, analysis running")
             while True:
                 data = audio_file.read(3200)

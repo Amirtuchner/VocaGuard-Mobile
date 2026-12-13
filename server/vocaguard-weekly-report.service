@@ -1,0 +1,6 @@
+[Unit]
+Description=VocaGuard weekly health + detection report (admin SMS + /var/log/vocaguard_weekly.log)
+
+[Service]
+Type=oneshot
+ExecStart=/opt/vocaguard-venv/bin/python3 /opt/vocaguard/weekly_report.py
