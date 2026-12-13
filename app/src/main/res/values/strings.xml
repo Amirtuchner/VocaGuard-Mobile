@@ -607,4 +607,10 @@
     <string name="feedback_was_scam">It was a scam</string>
     <string name="feedback_not_scam">Not a scam</string>
     <string name="feedback_thanks">Thanks — this helps VocaGuard get better.</string>
+    <string name="notif_ch_weekly">Weekly summary</string>
+    <string name="weekly_title">Your weekly VocaGuard summary</string>
+    <string name="weekly_body">This week VocaGuard checked %1$d calls from unknown numbers · scam warnings: %2$d. You're protected.</string>
+    <string name="weekly_none_title">No calls reached VocaGuard this week</string>
+    <string name="weekly_none_body">If you did get calls this week, call forwarding may be off. Tap to open VocaGuard and check it.</string>
+    <string name="trial_warn_value">During your trial VocaGuard checked %1$d calls and warned you about %2$d scams.</string>
 </resources>

@@ -609,4 +609,10 @@
     <string name="feedback_was_scam">זו הייתה הונאה</string>
     <string name="feedback_not_scam">זו לא הונאה</string>
     <string name="feedback_thanks">תודה — זה עוזר ל־VocaGuard להשתפר.</string>
+    <string name="notif_ch_weekly">סיכום שבועי</string>
+    <string name="weekly_title">הסיכום השבועי של VocaGuard</string>
+    <string name="weekly_body">השבוע VocaGuard בדקה %1$d שיחות ממספרים לא מוכרים · התראות הונאה: %2$d. אתם מוגנים.</string>
+    <string name="weekly_none_title">השבוע לא הגיעו שיחות ל־VocaGuard</string>
+    <string name="weekly_none_body">אם קיבלתם שיחות השבוע, ייתכן שהפניית השיחות כבויה. הקישו כדי לפתוח את VocaGuard ולבדוק.</string>
+    <string name="trial_warn_value">בתקופת הניסיון VocaGuard בדקה %1$d שיחות והזהירה אתכם מ־%2$d הונאות.</string>
 </resources>

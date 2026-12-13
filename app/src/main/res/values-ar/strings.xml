@@ -622,4 +622,10 @@
     <string name="feedback_was_scam">كانت احتيالاً</string>
     <string name="feedback_not_scam">ليست احتيالاً</string>
     <string name="feedback_thanks">شكرًا — هذا يساعد VocaGuard على التحسن.</string>
+    <string name="notif_ch_weekly">ملخص أسبوعي</string>
+    <string name="weekly_title">ملخصك الأسبوعي من VocaGuard</string>
+    <string name="weekly_body">هذا الأسبوع فحص VocaGuard %1$d مكالمات من أرقام غير معروفة · تحذيرات احتيال: %2$d. أنت محمي.</string>
+    <string name="weekly_none_title">لم تصل أي مكالمات إلى VocaGuard هذا الأسبوع</string>
+    <string name="weekly_none_body">إذا تلقيت مكالمات هذا الأسبوع، فقد يكون تحويل المكالمات متوقفًا. اضغط لفتح VocaGuard والتحقق.</string>
+    <string name="trial_warn_value">خلال الفترة التجريبية فحص VocaGuard %1$d مكالمات وحذّرك من %2$d عمليات احتيال.</string>
 </resources>

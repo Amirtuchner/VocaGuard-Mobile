@@ -1,5 +1,6 @@
 package io.vocaguard.service
 
+import kotlinx.coroutines.flow.first
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -104,7 +105,13 @@ object TrialEndLeave {
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
             val title = context.resources.getQuantityString(R.plurals.trial_warn_title, daysLeft, daysLeft)
-            val body = context.getString(R.string.trial_warn_body)
+            // Lead with what VocaGuard did during the trial (2026-12-13): the paywall
+            // should arrive with evidence, not just a deadline.
+            val repo = io.vocaguard.data.TranscriptRepository.getInstance(context)
+            val checked = repo.countAllCallsLifetime().first()
+            val warned = repo.countScamCallsLifetime().first()
+            val body = (if (checked > 0) context.getString(R.string.trial_warn_value, checked, warned) + " " else "") +
+                context.getString(R.string.trial_warn_body)
             channel(context).notify(NOTIFICATION_ID, NotificationCompat.Builder(context, CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_launcher_foreground)
                 .setContentTitle(title)

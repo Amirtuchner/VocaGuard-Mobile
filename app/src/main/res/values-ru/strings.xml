@@ -610,4 +610,10 @@
     <string name="feedback_was_scam">Это были мошенники</string>
     <string name="feedback_not_scam">Это не мошенники</string>
     <string name="feedback_thanks">Спасибо — это помогает VocaGuard работать лучше.</string>
+    <string name="notif_ch_weekly">Еженедельная сводка</string>
+    <string name="weekly_title">Ваша недельная сводка VocaGuard</string>
+    <string name="weekly_body">На этой неделе VocaGuard проверил звонков с незнакомых номеров: %1$d · предупреждений о мошенничестве: %2$d. Вы под защитой.</string>
+    <string name="weekly_none_title">На этой неделе звонки не поступали в VocaGuard</string>
+    <string name="weekly_none_body">Если на этой неделе вам звонили, возможно, переадресация выключена. Нажмите, чтобы открыть VocaGuard и проверить.</string>
+    <string name="trial_warn_value">За пробный период VocaGuard проверил звонков: %1$d, предупредил о мошенничестве: %2$d.</string>
 </resources>

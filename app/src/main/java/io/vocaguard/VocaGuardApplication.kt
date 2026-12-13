@@ -34,6 +34,8 @@ class VocaGuardApplication : Application() {
         // start (incoming-call push, boot, update), not only when the UI opens.
         // KEEP policy → no-op if already scheduled.
         io.vocaguard.service.DidSyncWorker.schedule(this)
+        // Weekly "VocaGuard checked N calls" (or "no calls — check forwarding").
+        io.vocaguard.service.WeeklySummaryWorker.schedule(this)
 
         // Tenjin attribution core events. connect() sends the Install event (first
         // ever call) and an App Open event (each call). Calling it from
