@@ -615,4 +615,5 @@
     <string name="ob_which_sim">أي خط تريد حمايته؟</string>
     <string name="ob_sim_label">SIM %1$d – %2$s</string>
     <string name="ob_sim_mismatch">تُظهر شريحة SIM الرقم %1$s. إذا كان هذا هو الرقم الذي تريد حمايته، فاضغط على «تغيير الرقم».</string>
+    <string name="call_suspicious_spread">⚠ متصل مشبوه: اتصل هذا الرقم اليوم بأشخاص كثيرين. قد يكون احتيالاً.</string>
 </resources>

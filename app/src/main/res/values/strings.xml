@@ -600,4 +600,5 @@
     <string name="ob_which_sim">Which line do you want to protect?</string>
     <string name="ob_sim_label">SIM %1$d – %2$s</string>
     <string name="ob_sim_mismatch">Your SIM reports the number %1$s. If that\'s the number you want to protect, tap “Change number”.</string>
+    <string name="call_suspicious_spread">⚠ Suspicious caller: this number has called many people today. It may be a scam.</string>
 </resources>

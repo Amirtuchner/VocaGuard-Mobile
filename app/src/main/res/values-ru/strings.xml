@@ -603,4 +603,5 @@
     <string name="ob_which_sim">Какую линию защищать?</string>
     <string name="ob_sim_label">SIM %1$d – %2$s</string>
     <string name="ob_sim_mismatch">SIM-карта сообщает номер %1$s. Если вы хотите защитить этот номер, нажмите «Изменить номер».</string>
+    <string name="call_suspicious_spread">⚠ Подозрительный звонок: этот номер сегодня звонил многим людям. Возможно, это мошенники.</string>
 </resources>

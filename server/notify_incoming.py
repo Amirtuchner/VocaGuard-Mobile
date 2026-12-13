@@ -558,6 +558,41 @@ def _start_watcher(channel: str, caller: str, diversion_number: str):
         _log(f"could not start delivery watcher: {e}")
 
 
+# Cross-user caller spread (2026-12-13): a number that rings several different
+# VocaGuard users within a day is almost always a robocall / scam campaign. We keep
+# only a keyed hash of the caller and of the user (no numbers), for 48 h.
+SPREAD_KEY_FILE = "/opt/vocaguard/verify_hmac.key"
+SPREAD_WINDOW_S = 24 * 3600
+SPREAD_ALERT    = 3     # distinct users in the window → warn on the ring screen
+
+
+def _caller_spread(caller: str, user_key: str) -> int:
+    """Record this call and return how many distinct users this caller rang in the
+    last SPREAD_WINDOW_S (this one included). 0 if unknown / on any error."""
+    digits = re.sub(r"[^0-9]", "", caller or "")
+    if len(digits) < 7 or not user_key:
+        return 0
+    try:
+        import hmac, hashlib
+        with open(SPREAD_KEY_FILE, "rb") as f:
+            key = f.read().strip()
+        h = lambda kind, v: hmac.new(key, f"{kind}|{v}".encode(), hashlib.sha256).hexdigest()[:24]
+        ch, uh, now = h("caller", digits[-9:]), h("user", user_key), time.time()
+        conn = sqlite3.connect(DB_PATH, timeout=30)
+        conn.execute("CREATE TABLE IF NOT EXISTS caller_spread (caller_hash TEXT, user_hash TEXT, "
+                     "ts REAL, PRIMARY KEY (caller_hash, user_hash))")
+        conn.execute("DELETE FROM caller_spread WHERE ts < ?", (now - 2 * SPREAD_WINDOW_S,))
+        conn.execute("INSERT OR REPLACE INTO caller_spread VALUES (?, ?, ?)", (ch, uh, now))
+        n = conn.execute("SELECT COUNT(*) FROM caller_spread WHERE caller_hash=? AND ts > ?",
+                         (ch, now - SPREAD_WINDOW_S)).fetchone()[0]
+        conn.commit()
+        conn.close()
+        return n
+    except Exception as e:
+        _log(f"caller_spread failed: {e}")
+        return 0
+
+
 def main():
     agi_vars = agi_init()
     caller  = agi_vars.get("agi_callerid", "")
@@ -606,11 +641,17 @@ def main():
 
     cleanup_stale_vocaguard_channels()
 
-    status = send_fcm(diversion_number, {
+    push = {
         "type":             "incoming_call",
         "caller_number":    caller,
         "asterisk_channel": channel,
-    }, called_did=called_did)
+    }
+    spread = _caller_spread(caller, re.sub(r"[^0-9]", "", diversion_number or "")[-9:]
+                            or re.sub(r"[^0-9]", "", called_did or ""))
+    if spread >= SPREAD_ALERT:
+        push["caller_spread"] = str(spread)   # app: "called many VocaGuard users today"
+        _log(f"caller spread: {spread} users in 24 h")
+    status = send_fcm(diversion_number, push, called_did=called_did)
 
     if status == "sent":
         _start_watcher(channel, caller, diversion_number)

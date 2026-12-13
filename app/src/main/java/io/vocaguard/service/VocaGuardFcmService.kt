@@ -153,6 +153,12 @@ class VocaGuardFcmService : FirebaseMessagingService() {
         @Volatile var latestCall: Triple<String, String, Long>? = null
             private set
 
+        /** (channel, users) when the server flagged the caller as ringing many
+         *  VocaGuard users today; read by the ring screen for that channel only. */
+        @Volatile var callerSpread: Pair<String, Int>? = null
+        fun spreadFor(channel: String): Int =
+            callerSpread?.takeIf { it.first == channel }?.second ?: 0
+
         /** The newest call if it's recent and still ringing, else null. */
         fun liveLatestCall(): Pair<String, String>? {
             val c = latestCall ?: return null
@@ -338,6 +344,9 @@ class VocaGuardFcmService : FirebaseMessagingService() {
                 VocaGuardSipManager.refreshRegistrationNow()
                 val callerNumber    = message.data["caller_number"] ?: ""
                 val asteriskChannel = message.data["asterisk_channel"] ?: ""
+                // Server: this caller rang several VocaGuard users today (likely a
+                // robocall / scam campaign). The ring screen shows a warning.
+                message.data["caller_spread"]?.toIntOrNull()?.let { callerSpread = asteriskChannel to it }
                 reportCallEvent(asteriskChannel, "received")
                 showIncomingCallNotification(callerNumber, asteriskChannel)
                 return

@@ -511,6 +511,9 @@ class IncomingCallActivity : ComponentActivity() {
                 IncomingCallScreen(
                     callerNumber = callerNumber,
                     contactName = contactName,
+                    // Contacts are never flagged: a known caller is not a campaign.
+                    suspicious = contactName == null && !demoMode &&
+                        VocaGuardFcmService.spreadFor(asteriskChannel) > 0,
                     onAccept = { if (!demoMode) answer(callerNumber, asteriskChannel) },
                     onDecline = { if (demoMode) closeScreen() else dismiss() }
                 )
@@ -1039,6 +1042,7 @@ private fun ConnectFailedScreen(
 private fun IncomingCallScreen(
     callerNumber: String,
     contactName: String? = null,
+    suspicious: Boolean = false,
     onAccept: () -> Unit,
     onDecline: () -> Unit
 ) {
@@ -1067,6 +1071,18 @@ private fun IncomingCallScreen(
             }
             Spacer(Modifier.height(8.dp))
             Text(stringResource(R.string.call_monitoring), color = Color(0xFFAAAAAA), fontSize = 16.sp)
+            if (suspicious) {
+                // Before answering: the server saw this number ring many people today.
+                Spacer(Modifier.height(20.dp))
+                Text(
+                    stringResource(R.string.call_suspicious_spread),
+                    color = Color(0xFFFFB300), fontSize = 18.sp, fontWeight = FontWeight.Bold,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                    modifier = Modifier
+                        .background(Color(0x33FFB300), shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp))
+                        .padding(horizontal = 16.dp, vertical = 10.dp)
+                )
+            }
         }
 
         Row(
