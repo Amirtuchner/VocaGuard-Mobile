@@ -304,7 +304,7 @@
     <string name="set_messenger_title">Включите превью в Messenger</string>
     <string name="set_messenger_body">VocaGuard проверяет уведомления Facebook Messenger, чтобы находить мошеннические сообщения ещё до того, как вы их откроете.\n\nДля этого Messenger должен показывать текст сообщений в уведомлениях:\n\n1. Откройте Facebook Messenger\n2. Нажмите на фото профиля (вверху слева)\n3. Прокрутите вниз и нажмите «Уведомления и звуки»\n4. Убедитесь, что «Предпросмотр в уведомлениях» включён</string>
     <string name="set_got_it">Понятно</string>
-    <string name="set_msgscan_body">Проверяет уведомления SMS, WhatsApp, Telegram, Instagram и Facebook Messenger на признаки мошенничества и опасные ссылки. При обнаружении рядом с сообщением появится предупреждение VocaGuard. Нужен доступ к уведомлениям.</string>
+    <string name="set_msgscan_body">Проверяет уведомления SMS, WhatsApp, Telegram, Instagram и Facebook Messenger на признаки мошенничества и опасные ссылки. При обнаружении, рядом с сообщением появится предупреждение VocaGuard. Нужен доступ к уведомлениям.</string>
     <string name="set_scan_messages">Проверять сообщения</string>
     <string name="set_notif_access_required">Нужен доступ к уведомлениям</string>
     <string name="set_notif_access_body">Дайте VocaGuard доступ к уведомлениям, чтобы он мог читать текст сообщений. Сообщения анализируются на телефоне; на сервере VocaGuard проверяются только ссылки из них.</string>
