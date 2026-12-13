@@ -154,6 +154,8 @@ class IncomingCallActivity : ComponentActivity() {
     }
 
     private var ringtone: Ringtone? = null
+    /** Demo call only: speaks the sample scam warning; released in onDestroy. */
+    private var demoAlertManager: io.vocaguard.alert.ScamAlertManager? = null
 
     // Microphone safety net (2026-12-13): a mic permission granted "Only this time"
     // during setup is revoked by Android a few minutes later, and the next answered
@@ -346,9 +348,14 @@ class IncomingCallActivity : ComponentActivity() {
                 // service the Play mic-FGS declaration video must demonstrate.
                 // demo=true skips its SIP-state watcher (there is no real call).
                 InCallAudioService.start(this@IncomingCallActivity, demo = true)
+                // TTS engine starts now so it is ready when the alert fires.
+                val demoAlert = io.vocaguard.alert.ScamAlertManager(applicationContext)
+                demoAlertManager = demoAlert
                 delay(4000)                                   // phase 3: a few seconds into the call
                 VocaGuardFcmService.scamAlertFlow.value =
                     Pair(io.vocaguard.data.ScamType.INVESTMENT_SCAM, 0.92f)
+                // Voice alert, like a real detection (no family SMS/call in the demo).
+                demoAlert.playDemoAlert(io.vocaguard.data.ScamType.INVESTMENT_SCAM)
             }
         }
 
@@ -664,6 +671,8 @@ class IncomingCallActivity : ComponentActivity() {
         super.onDestroy()
         releaseProximityLock()
         ringtone?.stop()
+        demoAlertManager?.shutdown()
+        demoAlertManager = null
         activityAlive = false
         if (staleLaunch) return
         // Stop the in-call mic FGS only when the call is really over (isFinishing).

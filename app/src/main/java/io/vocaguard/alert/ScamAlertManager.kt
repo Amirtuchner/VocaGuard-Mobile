@@ -134,6 +134,19 @@ class ScamAlertManager(private val context: Context) {
         }
     }
 
+    /**
+     * The demo scam call's alert: the same warning tones, vibration and spoken
+     * warning (in the app's language) as a real alert — but no notification, no
+     * history entry and NO family/caregiver SMS or call. Always speaks, even if
+     * spoken alerts are off, so the demo shows what the voice warning sounds like.
+     */
+    fun playDemoAlert(scamType: ScamType) {
+        val settings = DetectionSettings.getInstance(context)
+        if (settings.enableSound) playWarningSound()
+        if (settings.enableVibration) vibrateWarning()
+        speakAlert(scamType)
+    }
+
     private fun playWarningSound() {
         alertScope.launch {
             try {
