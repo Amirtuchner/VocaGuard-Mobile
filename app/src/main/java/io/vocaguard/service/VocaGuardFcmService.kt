@@ -607,7 +607,7 @@ class VocaGuardFcmService : FirebaseMessagingService() {
         val wasScam = PendingIntent.getBroadcast(this, id,
             io.vocaguard.receiver.CallFeedbackReceiver.intent(this, "scam", "post_call", callerNumber, null, id),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-        val body = ui.getString(R.string.call_checked_body, "⁦$callerNumber⁩")
+        val body = ui.getString(R.string.call_checked_body, androidx.core.text.BidiFormatter.getInstance().unicodeWrap(callerNumber, androidx.core.text.TextDirectionHeuristicsCompat.LTR))
         nm.notify(id, NotificationCompat.Builder(this, channelId)
             .setContentTitle(ui.getString(R.string.call_checked_title))
             .setContentText(body)

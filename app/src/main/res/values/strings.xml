@@ -241,7 +241,7 @@
     <string name="st_too_many">Too many codes requested. Please try again in an hour.</string>
     <string name="st_cant_send">We can\'t send a code to this number. Check it\'s your mobile number, with the country code.</string>
     <string name="st_send_failed">Couldn\'t send the code. Check your connection and try again.</string>
-    <string name="st_no_device_token">Couldn't connect to Google Play services. Check that the phone is connected to the internet, then try again.</string>
+    <string name="st_no_device_token">Couldn\'t connect to Google Play services. Check that the phone is connected to the internet, then try again.</string>
     <string name="st_checking_code">Checking the code…</string>
     <string name="st_code_wrong">That code isn\'t right. Please try again.</string>
     <string name="st_code_expired">This code has expired. Tap “Send a new code”.</string>
@@ -249,7 +249,7 @@
     <string name="st_registering">Registering…</string>
     <string name="st_registered_dial">Registered! Dial %1$s to activate call forwarding.</string>
     <string name="st_reg_failed">Registration failed: %1$s</string>
-    <string name="st_no_fcm">Couldn't connect to Google Play services. Check that the phone is connected to the internet, then try again.</string>
+    <string name="st_no_fcm">Couldn\'t connect to Google Play services. Check that the phone is connected to the internet, then try again.</string>
     <string name="st_detect_failed_manual">Couldn\'t detect your number — enter it manually below.</string>
     <string name="st_detecting">Detecting your number…</string>
     <string name="st_detect_start_failed">Couldn\'t start number detection — enter it manually below.</string>
@@ -609,13 +609,13 @@
     <string name="feedback_thanks">Thanks — this helps VocaGuard get better.</string>
     <string name="notif_ch_weekly">Weekly summary</string>
     <string name="weekly_title">Your weekly VocaGuard summary</string>
-    <string name="weekly_body">This week VocaGuard checked %1$d calls from unknown numbers · scam warnings: %2$d. You're protected.</string>
+    <string name="weekly_body">This week VocaGuard checked %1$d calls from unknown numbers · scam warnings: %2$d. You\'re protected.</string>
     <string name="weekly_none_title">No calls reached VocaGuard this week</string>
     <string name="weekly_none_body">If you did get calls this week, call forwarding may be off. Tap to open VocaGuard and check it.</string>
     <string name="trial_warn_value">During your trial VocaGuard checked %1$d calls and warned you about %2$d scams.</string>
     <string name="home_no_calls_title">⚠ No calls reached VocaGuard in the last 7 days</string>
-    <string name="home_no_calls_body">If you did get calls, call forwarding may be off, so VocaGuard can't check them. Tap below to turn it on again.</string>
+    <string name="home_no_calls_body">If you did get calls, call forwarding may be off, so VocaGuard can\'t check them. Tap below to turn it on again.</string>
     <string name="home_no_calls_button">Check forwarding</string>
     <string name="call_scam_warning">⚠ Be careful — this may be a scam</string>
-    <string name="call_scam_warning_body">Don't give codes, card details or money. VocaGuard is still checking.</string>
+    <string name="call_scam_warning_body">Don\'t give codes, card details or money. VocaGuard is still checking.</string>
 </resources>

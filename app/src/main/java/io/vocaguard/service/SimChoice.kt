@@ -68,13 +68,18 @@ object SimChoice {
     }
 
     @SuppressLint("MissingPermission")
-    private fun phoneAccountFor(ctx: Context, subId: Int): PhoneAccountHandle? = try {
-        val telecom = ctx.getSystemService(TelecomManager::class.java)
-        val tm = ctx.getSystemService(TelephonyManager::class.java)
-        telecom?.callCapablePhoneAccounts?.firstOrNull { tm.getSubscriptionId(it) == subId }
-    } catch (e: Exception) {
-        Log.w(TAG, "phoneAccountFor failed: ${e.message}")
-        null
+    private fun phoneAccountFor(ctx: Context, subId: Int): PhoneAccountHandle? {
+        // Matching a calling account to a SIM needs Android 11; on 10 the call uses
+        // the default SIM (as before this feature).
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return null
+        return try {
+            val telecom = ctx.getSystemService(TelecomManager::class.java)
+            val tm = ctx.getSystemService(TelephonyManager::class.java)
+            telecom?.callCapablePhoneAccounts?.firstOrNull { tm.getSubscriptionId(it) == subId }
+        } catch (e: Exception) {
+            Log.w(TAG, "phoneAccountFor failed: ${e.message}")
+            null
+        }
     }
 
     /**

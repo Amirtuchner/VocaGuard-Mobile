@@ -840,7 +840,7 @@ private fun RegistrationStep(
             // inside Hebrew/Arabic text.
             if (registeredPhone.isNotEmpty()) {
                 Text(
-                    text = stringResource(R.string.ob_protected_number, "⁦$registeredPhone⁩"),
+                    text = stringResource(R.string.ob_protected_number, androidx.core.text.BidiFormatter.getInstance().unicodeWrap(registeredPhone, androidx.core.text.TextDirectionHeuristicsCompat.LTR)),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     textAlign = TextAlign.Center
@@ -849,7 +849,7 @@ private fun RegistrationStep(
             // Cross-check: the SIM reports a different number than the one detected.
             if (simMismatch != null) {
                 Text(
-                    text = stringResource(R.string.ob_sim_mismatch, "⁦$simMismatch⁩"),
+                    text = stringResource(R.string.ob_sim_mismatch, androidx.core.text.BidiFormatter.getInstance().unicodeWrap(simMismatch, androidx.core.text.TextDirectionHeuristicsCompat.LTR)),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.error,
                     textAlign = TextAlign.Center
