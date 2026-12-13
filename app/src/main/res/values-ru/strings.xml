@@ -293,7 +293,7 @@
     <string name="set_more_alerts">Больше предупреждений</string>
     <string name="set_language_title">Язык</string>
     <string name="set_language_body">Язык экранов приложения, распознавания речи и голосовых предупреждений.</string>
-    <string name="set_alert_sounds">Звуки предупреждений</string>
+    <string name="set_alert_sounds">Звуковые предупреждения</string>
     <string name="set_alert_sounds_body">Выберите, как VocaGuard будет предупреждать о мошенничестве.</string>
     <string name="set_tts">Голосовое предупреждение</string>
     <string name="set_tts_body">Называет вслух тип мошенничества во время звонка</string>
