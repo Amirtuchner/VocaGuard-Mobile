@@ -619,4 +619,6 @@
     <string name="home_no_calls_title">⚠ За последние 7 дней звонки не поступали в VocaGuard</string>
     <string name="home_no_calls_body">Если вам звонили, возможно, переадресация выключена и VocaGuard не может проверять звонки. Нажмите ниже, чтобы включить её снова.</string>
     <string name="home_no_calls_button">Проверить переадресацию</string>
+    <string name="call_scam_warning">⚠ Осторожно — возможно, это мошенники</string>
+    <string name="call_scam_warning_body">Не сообщайте коды, данные карты и не переводите деньги. VocaGuard ещё проверяет.</string>
 </resources>

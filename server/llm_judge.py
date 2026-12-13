@@ -54,11 +54,13 @@ class Verdict(BaseModel):
 SYSTEM = """You protect elderly people in Israel from phone scams. You read the live transcript of an incoming phone call and decide whether the caller is a scammer.
 
 About the transcript:
-- It is automatic speech-to-text of a phone call: noisy, partly wrong, no punctuation guarantees, and both speakers are mixed together without labels. Infer who says what from context.
+- It is automatic speech-to-text of a phone call: noisy, partly wrong, no punctuation guarantees. Usually both speakers are mixed together without labels: infer who says what from context. When lines start with "CALLER:" or "USER:", they come from separate recordings of each side and the labels are reliable: judge the CALLER's intent; what the USER says (for example reading out their own card number to a shop they called) is context, not a request from the caller.
 - It may be in Hebrew, Russian, English or Arabic, or a mix. Names of Israeli institutions are often garbled (e.g. "Битвы Охлеумии" = Bituach Leumi / ביטוח לאומי).
 - It is only the last minute or two of the call so far; the call may still be in progress. Judge on what is there.
 
 A call is a scam when the caller uses a false identity or a false story to get the person to hand over something of value: money or transfers (bank transfer, Bit, PayBox, gift cards, crypto), card numbers / expiry / CVV, one-time codes or passwords, ID or passport copies, account access, or installing remote-access apps. Common Israeli patterns: fake bank/police/Bituach Leumi/tax authority/Israel Post, a "relative in trouble" needing money, fake investment managers and trading platforms, refund/recovery services, fake EU-citizenship or benefit offers, prize or delivery fees, "your account is blocked" codes.
+
+Current Israeli scam scripts to recognise: a fake bank or card-company security department that asks you to read out an SMS code to "cancel a suspicious charge"; fake police, Shin Bet or "fraud unit" investigators with a "secret investigation" who want money moved to a "safe" or "secure" account; fake Israel Post or customs asking a small "release fee" by card for a stuck parcel; fake Electric Company or water company threatening disconnection tomorrow unless paid now (often by Bit); fake Bituach Leumi or tax-authority refunds that collect ID, bank and SMS-code details; someone who "sent you a WhatsApp/Telegram code by mistake" and asks for the 6 digits; "money was sent to your Bit/PayBox by mistake, send it back"; tech support (Bezeq, HOT, Microsoft) asking to install AnyDesk, TeamViewer, RustDesk or QuickSupport and read out the code; gift-card payments.
 
 Strong signals: an unexpected offer or threat that leads to a request for money, codes, card or ID details; pressure, urgency or secrecy ("don't tell the bank", "don't hang up"); claims of prior contact or an existing "client card" the person doesn't recognise; impersonating relatives or officials.
 
@@ -88,8 +90,14 @@ PRICES = {
 
 
 def judge(client: anthropic.Anthropic, transcript_window: str,
-          model: str = MODEL) -> tuple[Verdict | None, float, dict]:
-    """Returns (verdict or None on refusal, seconds, usage dict)."""
+          model: str = MODEL, context: str = "", labelled: bool = False
+          ) -> tuple[Verdict | None, float, dict]:
+    """Returns (verdict or None on refusal, seconds, usage dict).
+    context: facts about the caller known before the call (hidden number, not in
+    contacts, rang many users today...). labelled: lines carry CALLER:/USER: tags
+    (only changes behaviour through the prompt; kept for logging/callers)."""
+    info = (f"<caller_info>\n{context}\n</caller_info>\nUse caller_info as background only: it can raise or "
+            "lower suspicion, but it never makes a call a scam by itself.\n\n") if context else ""
     t0 = time.monotonic()
     # Server-side refusal fallback where the model supports it (not Haiku 5.5).
     extra = ({"betas": ["server-side-fallback-2026-07-01"], "fallbacks": "default"}
@@ -103,7 +111,7 @@ def judge(client: anthropic.Anthropic, transcript_window: str,
         system=SYSTEM,
         messages=[{
             "role": "user",
-            "content": f"<call_transcript>\n{transcript_window}\n</call_transcript>\n\nIs the caller running a scam?",
+            "content": f"{info}<call_transcript>\n{transcript_window}\n</call_transcript>\n\nIs the caller running a scam?",
         }],
         output_format=Verdict,
     )
@@ -128,21 +136,28 @@ ESCALATE = 0.6         # Haiku at least this suspicious -> ask Opus
 OPUS_CONFIRM = 0.7     # Opus at least this sure -> alert
 
 
+def cost(model: str, usage: dict) -> float:
+    p_in, p_out, p_cr, p_cw = PRICES[model]
+    return (usage["in"] * p_in + usage["out"] * p_out
+            + usage["cache_read"] * p_cr + usage["cache_write"] * p_cw) / 1e6
+
+
 def _scam_conf(v: Verdict | None) -> float:
     return v.confidence if v and v.is_scam else 0.0
 
 
-def cascade(client: anthropic.Anthropic, short_window: str, long_window: str) -> dict:
+def cascade(client: anthropic.Anthropic, short_window: str, long_window: str,
+            context: str = "", labelled: bool = False) -> dict:
     """One live check. Returns a dict with the decision and per-model metadata
     (no transcript text, so it is safe to log)."""
     out = {"alert": False, "verdict": None, "haiku": None, "opus": None}
-    hv, hs, hu = judge(client, short_window, HAIKU)
+    hv, hs, hu = judge(client, short_window, HAIKU, context, labelled)
     out["haiku"] = {"conf": _scam_conf(hv), "secs": round(hs, 2), "usage": hu,
                     "type": hv.scam_type.value if hv else "REFUSAL"}
     if _scam_conf(hv) >= HAIKU_ALONE:
         out["alert"], out["verdict"] = True, hv
     elif _scam_conf(hv) >= ESCALATE:
-        ov, os_, ou = judge(client, long_window, MODEL)
+        ov, os_, ou = judge(client, long_window, MODEL, context, labelled)
         out["opus"] = {"conf": _scam_conf(ov), "secs": round(os_, 2), "usage": ou,
                        "type": ov.scam_type.value if ov else "REFUSAL"}
         if _scam_conf(ov) >= OPUS_CONFIRM:

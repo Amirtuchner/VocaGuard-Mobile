@@ -86,7 +86,11 @@ def _handle(conn, client):
             log.warning("daily budget $%.2f reached — skipping check", DAILY_BUDGET_USD)
             _send(conn, {"alert": False, "error": "budget"})
             return
-        r = llm_judge.cascade(client, req.get("short", ""), req.get("long", ""))
+        # labelled: CALLER:/USER: lines (stereo calls); context: facts about the
+        # caller (2026-12-13). Both optional; old detectors send neither.
+        r = llm_judge.cascade(client, req.get("short", ""), req.get("long", ""),
+                              context=str(req.get("context", ""))[:500],
+                              labelled=bool(req.get("labelled", False)))
         usd, today = _add_spend(r)
         v = r["verdict"]
         raw_type = v.scam_type.value if v else "NONE"

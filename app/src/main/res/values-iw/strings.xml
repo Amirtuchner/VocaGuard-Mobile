@@ -618,4 +618,6 @@
     <string name="home_no_calls_title">⚠ ב־7 הימים האחרונים לא הגיעו שיחות ל־VocaGuard</string>
     <string name="home_no_calls_body">אם קיבלתם שיחות, ייתכן שהפניית השיחות כבויה ולכן VocaGuard לא יכולה לבדוק אותן. הקישו למטה כדי להפעיל אותה מחדש.</string>
     <string name="home_no_calls_button">בדיקת הפניית שיחות</string>
+    <string name="call_scam_warning">⚠ זהירות — ייתכן שזו הונאה</string>
+    <string name="call_scam_warning_body">אל תמסרו קודים, פרטי אשראי או כסף. VocaGuard עדיין בודקת.</string>
 </resources>

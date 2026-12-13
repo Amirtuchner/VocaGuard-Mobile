@@ -365,6 +365,7 @@ class IncomingCallActivity : ComponentActivity() {
         setContent {
             val sipState by VocaGuardSipManager.callState.collectAsState()
             val scamAlert by VocaGuardFcmService.scamAlertFlow.collectAsState()
+            val scamWarning by VocaGuardFcmService.scamWarningFlow.collectAsState()
 
             // When the remote side hangs up, clean up and finish.
             // If user cancelled during connecting, fire hangup once bridge is active.
@@ -474,6 +475,7 @@ class IncomingCallActivity : ComponentActivity() {
                         contactName = contactName,
                         connected = demoMode || (sipState == VocaGuardSipManager.CallState.ACTIVE),
                         scamAlert = scamAlert,
+                        scamWarning = scamWarning,
                         volumeLevel = volumeLevel,
                         showVolumeMeter = showVolumeMeter,
                         isRecording = isRecording,
@@ -698,6 +700,7 @@ class IncomingCallActivity : ComponentActivity() {
             }
         }
         VocaGuardFcmService.scamAlertFlow.value = null
+        VocaGuardFcmService.scamWarningFlow.value = null
         // Re-enable forwarding aggressively: immediate + 3s + 6s + 10s
         // The carrier disables *21* when a call ends; the first attempt that
         // lands after the carrier finishes processing the BYE wins.
@@ -750,6 +753,7 @@ private fun ActiveCallScreen(
     contactName: String? = null,
     connected: Boolean,
     scamAlert: Pair<ScamType, Float>?,
+    scamWarning: ScamType? = null,
     volumeLevel: Float,
     showVolumeMeter: Boolean,
     isRecording: Boolean = false,
@@ -774,6 +778,24 @@ private fun ActiveCallScreen(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
+        // Early warning (amber): the fast check suspects a scam; replaced by the red
+        // banner below if confirmed.
+        if (scamAlert == null && scamWarning != null) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(Color(0xFFE65100))
+                    .padding(vertical = 14.dp, horizontal = 12.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(stringResource(R.string.call_scam_warning), color = Color.White,
+                        fontSize = 20.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+                    Text(stringResource(R.string.call_scam_warning_body), color = Color.White,
+                        fontSize = 15.sp, textAlign = TextAlign.Center)
+                }
+            }
+        }
         // Scam alert banner — shown prominently at the top when server detects a scam
         if (scamAlert != null) {
             Box(

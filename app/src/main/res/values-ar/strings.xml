@@ -631,4 +631,6 @@
     <string name="home_no_calls_title">⚠ لم تصل أي مكالمات إلى VocaGuard خلال آخر 7 أيام</string>
     <string name="home_no_calls_body">إذا تلقيت مكالمات، فقد يكون تحويل المكالمات متوقفًا ولا يستطيع VocaGuard فحصها. اضغط أدناه لتشغيله من جديد.</string>
     <string name="home_no_calls_button">التحقق من تحويل المكالمات</string>
+    <string name="call_scam_warning">⚠ انتبه — قد يكون هذا احتيالاً</string>
+    <string name="call_scam_warning_body">لا تعطِ رموزًا أو بيانات بطاقة أو مالاً. VocaGuard ما زال يتحقق.</string>
 </resources>

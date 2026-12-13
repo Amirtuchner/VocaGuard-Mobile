@@ -35,6 +35,9 @@ class VocaGuardFcmService : FirebaseMessagingService() {
 
         /** Emits the latest scam alert so IncomingCallActivity can show an in-screen banner. */
         val scamAlertFlow = MutableStateFlow<Pair<io.vocaguard.data.ScamType, Float>?>(null)
+        /** Two-stage alert (2026-12-13): the fast check is fairly sure — amber "be
+         *  careful" banner on the call screen until the red alert confirms (or not). */
+        val scamWarningFlow = MutableStateFlow<io.vocaguard.data.ScamType?>(null)
 
         /** Set to true when every accept-call attempt failed — lets the in-call UI
          *  show the "Couldn't Connect" screen immediately instead of after the 35s timeout.
@@ -427,6 +430,21 @@ class VocaGuardFcmService : FirebaseMessagingService() {
                         TranscriptRepository.getInstance(applicationContext)
                             .updateRecentTranscript(callerNumber, transcript)
                     }
+                }
+                return
+            }
+            "scam_warning" -> {
+                val type = message.data["scam_type"]
+                    ?.let { runCatching { io.vocaguard.data.ScamType.valueOf(it) }.getOrNull() }
+                    ?: io.vocaguard.data.ScamType.UNKNOWN
+                Log.w(TAG, "Early scam warning: $type")
+                if (scamAlertFlow.value == null) {
+                    scamWarningFlow.value = type
+                    // One short vibration: noticeable mid-call without the full alarm.
+                    try {
+                        getSystemService(android.os.Vibrator::class.java)?.vibrate(
+                            android.os.VibrationEffect.createOneShot(400, android.os.VibrationEffect.DEFAULT_AMPLITUDE))
+                    } catch (_: Exception) { }
                 }
                 return
             }

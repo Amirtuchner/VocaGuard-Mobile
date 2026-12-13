@@ -616,4 +616,6 @@
     <string name="home_no_calls_title">⚠ No calls reached VocaGuard in the last 7 days</string>
     <string name="home_no_calls_body">If you did get calls, call forwarding may be off, so VocaGuard can't check them. Tap below to turn it on again.</string>
     <string name="home_no_calls_button">Check forwarding</string>
+    <string name="call_scam_warning">⚠ Be careful — this may be a scam</string>
+    <string name="call_scam_warning_body">Don't give codes, card details or money. VocaGuard is still checking.</string>
 </resources>

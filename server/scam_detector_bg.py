@@ -71,6 +71,24 @@ def _utf8_truncate(text: str, max_bytes: int) -> str:
 CALL_T0 = None   # set when the call audio starts; alert logs say how far into the call
 
 
+def send_warning_with_token(token: str, scam_type: str, caller_number: str, confidence: float):
+    """Amber early warning (2026-12-13): the fast screen (Haiku) is fairly sure but the
+    confirmation hasn't come yet. The app shows "be careful"; a scam_alert follows if
+    confirmed. App builds before 54 ignore the unknown type."""
+    from firebase_admin import messaging as fcm_msg
+    if not token:
+        return
+    try:
+        fcm_msg.send(fcm_msg.Message(
+            data={"type": "scam_warning", "scam_type": scam_type, "caller_number": caller_number,
+                  "confidence": str(confidence)},
+            android=fcm_msg.AndroidConfig(priority="high"), token=token))
+        into = f" at {time.time() - CALL_T0:.0f}s" if CALL_T0 else ""
+        log.info(f"BG early warning sent ({scam_type}){into}")
+    except Exception as e:
+        log.error(f"BG early warning FCM error: {e}")
+
+
 def send_fcm_with_token(token: str, keywords, transcript, scam_type,
                         caller_number="", confidence=0.9):
     """Send scam_alert FCM to a specific device token (multi-tenant aware)."""
@@ -219,17 +237,55 @@ def _load_streaming_stt():
         return None
 
 
-def _judge_rpc(short_text: str, long_text: str, timeout=45):
+def _judge_rpc(short_text: str, long_text: str, timeout=45, labelled=False, context=""):
     s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
     s.settimeout(timeout)
     try:
         s.connect(JUDGE_SOCK)
-        data = json.dumps({"short": short_text, "long": long_text}, ensure_ascii=False).encode("utf-8")
+        data = json.dumps({"short": short_text, "long": long_text, "labelled": labelled,
+                           "context": context}, ensure_ascii=False).encode("utf-8")
         s.sendall(struct.pack(">I", len(data)) + data)
         n = struct.unpack(">I", _recvall(s, 4))[0]
         return json.loads(_recvall(s, n).decode("utf-8"))
     finally:
         s.close()
+
+
+# 2026-12-13 detection upgrades (measured on ml_training/llm_judge/bench.py first):
+JUDGE_CONTEXT   = False   # tell the judge what we know about the caller (hidden, contacts, spread...)
+EARLY_WARNING_AT = 0.0    # >0: Haiku alone at least this sure -> amber "be careful" push (scam_warning)
+# Stereo (dialplan MixMonitor option D, detector arg 5 = "stereo"): one channel per
+# side. LEFT = audio read from the user's channel (the USER), RIGHT = audio written
+# to it (the CALLER) — confirmed per call by the per-side loudness log line.
+STEREO_USER_IS_LEFT = True
+
+
+def caller_context(caller_number: str, caller_known: bool) -> str:
+    """Facts about the caller for the judge (no transcript). Best-effort."""
+    facts = ["The caller IS in the user's contacts." if caller_known
+             else "The caller is not in the user's contacts."]
+    d = "".join(c for c in (caller_number or "") if c.isdigit())
+    if len(d) < 7:
+        facts.append("The caller's number is hidden.")
+    elif not (d.startswith("972") or d.startswith("0")):
+        facts.append("The call comes from an international number (+" + d[:3] + "...).")
+    try:
+        import hmac, hashlib
+        key = open("/opt/vocaguard/verify_hmac.key", "rb").read().strip()
+        ch = hmac.new(key, f"caller|{d[-9:]}".encode(), hashlib.sha256).hexdigest()[:24]
+        conn = sqlite3.connect(DB_PATH, timeout=10)
+        n = conn.execute("SELECT COUNT(*) FROM caller_spread WHERE caller_hash=? AND ts > ?",
+                         (ch, time.time() - 86400)).fetchone()[0] if len(d) >= 7 else 0
+        listed = conn.execute("SELECT 1 FROM community_blocklist WHERE phone_number LIKE ?",
+                              (f"%{d[-9:]}",)).fetchone() if len(d) >= 7 else None
+        conn.close()
+        if n >= 3:
+            facts.append(f"This number called {n} different VocaGuard users in the last 24 hours.")
+        if listed:
+            facts.append("This number is on VocaGuard's community scam list.")
+    except Exception:
+        pass
+    return " ".join(facts)
 
 
 MODEL_PATH_EN       = "/opt/vocaguard/model-en"
@@ -258,6 +314,7 @@ def main():
     caller_number = sys.argv[2]
     user_phone    = sys.argv[3] if len(sys.argv) > 3 else ""
     caller_known  = len(sys.argv) > 4 and sys.argv[4] == "1"
+    stereo        = len(sys.argv) > 5 and sys.argv[5] == "stereo"
     fcm_token     = get_fcm_token_for_number(user_phone)
 
     log.info(f"BG detector started: fifo={audio_path} caller={caller_number} user={user_phone} "
@@ -351,10 +408,16 @@ def main():
     stream_live    = [False]
     stream_partial = [""]
     stream         = None   # ChirpStream when live transcription is on (set below)
+    # Stereo calls: the stream above hears only the CALLER; this one only the USER.
+    user_stream    = None
+    user_partial   = [""]
+    judge_ctx      = caller_context(caller_number, caller_known) if JUDGE_CONTEXT else ""
+    early_sent     = [False]
 
     def add_text(text, label):
         nonlocal transcript_disp, whisper_transcript
-        source = "stream" if label.startswith("GS") else "whisper" if "ML" in label else "vosk"
+        source = ("stream" if label.startswith("GS") else "stream_user" if label.startswith("GU")
+                  else "whisper" if "ML" in label else "vosk")
         transcript_win.append((time.monotonic(), text, source))
         transcript_long.append((time.monotonic(), text, source))
         text_seq[0] += 1
@@ -379,6 +442,18 @@ def main():
             t for _, t, source in entries
             if not (call_is_non_english and source == "vosk")
         )
+
+    def _join_labelled(entries):
+        """CALLER:/USER: lines from the two side streams (stereo calls), else None."""
+        if not (user_stream is not None and stream_live[0] and stream is not None and stream.active):
+            return None
+        lines = [("CALLER: " if s == "stream" else "USER: ") + t
+                 for _, t, s in entries if s in ("stream", "stream_user")]
+        if stream_partial[0]:
+            lines.append("CALLER: " + stream_partial[0])
+        if user_partial[0]:
+            lines.append("USER: " + user_partial[0])
+        return "\n".join(lines).strip()
 
     def get_long_text():
         now = time.monotonic()
@@ -423,16 +498,29 @@ def main():
             return
         judge_seen[0] = text_seq[0]
         short_text = get_window_text()
+        long_text = get_long_text()
+        # Stereo: the judge reads who said what (keywords keep caller-only text).
+        lab_short = _join_labelled(transcript_win)
+        labelled = lab_short is not None
+        if labelled:
+            short_text, long_text = lab_short, _join_labelled(transcript_long) or lab_short
         if len(short_text) < JUDGE_MIN_CHARS:
             return
         try:
-            r = _judge_rpc(short_text, get_long_text())
+            r = _judge_rpc(short_text, long_text, labelled=labelled, context=judge_ctx)
         except Exception as e:
             log.warning(f"BG LLM judge unavailable: {type(e).__name__}")
             return
         # Scores only — never transcript text or evidence quotes in logs.
         log.info(f"BG LLM judge ({label}): alert={r.get('alert')} type={r.get('raw_type')} "
                  f"haiku={r.get('haiku')} opus={r.get('opus')} err={r.get('error')}")
+        h_conf = (r.get("haiku") or {}).get("conf", 0.0) or 0.0
+        if (EARLY_WARNING_AT > 0 and not r.get("alert") and not early_sent[0]
+                and h_conf >= EARLY_WARNING_AT):
+            # Two-stage alert: amber "be careful" now, red alert when Opus confirms.
+            early_sent[0] = True
+            send_warning_with_token(fcm_token, (r.get("haiku") or {}).get("type", "UNKNOWN"),
+                                    caller_number, h_conf)
         if r.get("alert") and claim_alert():
             log.warning(f"BG SCAM (llm-judge {label}): {r.get('scam_type')} conf={r.get('confidence')}")
             send_fcm_with_token(fcm_token, r.get("evidence") or ["AI check"],
@@ -479,7 +567,21 @@ def main():
             stream = _stt.ChirpStream(CHIRP_LANGUAGE.get(lang_hint[1], "iw-IL"),
                                       _on_partial, _on_final)
             stream.start()
-    log.info(f"BG: live stream {'ON' if stream else 'off'} for this call "
+            if stereo:
+                def _on_user_partial(text):
+                    user_partial[0] = text
+                    text_seq[0] += 1
+
+                def _on_user_final(text):
+                    user_partial[0] = ""
+                    add_text(text, f"GU({lang_hint[1]})")
+                    judge_wake.set()
+
+                user_stream = _stt.ChirpStream(CHIRP_LANGUAGE.get(lang_hint[1], "iw-IL"),
+                                               _on_user_partial, _on_user_final)
+                user_stream.start()
+    log.info(f"BG: live stream {'ON' if stream else 'off'}{' (2 sides)' if user_stream else ''} "
+             f"stereo={stereo} context={'on' if judge_ctx else 'off'} for this call "
              f"(il={bool(lang_hint)} caller_known={caller_known})")
 
     # Run Whisper in a background thread so it never blocks the FIFO read loop.
@@ -554,6 +656,7 @@ def main():
         with audio_file:
             global CALL_T0
             CALL_T0 = time.time()
+            stereo_rest, side_rms_log = b"", [0]
             log.info("BG: FIFO connected, analysis running")
             while True:
                 data = audio_file.read(3200)
@@ -561,7 +664,25 @@ def main():
                     log.info("BG: audio stream ended")
                     break
 
-                if stream is not None:
+                if stereo:
+                    # Interleaved 16-bit L/R frames: keep whole frames only.
+                    data = stereo_rest + data
+                    cut = len(data) - len(data) % 4
+                    data, stereo_rest = data[:cut], data[cut:]
+                    if not data:
+                        continue
+                    left = audioop.tomono(data, 2, 1, 0)
+                    right = audioop.tomono(data, 2, 0, 1)
+                    user_pcm, caller_pcm = (left, right) if STEREO_USER_IS_LEFT else (right, left)
+                    if side_rms_log[0] < 3 and CALL_T0 and time.time() - CALL_T0 > 5 * (side_rms_log[0] + 1):
+                        side_rms_log[0] += 1   # loudness only: confirms which side is which
+                        log.info(f"BG stereo loudness user={audioop.rms(user_pcm, 2)} caller={audioop.rms(caller_pcm, 2)}")
+                    if stream is not None:
+                        stream.feed(caller_pcm)
+                    if user_stream is not None:
+                        user_stream.feed(user_pcm)
+                    data = audioop.add(user_pcm, caller_pcm, 2)   # mono mix for Vosk/Whisper as before
+                elif stream is not None:
                     stream.feed(data)
 
                 # Upsample 8 kHz → 16 kHz for Vosk/Whisper
@@ -607,6 +728,8 @@ def main():
 
     call_done.set()   # stops the LLM judge thread
     judge_wake.set()
+    if user_stream is not None:
+        user_stream.close()
     if stream is not None:
         stream.close()            # flush last results (≤10 s)
         stream_live[0] = False    # Whisper's full text is the reference from here
