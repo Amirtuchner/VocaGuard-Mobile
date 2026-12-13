@@ -106,7 +106,7 @@
     <string name="ob_allset_body_no">Нажмите «Назад», затем «Включить защиту», чтобы завершить.</string>
     <string name="ob_allset_title">Защита включена!</string>
     <string name="ob_almost">Почти готово</string>
-    <string name="ob_battery_hint">Ещё один шаг: чтобы звонки всегда доходили, разрешите VocaGuard работать в фоне. Нажмите «Разрешить» и подтвердите в открывшемся окне.</string>
+    <string name="ob_battery_hint">Ещё один шаг: чтобы звонки всегда доходили, разрешите VocaGuard работать в фоновом режиме. Нажмите «Разрешить» и подтвердите в открывшемся окне.</string>
     <string name="ob_battery_warn_body">Если пропустить этот шаг, Android может отключить VocaGuard ради экономии батареи — и тогда он может пропустить мошеннические звонки. Настоятельно рекомендуем разрешить.</string>
     <string name="ob_battery_warn_title">Оставить VocaGuard работающим?</string>
     <string name="ob_block_known">Блокировать известные мошеннические номера</string>
@@ -122,11 +122,11 @@
     <string name="ob_open_settings_allow">Открыть настройки, чтобы разрешить</string>
     <string name="ob_optional_extra">Необязательно — для ещё более надёжной защиты:</string>
     <string name="ob_perm_blocked">Android больше не будет спрашивать. В настройках откройте «Разрешения», разрешите Телефон, Микрофон и Уведомления, затем вернитесь.</string>
-    <string name="ob_perm_intro">Android попросит разрешить несколько вещей. Вот зачем:</string>
+    <string name="ob_perm_intro">Android попросит разрешить несколько вещей:</string>
     <string name="ob_perm_mic">Микрофон</string>
     <string name="ob_perm_mic_why">чтобы собеседник слышал вас в защищённых звонках</string>
     <string name="ob_perm_notif">Уведомления</string>
-    <string name="ob_perm_notif_why">чтобы звонить при входящих звонках и предупреждать о мошенничестве</string>
+    <string name="ob_perm_notif_why">чтобы оповещать во время звонков и предостерегать о мошенничестве</string>
     <string name="ob_perm_phone">Телефонные звонки</string>
     <string name="ob_perm_phone_why">чтобы звонить вам и соединять защищённые звонки</string>
     <string name="ob_perm_title">Разрешите VocaGuard работать со звонками</string>
