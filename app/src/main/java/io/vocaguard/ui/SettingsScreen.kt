@@ -494,7 +494,11 @@ fun SettingsTab(
                     AlertToggleRow(
                         label = stringResource(R.string.set_show_caller_names),
                         description = stringResource(R.string.set_caller_names_body),
-                        checked = showCallerNames,
+                        // On only when it can actually work: the setting (default on)
+                        // AND the contacts permission. Tapping it while off asks for it.
+                        checked = showCallerNames && androidx.core.content.ContextCompat.checkSelfPermission(
+                            context, android.Manifest.permission.READ_CONTACTS
+                        ) == android.content.pm.PackageManager.PERMISSION_GRANTED,
                         onCheckedChange = { enabled ->
                             when {
                                 !enabled -> viewModel.setShowCallerNames(false)

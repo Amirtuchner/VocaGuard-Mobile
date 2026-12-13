@@ -218,7 +218,10 @@ fun OnboardingScreen(
                     Uri.fromParts("package", context.packageName, null))
             )
         } else {
-            permissionsLauncher.launch(PermissionsManager.REQUIRED_PERMISSIONS)
+            // Contacts (caller names, on by default) are asked for in the same dialog
+            // but stay optional: refusing them doesn't block setup.
+            permissionsLauncher.launch(PermissionsManager.REQUIRED_PERMISSIONS +
+                android.Manifest.permission.READ_CONTACTS)
         }
     }
 
@@ -927,6 +930,8 @@ private fun PermissionsStep(
             stringResource(R.string.ob_perm_mic_why))
         PermissionReason(Icons.Default.Notifications, stringResource(R.string.ob_perm_notif),
             stringResource(R.string.ob_perm_notif_why))
+        PermissionReason(Icons.Default.Contacts, stringResource(R.string.perm_label_contacts),
+            stringResource(R.string.perm_desc_contacts))
         if (!allGranted) {
             // "Only this time" for the microphone expires minutes after setup, so the
             // first protected call would have no audio (2026-12-13).

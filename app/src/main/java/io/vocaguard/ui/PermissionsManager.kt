@@ -17,8 +17,8 @@ class PermissionsManager(private val context: Context) {
         // deliberately NOT here — it's optional (used only to show the caller's name and
         // skip known contacts) and users found being forced to grant contacts invasive
         // (pilot feedback 2026-11-12: "I don't want to give you control over my contacts").
-        // ContactsHelper degrades gracefully without it; request it only if the user opts
-        // into caller-names in Settings.
+        // ContactsHelper degrades gracefully without it. Since 2026-12-13 setup asks for it
+        // in the same dialog (caller names are on by default) but it stays optional.
         val REQUIRED_PERMISSIONS = arrayOf(
             Manifest.permission.READ_PHONE_STATE,
             Manifest.permission.ANSWER_PHONE_CALLS,

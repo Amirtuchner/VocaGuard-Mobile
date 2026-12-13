@@ -72,13 +72,14 @@ class DetectionSettings private constructor(context: Context) {
         set(value) = prefs.edit().putBoolean(KEY_MESSAGE_CARD_DISMISSED, value).apply()
 
     /**
-     * Opt-in: whether VocaGuard may use the device contacts — to show the caller's name
-     * and trust known callers. OFF by default for privacy (pilot feedback 2026-11-12: users
-     * didn't want to grant contacts). When off, ContactsHelper never reads contacts even if
-     * the OS permission happens to be granted.
+     * Whether VocaGuard may use the device contacts — to show the caller's name and
+     * trust known callers. ON by default since 2026-12-13 (user decision; setup now asks
+     * for the contacts permission alongside the required ones, and refusing it just
+     * means no names). Users can switch it off in Settings. When off, ContactsHelper
+     * never reads contacts even if the OS permission is granted.
      */
     var showCallerNames: Boolean
-        get() = prefs.getBoolean(KEY_SHOW_CALLER_NAMES, false)
+        get() = prefs.getBoolean(KEY_SHOW_CALLER_NAMES, true)
         set(value) = prefs.edit().putBoolean(KEY_SHOW_CALLER_NAMES, value).apply()
 
     // ── Per-scam-type alert toggles ────────────────────────────────────────────
