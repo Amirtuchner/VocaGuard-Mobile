@@ -1034,6 +1034,56 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
+    /** The registered number for display: Israeli numbers as 05X-XXX-XXXX, others +digits. */
+    fun registeredPhoneDisplay(): String {
+        val d = sdm.getPhoneNumber().filter(Char::isDigit)
+        if (d.isEmpty()) return ""
+        return if (d.startsWith("972") && d.length == 12)
+            "0${d.substring(3, 5)}-${d.substring(5, 8)}-${d.substring(8)}"
+        else "+$d"
+    }
+
+    /**
+     * Setup's "Change number" (the registered number is wrong, e.g. the detection
+     * call went out on the other SIM of a dual-SIM phone). Undo it fully before
+     * letting the user enter another number: turn its call forwarding off and delete
+     * its account on the server — clearing only the phone's copy (as before
+     * 2026-12-13) left the wrong number forwarding its calls to VocaGuard.
+     * Stops (keeping everything) if forwarding can't be cancelled or the server
+     * can't be reached, since the stored auth token is needed to delete later.
+     */
+    fun changeNumber() {
+        if (_accountBusy.value) return
+        viewModelScope.launch {
+            _accountBusy.value = true
+            try {
+                if (sdm.isRegistered() || detectionSettings.callForwardingEnabled) {
+                    _serverRegStatus.value = str(R.string.st_fwd_turning_off)
+                    // UNCONFIRMED = went through the dialer, whose screen showed the
+                    // carrier's answer; good enough here, the user is watching.
+                    if (disableForwardingNow() == ForwardingOff.FAILED) {
+                        _serverRegStatus.value =
+                            str(R.string.st_fwd_off_failed, sdm.getDeactivationCode(getApplication()))
+                        return@launch
+                    }
+                    setCallForwardingEnabled(false)
+                }
+                if (sdm.isRegistered()) {
+                    _serverRegStatus.value = str(R.string.st_deleting)
+                    if (!sdm.deleteFromServer()) {
+                        _serverRegStatus.value = str(R.string.st_delete_no_server)
+                        return@launch
+                    }
+                }
+                unregisterFromServer()
+                _serverRegStatus.value = ""
+                updateServerPhoneInput("")
+            } finally {
+                _accountBusy.value = false
+            }
+        }
+    }
+
     fun unregisterFromServer() {
         _smsCodePhone.value = null
         sdm.clear()

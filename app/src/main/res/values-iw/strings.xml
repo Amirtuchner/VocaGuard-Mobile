@@ -598,4 +598,5 @@
     <string name="hist_btn_call">התקשרות</string>
     <string name="ob_perm_mic_while_using">במיקרופון יש לבחור „בזמן השימוש באפליקציה” — לא „רק הפעם”, אחרת לא יהיה קול בשיחות.</string>
     <string name="call_mic_needed">VocaGuard צריכה גישה למיקרופון כדי לחבר את השיחה.</string>
+    <string name="ob_protected_number">המספר המוגן: %1$s</string>
 </resources>

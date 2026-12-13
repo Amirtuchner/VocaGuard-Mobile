@@ -611,4 +611,5 @@
     <string name="hist_btn_call">اتصال</string>
     <string name="ob_perm_mic_while_using">بالنسبة للميكروفون، اختر «أثناء استخدام التطبيق فقط» وليس «هذه المرة فقط»، وإلا فلن يكون هناك صوت في المكالمات.</string>
     <string name="call_mic_needed">يحتاج VocaGuard إلى الميكروفون لتوصيل هذه المكالمة.</string>
+    <string name="ob_protected_number">الرقم المحمي: %1$s</string>
 </resources>

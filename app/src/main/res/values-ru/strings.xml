@@ -599,4 +599,5 @@
     <string name="hist_btn_call">Позвонить</string>
     <string name="ob_perm_mic_while_using">Для микрофона выберите «Только при использовании приложения», а не «Только в этот раз», иначе в звонках не будет звука.</string>
     <string name="call_mic_needed">VocaGuard нужен доступ к микрофону, чтобы соединить звонок.</string>
+    <string name="ob_protected_number">Защищённый номер: %1$s</string>
 </resources>

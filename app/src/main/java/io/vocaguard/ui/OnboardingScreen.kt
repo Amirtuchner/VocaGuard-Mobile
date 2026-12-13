@@ -292,10 +292,9 @@ fun OnboardingScreen(
                     phoneWarning    = phoneWarning,
                     onRegisterAnyway = { viewModel.activateProtection(serverPhoneInput, force = true) },
                     onActivate      = onActivate,
-                    onChangeNumber  = {
-                        viewModel.unregisterFromServer()
-                        viewModel.updateServerPhoneInput("")
-                    },
+                    // Turns the old number's forwarding off and deletes its account first.
+                    onChangeNumber  = viewModel::changeNumber,
+                    registeredPhone = if (serverRegistered) viewModel.registeredPhoneDisplay() else "",
                     isRegistering   = serverIsRegistering,
                     isDetecting     = awaitingNumberVerify,
                     isRegistered    = serverRegistered,
@@ -697,6 +696,7 @@ private fun RegistrationStep(
     onRegisterAnyway: () -> Unit,
     onActivate: () -> Unit,
     onChangeNumber: () -> Unit,
+    registeredPhone: String,
     isRegistering: Boolean,
     isDetecting: Boolean,
     isRegistered: Boolean,
@@ -788,7 +788,18 @@ private fun RegistrationStep(
                 ) { Text(if (phoneWarning != null) stringResource(R.string.ob_use_anyway) else stringResource(R.string.ob_text_me_code)) }
             }
         } else {
-            // Registered. Forwarding is set by the same Activate tap; if the carrier
+            // Registered. Show WHICH number, so a wrong one (other SIM, typo) is
+            // obvious and "Change number" below makes sense. Kept left-to-right
+            // inside Hebrew/Arabic text.
+            if (registeredPhone.isNotEmpty()) {
+                Text(
+                    text = stringResource(R.string.ob_protected_number, "⁦$registeredPhone⁩"),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    textAlign = TextAlign.Center
+                )
+            }
+            // Forwarding is set by the same Activate tap; if the carrier
             // didn't accept it, offer an inline retry here (still one screen).
             if (forwardingEnabled) {
                 Text(
