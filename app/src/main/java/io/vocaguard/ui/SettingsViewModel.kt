@@ -151,6 +151,8 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     fun setLocale(locale: String) {
         _locale.value = locale
         detectionSettings.locale = locale
+        // The server detects calls in the app language: tell it right away.
+        io.vocaguard.service.VocaGuardFcmService.refreshToken()
     }
 
     // ── Alert toggles ─────────────────────────────────────────────────────────

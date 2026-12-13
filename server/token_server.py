@@ -266,6 +266,10 @@ def init_db():
     # accept, link check, ...). Used for DAU/WAU counts; see touch_last_seen().
     if "last_seen" not in _cols:
         conn.execute("ALTER TABLE users ADD COLUMN last_seen REAL")
+    # The language the user picked in the app (he/ru/ar/en, 2026-12-13). The call
+    # detector uses it for live transcription and as the default call language.
+    if "language" not in _cols:
+        conn.execute("ALTER TABLE users ADD COLUMN language TEXT")
     # Pending SMS verification codes (manual number entry / re-claiming an account).
     conn.execute("""
         CREATE TABLE IF NOT EXISTS sms_codes (
@@ -507,6 +511,28 @@ def _carrier_lookup(phone: str) -> tuple[bool, bool]:
     except Exception as e:
         log.warning("Carrier lookup failed for %s (%s) -> treating as NOT diversion-safe", phone, e)
         return False, False
+
+
+USER_LANGUAGES = ("he", "ru", "ar", "en")
+
+
+def set_user_language(phone: str, language) -> None:
+    """Store the app language sent by the app (ignored unless one of USER_LANGUAGES)."""
+    lang = (language or "").strip().lower()
+    if lang == "iw":
+        lang = "he"
+    if lang not in USER_LANGUAGES:
+        return
+    try:
+        conn = db_connect()
+        try:
+            conn.execute("UPDATE users SET language=? WHERE phone_number=? AND "
+                         "COALESCE(language,'')<>?", (lang, _normalize_phone(phone), lang))
+            conn.commit()
+        finally:
+            conn.close()
+    except Exception as e:
+        log.warning("set_user_language failed: %s", e)
 
 
 def register_user(phone: str, fcm_token: str, srtp: bool = False) -> dict:
@@ -1761,6 +1787,7 @@ class Handler(BaseHTTPRequestHandler):
                     self._send(401, {"error": err})
                     return
                 result = register_user(phone, fcm, srtp=data.get("srtp") is True)
+                set_user_language(phone, data.get("language"))
                 touch_last_seen(phone)
                 if issue:
                     result["auth_token"] = issue_auth_token(phone)
@@ -1852,6 +1879,8 @@ class Handler(BaseHTTPRequestHandler):
                     if phone and fcm:
                         if not update_fcm_token(phone, fcm):
                             log.warning("register-token: unknown phone %s, ignored", _safe_callerid(phone))
+                        else:
+                            set_user_language(phone, data.get("language"))
                     elif fcm:
                         log.warning("register-token: token without phone, ignored")
                 except (json.JSONDecodeError, AttributeError):

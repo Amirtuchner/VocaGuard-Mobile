@@ -184,6 +184,7 @@ class VocaGuardFcmService : FirebaseMessagingService() {
                     val body = JSONObject().apply {
                         put("phone_number", phoneNumber)
                         put("fcm_token", token)
+                        put("language", ServerDetectionManager.appLanguage())
                     }.toString().toRequestBody("application/json".toMediaType())
                     val request = ServerApi.request("/register-token")
                         .post(body)

@@ -39,11 +39,21 @@ object ServerDetectionManager {
     const val ERR_VERIFICATION_REQUIRED = "verification_required"
 
     private lateinit var prefs: SharedPreferences
+    private lateinit var appContext: Context
 
     fun init(context: Context) {
-        prefs = context.applicationContext
-            .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        appContext = context.applicationContext
+        prefs = appContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
     }
+
+    /** The app language as the server expects it (he/ru/ar/en). The server uses it as
+     *  the call's detection language: live transcription + default language. */
+    fun appLanguage(): String =
+        when (val l = io.vocaguard.LocaleHelper.uiLanguage(
+            io.vocaguard.data.DetectionSettings.getInstance(appContext).locale)) {
+            "iw" -> "he"
+            else -> l
+        }
 
     fun isRegistered(): Boolean = prefs.getBoolean(KEY_REGISTERED, false)
 
@@ -128,6 +138,7 @@ object ServerDetectionManager {
                 val body = JSONObject().apply {
                     put("phone_number", phoneNumber)
                     put("fcm_token", fcmToken)
+                    put("language", appLanguage())
                     // This build connects over TLS and supports SRTP: the server then
                     // switches this user's endpoint to strict SRTP (RTP/SAVP offers).
                     // Older builds omit it and keep optimistic (plain-audio) offers.

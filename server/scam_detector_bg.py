@@ -147,6 +147,25 @@ JUDGE_MIN_CHARS    = 40
 # language detection to these (Hebrew unless another clearly wins) stops the first
 # chunk being wasted on a wrong guess (12-07: Hebrew chunk 1 detected as "en" 0.29).
 IL_LANGUAGE_HINT = (["he", "ru", "ar", "en"], "he")
+# Live-stream (Chirp 3) language per app language; all verified in REGION "eu" 2026-12-13.
+CHIRP_LANGUAGE = {"he": "iw-IL", "ru": "ru-RU", "ar": "ar-IL", "en": "en-US"}
+
+
+def get_user_language(phone_number: str) -> str:
+    """The language the user picked in the app (users.language: he/ru/ar/en), or ""."""
+    digits = "".join(c for c in (phone_number or "") if c.isdigit())
+    if len(digits) < 8:
+        return ""
+    try:
+        conn = sqlite3.connect(DB_PATH, timeout=30)
+        rows = conn.execute("SELECT language FROM users WHERE phone_number LIKE ?",
+                            (f"%{digits[-9:]}",)).fetchall()
+        conn.close()
+        if len(rows) == 1 and rows[0][0] in CHIRP_LANGUAGE:
+            return rows[0][0]
+    except Exception as e:
+        log.warning(f"BG: user language lookup failed: {e}")
+    return ""
 
 
 def is_israeli_number(number: str) -> bool:
@@ -305,10 +324,19 @@ def main():
     # to every subsequent chunk — per-chunk auto-detect on short 8kHz telephony
     # audio mis-fires (it has guessed Swedish on Hebrew/English calls), garbling output.
     locked_language = None
-    lang_hint = IL_LANGUAGE_HINT if is_israeli_number(user_phone) else None
+    # The user's app language (2026-12-13) is the call's default language: Whisper
+    # falls back to it, and the live stream transcribes in it.
+    user_lang = get_user_language(user_phone)
+    if is_israeli_number(user_phone):
+        lang_hint = (IL_LANGUAGE_HINT[0], user_lang or IL_LANGUAGE_HINT[1])
+    elif user_lang and user_lang != "en":
+        lang_hint = ([user_lang, "en"], user_lang)
+    else:
+        lang_hint = None
     lang_votes = []   # per-chunk detected language (hinted calls), see lock rule
     if lang_hint:
-        log.info("BG: Israeli user — language detection limited to he/ru/ar/en (default he)")
+        log.info(f"BG: language detection limited to {'/'.join(lang_hint[0])} "
+                 f"(default {lang_hint[1]}, app language={user_lang or 'unknown'})")
 
     # No timeout alert — let the detector analyse the full call.
     # A blanket 20s fallback caused false positives on every legitimate call.
@@ -440,11 +468,12 @@ def main():
                 stream_partial[0] = ""
                 last_wake_len[0] = 0
                 stream_live[0] = True
-                add_text(text, "GS(he)")
+                add_text(text, f"GS({lang_hint[1]})")
                 check_and_alert("stream")
                 judge_wake.set()
 
-            stream = _stt.ChirpStream("iw-IL", _on_partial, _on_final)
+            stream = _stt.ChirpStream(CHIRP_LANGUAGE.get(lang_hint[1], "iw-IL"),
+                                      _on_partial, _on_final)
             stream.start()
     log.info(f"BG: live stream {'ON' if stream else 'off'} for this call "
              f"(il={bool(lang_hint)} caller_known={caller_known})")
