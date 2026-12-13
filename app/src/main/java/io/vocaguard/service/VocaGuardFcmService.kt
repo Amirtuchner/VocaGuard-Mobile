@@ -546,6 +546,9 @@ class VocaGuardFcmService : FirebaseMessagingService() {
         nm.notify(SETUP_NOTIFICATION_ID, NotificationCompat.Builder(this, channelId)
             .setContentTitle(io.vocaguard.LocaleHelper.wrap(this@VocaGuardFcmService).getString(R.string.notif_number_detected))
             .setContentText(io.vocaguard.LocaleHelper.wrap(this@VocaGuardFcmService).getString(R.string.notif_tap_finish))
+            // Expandable, so the whole sentence can be read when it doesn't fit one line.
+            .setStyle(NotificationCompat.BigTextStyle().bigText(
+                io.vocaguard.LocaleHelper.wrap(this@VocaGuardFcmService).getString(R.string.notif_tap_finish)))
             .setSmallIcon(R.drawable.ic_launcher_foreground)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setContentIntent(pending)
