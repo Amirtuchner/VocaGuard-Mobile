@@ -252,7 +252,7 @@ def _judge_rpc(short_text: str, long_text: str, timeout=45, labelled=False, cont
 
 
 # 2026-12-13 detection upgrades (measured on ml_training/llm_judge/bench.py first):
-JUDGE_CONTEXT   = False   # tell the judge what we know about the caller (hidden, contacts, spread...)
+JUDGE_CONTEXT   = True    # tell the judge what we know about the caller (hidden, contacts, spread...)
 EARLY_WARNING_AT = 0.0    # >0: Haiku alone at least this sure -> amber "be careful" push (scam_warning)
 # Stereo (dialplan MixMonitor option D, detector arg 5 = "stereo"): one channel per
 # side. LEFT = audio read from the user's channel (the USER), RIGHT = audio written
