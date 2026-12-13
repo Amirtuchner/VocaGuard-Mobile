@@ -204,6 +204,9 @@ fun HomeTab(
             }
         }
 
+        // "No calls reached VocaGuard in 7 days" — forwarding is probably off.
+        item { NoCallsWarningCard(settingsViewModel, Modifier.padding(horizontal = 16.dp)) }
+
         // Protection status badge — prominent, right below the logo
         item {
             Card(

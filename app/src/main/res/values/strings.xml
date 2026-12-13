@@ -613,4 +613,7 @@
     <string name="weekly_none_title">No calls reached VocaGuard this week</string>
     <string name="weekly_none_body">If you did get calls this week, call forwarding may be off. Tap to open VocaGuard and check it.</string>
     <string name="trial_warn_value">During your trial VocaGuard checked %1$d calls and warned you about %2$d scams.</string>
+    <string name="home_no_calls_title">⚠ No calls reached VocaGuard in the last 7 days</string>
+    <string name="home_no_calls_body">If you did get calls, call forwarding may be off, so VocaGuard can't check them. Tap below to turn it on again.</string>
+    <string name="home_no_calls_button">Check forwarding</string>
 </resources>

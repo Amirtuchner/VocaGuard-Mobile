@@ -628,4 +628,7 @@
     <string name="weekly_none_title">لم تصل أي مكالمات إلى VocaGuard هذا الأسبوع</string>
     <string name="weekly_none_body">إذا تلقيت مكالمات هذا الأسبوع، فقد يكون تحويل المكالمات متوقفًا. اضغط لفتح VocaGuard والتحقق.</string>
     <string name="trial_warn_value">خلال الفترة التجريبية فحص VocaGuard %1$d مكالمات وحذّرك من %2$d عمليات احتيال.</string>
+    <string name="home_no_calls_title">⚠ لم تصل أي مكالمات إلى VocaGuard خلال آخر 7 أيام</string>
+    <string name="home_no_calls_body">إذا تلقيت مكالمات، فقد يكون تحويل المكالمات متوقفًا ولا يستطيع VocaGuard فحصها. اضغط أدناه لتشغيله من جديد.</string>
+    <string name="home_no_calls_button">التحقق من تحويل المكالمات</string>
 </resources>

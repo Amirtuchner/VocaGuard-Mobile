@@ -616,4 +616,7 @@
     <string name="weekly_none_title">На этой неделе звонки не поступали в VocaGuard</string>
     <string name="weekly_none_body">Если на этой неделе вам звонили, возможно, переадресация выключена. Нажмите, чтобы открыть VocaGuard и проверить.</string>
     <string name="trial_warn_value">За пробный период VocaGuard проверил звонков: %1$d, предупредил о мошенничестве: %2$d.</string>
+    <string name="home_no_calls_title">⚠ За последние 7 дней звонки не поступали в VocaGuard</string>
+    <string name="home_no_calls_body">Если вам звонили, возможно, переадресация выключена и VocaGuard не может проверять звонки. Нажмите ниже, чтобы включить её снова.</string>
+    <string name="home_no_calls_button">Проверить переадресацию</string>
 </resources>
