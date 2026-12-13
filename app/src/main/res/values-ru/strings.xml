@@ -99,7 +99,7 @@
     <string name="notif_tap_finish">Нажмите, чтобы завершить настройку.</string>
     <string name="notif_tap_open_from">Нажмите, чтобы открыть • От: %1$s</string>
     <string name="notif_unknown_caller">Неизвестный абонент</string>
-    <string name="ob_activate_body">Одно касание — VocaGuard определит ваш номер коротким звонком и автоматически включит распознавание мошенничества и переадресацию звонков. Ничего вводить не нужно.</string>
+    <string name="ob_activate_body">Нажмите кнопку — VocaGuard определит ваш номер коротким звонком и автоматически включит распознавание мошенничества и переадресацию звонков. Ничего вводить не нужно.</string>
     <string name="ob_activate_button">Включить защиту</string>
     <string name="ob_activate_title">Включение защиты</string>
     <string name="ob_allset_body">Теперь VocaGuard проверяет ваши звонки на мошенничество. Просто нажмите «Начать».</string>
