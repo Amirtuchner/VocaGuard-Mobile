@@ -597,4 +597,7 @@
     <string name="ob_perm_mic_while_using">For the microphone, choose “While using the app” — not “Only this time”, or your calls will have no sound.</string>
     <string name="call_mic_needed">VocaGuard needs the microphone to connect this call.</string>
     <string name="ob_protected_number">Protected number: %1$s</string>
+    <string name="ob_which_sim">Which line do you want to protect?</string>
+    <string name="ob_sim_label">SIM %1$d – %2$s</string>
+    <string name="ob_sim_mismatch">Your SIM reports the number %1$s. If that\'s the number you want to protect, tap “Change number”.</string>
 </resources>

@@ -720,7 +720,7 @@ class IncomingCallActivity : ComponentActivity() {
         val code = ServerDetectionManager.getActivationCode()
         if (code.isEmpty()) return
         try {
-            val tm = getSystemService(android.telephony.TelephonyManager::class.java)
+            val tm = io.vocaguard.service.SimChoice.telephony(this)   // the SIM being protected
             tm.sendUssdRequest(code, object : android.telephony.TelephonyManager.UssdResponseCallback() {
                 override fun onReceiveUssdResponse(
                     tm: android.telephony.TelephonyManager, request: String, response: CharSequence

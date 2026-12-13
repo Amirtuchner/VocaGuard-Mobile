@@ -44,7 +44,7 @@ class ReEnableForwardingWorker(
     private suspend fun trySilentUssd(code: String): Boolean =
         suspendCancellableCoroutine { cont ->
             try {
-                val tm = ctx.getSystemService(TelephonyManager::class.java)
+                val tm = SimChoice.telephony(ctx)   // the SIM being protected
                 tm.sendUssdRequest(code, object : TelephonyManager.UssdResponseCallback() {
                     override fun onReceiveUssdResponse(
                         tm: TelephonyManager, request: String, response: CharSequence

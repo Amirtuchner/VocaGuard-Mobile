@@ -137,7 +137,7 @@ class DidSyncWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ct
     private suspend fun trySilentUssd(code: String): Boolean =
         suspendCancellableCoroutine { cont ->
             try {
-                val tm = applicationContext.getSystemService(TelephonyManager::class.java)
+                val tm = SimChoice.telephony(applicationContext)   // the SIM being protected
                 tm.sendUssdRequest(code, object : TelephonyManager.UssdResponseCallback() {
                     override fun onReceiveUssdResponse(t: TelephonyManager, r: String, resp: CharSequence) {
                         if (cont.isActive) cont.resume(true)

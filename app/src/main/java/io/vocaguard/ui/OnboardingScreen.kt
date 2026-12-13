@@ -220,8 +220,11 @@ fun OnboardingScreen(
         } else {
             // Contacts (caller names, on by default) are asked for in the same dialog
             // but stay optional: refusing them doesn't block setup.
+            // READ_PHONE_NUMBERS (optional too) lets setup cross-check the detected
+            // number against the number the SIM reports.
             permissionsLauncher.launch(PermissionsManager.REQUIRED_PERMISSIONS +
-                android.Manifest.permission.READ_CONTACTS)
+                android.Manifest.permission.READ_CONTACTS +
+                android.Manifest.permission.READ_PHONE_NUMBERS)
         }
     }
 
@@ -295,6 +298,7 @@ fun OnboardingScreen(
                     // Turns the old number's forwarding off and deletes its account first.
                     onChangeNumber  = viewModel::changeNumber,
                     registeredPhone = if (serverRegistered) viewModel.registeredPhoneDisplay() else "",
+                    simMismatch     = if (serverRegistered) viewModel.simMismatchNumber() else null,
                     isRegistering   = serverIsRegistering,
                     isDetecting     = awaitingNumberVerify,
                     isRegistered    = serverRegistered,
@@ -697,6 +701,7 @@ private fun RegistrationStep(
     onActivate: () -> Unit,
     onChangeNumber: () -> Unit,
     registeredPhone: String,
+    simMismatch: String?,
     isRegistering: Boolean,
     isDetecting: Boolean,
     isRegistered: Boolean,
@@ -740,6 +745,48 @@ private fun RegistrationStep(
                 onCancel = onCancelCode
             )
         } else {
+        // Dual-SIM: ask which line to protect, so the detection call and the forwarding
+        // codes go out on that SIM (otherwise the other line could end up protected).
+        if (!isRegistered) {
+            val simCtx = LocalContext.current
+            val sims = remember { io.vocaguard.service.SimChoice.activeSims(simCtx) }
+            if (sims.size >= 2) {
+                var chosen by remember {
+                    val stored = io.vocaguard.service.SimChoice.chosenSubId(simCtx)
+                    val def = android.telephony.SubscriptionManager.getDefaultVoiceSubscriptionId()
+                    mutableStateOf(when {
+                        sims.any { it.subId == stored } -> stored
+                        sims.any { it.subId == def }    -> def
+                        else                            -> sims.first().subId
+                    })
+                }
+                LaunchedEffect(chosen) { io.vocaguard.service.SimChoice.choose(simCtx, chosen) }
+                Text(
+                    text = stringResource(R.string.ob_which_sim),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    textAlign = TextAlign.Center
+                )
+                Column(Modifier.fillMaxWidth()) {
+                    sims.forEach { sim ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable(enabled = !busy) { chosen = sim.subId }
+                                .padding(vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            RadioButton(selected = chosen == sim.subId, enabled = !busy,
+                                onClick = { chosen = sim.subId })
+                            Text(
+                                stringResource(R.string.ob_sim_label, sim.slot + 1, sim.carrier).trimEnd(' ', '–', '-'),
+                                style = MaterialTheme.typography.bodyLarge
+                            )
+                        }
+                    }
+                }
+            }
+        }
         // Primary one-tap CTA: detect number → register → enable forwarding.
         Button(
             onClick = onActivate,
@@ -796,6 +843,15 @@ private fun RegistrationStep(
                     text = stringResource(R.string.ob_protected_number, "⁦$registeredPhone⁩"),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
+                    textAlign = TextAlign.Center
+                )
+            }
+            // Cross-check: the SIM reports a different number than the one detected.
+            if (simMismatch != null) {
+                Text(
+                    text = stringResource(R.string.ob_sim_mismatch, "⁦$simMismatch⁩"),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.error,
                     textAlign = TextAlign.Center
                 )
             }

@@ -578,10 +578,7 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         Log.i("VGAccount", "cancel forwarding silent ok=$silentOk code=$code")
         if (silentOk) return ForwardingOff.CONFIRMED
         return try {
-            context.startActivity(
-                Intent(Intent.ACTION_CALL, Uri.fromParts("tel", code, null))
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            )
+            io.vocaguard.service.SimChoice.call(context, code)   // on the protected SIM
             kotlinx.coroutines.delay(6_000)   // let the carrier answer before asking the user
             ForwardingOff.UNCONFIRMED
         } catch (e: Exception) {
@@ -872,10 +869,7 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
                     // which the dialer emits the nonce as DTMF (same as a conference PIN).
                     val dial = "${vs.verifyNumber},,${vs.code}"
                     try {
-                        context.startActivity(
-                            Intent(Intent.ACTION_CALL, Uri.fromParts("tel", dial, null))
-                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                        )
+                        io.vocaguard.service.SimChoice.call(context, dial)   // on the protected SIM
                         Log.i("VGActivate", "placed number-detect call to $dial")
                         _serverRegStatus.value = str(R.string.st_detect_calling)
                     } catch (e: Exception) {
@@ -1016,10 +1010,7 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
             return false
         }
         return try {
-            context.startActivity(
-                Intent(Intent.ACTION_CALL, Uri.fromParts("tel", code, null))
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            )
+            io.vocaguard.service.SimChoice.call(context, code)   // on the protected SIM
             Log.i("VGActivate", "dialed CF code via ACTION_CALL: $code")
             true
         } catch (e: Exception) {
@@ -1065,12 +1056,28 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     }
 
     /** The registered number for display: Israeli numbers as 05X-XXX-XXXX, others +digits. */
-    fun registeredPhoneDisplay(): String {
-        val d = sdm.getPhoneNumber().filter(Char::isDigit)
+    fun registeredPhoneDisplay(): String = displayNumber(sdm.getPhoneNumber())
+
+    private fun displayNumber(raw: String): String {
+        val d = raw.filter(Char::isDigit)
         if (d.isEmpty()) return ""
-        return if (d.startsWith("972") && d.length == 12)
-            "0${d.substring(3, 5)}-${d.substring(5, 8)}-${d.substring(8)}"
-        else "+$d"
+        return when {
+            d.startsWith("972") && d.length == 12 -> "0${d.substring(3, 5)}-${d.substring(5, 8)}-${d.substring(8)}"
+            d.startsWith("05") && d.length == 10  -> "${d.substring(0, 3)}-${d.substring(3, 6)}-${d.substring(6)}"
+            else -> "+$d"
+        }
+    }
+
+    /**
+     * Cross-check (2026-12-13): the number the protected SIM itself reports, when it
+     * differs from the registered (detected) one — formatted for display — else null.
+     * Many Israeli SIMs report no number; then there's nothing to compare and no warning.
+     */
+    fun simMismatchNumber(): String? {
+        val sim = io.vocaguard.service.SimChoice.simReportedNumber(context).filter(Char::isDigit)
+        val reg = sdm.getPhoneNumber().filter(Char::isDigit)
+        if (sim.length < 9 || reg.length < 9) return null
+        return if (sim.takeLast(9) != reg.takeLast(9)) displayNumber(sim) else null
     }
 
     /**

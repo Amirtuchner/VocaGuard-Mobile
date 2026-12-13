@@ -4,6 +4,9 @@
 
     <!-- Permissions for call screening and monitoring -->
     <uses-permission android:name="android.permission.READ_PHONE_STATE" />
+    <!-- Optional (setup asks, may be refused): the SIM's own number, to cross-check
+         the detected number (2026-12-13). Many Israeli SIMs report none. -->
+    <uses-permission android:name="android.permission.READ_PHONE_NUMBERS" />
     <uses-permission android:name="android.permission.ANSWER_PHONE_CALLS" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />

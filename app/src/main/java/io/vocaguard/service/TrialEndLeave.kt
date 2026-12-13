@@ -127,7 +127,7 @@ object TrialEndLeave {
             ) != android.content.pm.PackageManager.PERMISSION_GRANTED) return false
         return suspendCancellableCoroutine { cont ->
             try {
-                val tm = context.getSystemService(android.telephony.TelephonyManager::class.java)
+                val tm = SimChoice.telephony(context)   // the SIM being protected
                 tm.sendUssdRequest(code, object : android.telephony.TelephonyManager.UssdResponseCallback() {
                     override fun onReceiveUssdResponse(
                         t: android.telephony.TelephonyManager, request: String, response: CharSequence
