@@ -287,6 +287,16 @@ def init_db():
             deleted_at       REAL NOT NULL
         )
     """)
+    # One-time fresh trials granted by the admin (e.g. a "come back" invitation to
+    # people who left). The grant is used on the user's next /register: their trial
+    # restarts from that moment, so they get the full TRIAL_DAYS from the day they return.
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS trial_grants (
+            phone_number TEXT PRIMARY KEY,
+            granted_at   REAL NOT NULL,
+            used_at      REAL
+        )
+    """)
     # Which user each incoming_call push went to (written by notify_incoming.py), so
     # /accept-call and /hangup only act on the caller's own calls.
     conn.execute("""
@@ -522,6 +532,16 @@ def register_user(phone: str, fcm_token: str, srtp: bool = False) -> dict:
             "UPDATE users SET fcm_token=?, uninstalled_at=NULL, token_dead_at=NULL WHERE phone_number=?",
             (fcm_token, phone)
         )
+        # Admin-granted fresh trial (one time): restart the trial clock now.
+        if conn.execute("SELECT 1 FROM trial_grants WHERE phone_number=? AND used_at IS NULL",
+                        (phone,)).fetchone():
+            conn.execute("UPDATE users SET created_at=CURRENT_TIMESTAMP WHERE phone_number=?", (phone,))
+            conn.execute("UPDATE trial_grants SET used_at=? WHERE phone_number=?", (time.time(), phone))
+            existing = conn.execute(
+                "SELECT sip_extension, sip_password, created_at, did_number FROM users WHERE phone_number=?",
+                (phone,)
+            ).fetchone()
+            log.info("Granted trial used by %s: trial restarts now", _safe_callerid(phone))
         # Keep an existing dedicated DID. Otherwise, only assign one if the carrier is
         # NOT a confirmed Diversion sender (Diversion-safe carriers stay on shared DID).
         did = existing[3]
