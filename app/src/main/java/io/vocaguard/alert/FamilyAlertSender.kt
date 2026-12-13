@@ -66,6 +66,16 @@ class FamilyAlertSender(private val context: Context) {
         }
     }
 
+    /** Weekly summary to the family contacts (2026-12-13): the family is often who
+     *  set VocaGuard up and who keeps it installed, so they see it working too. Only
+     *  when Family Guard is on; [text] is the plain summary (no links, server rule). */
+    suspend fun sendWeeklySummary(text: String) {
+        if (!settings.isEnabled) return
+        val name = settings.seniorName.ifBlank { null }
+        val message = "[VocaGuard] " + (if (name != null) "$name: " else "") + text
+        settings.contacts.forEach { sendServerSms(it, message) }
+    }
+
     // ── SMS via server (Twilio) — no on-device SEND_SMS permission ──────────────
 
     private suspend fun sendServerSms(

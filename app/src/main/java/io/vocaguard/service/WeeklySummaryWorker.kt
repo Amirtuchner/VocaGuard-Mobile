@@ -62,6 +62,12 @@ class WeeklySummaryWorker(ctx: Context, params: WorkerParameters) : CoroutineWor
                 ui.getString(R.string.weekly_none_body)
             else -> return Result.success()   // forwarding off on purpose: nothing to say
         }
+        // The family sees the same summary by SMS (Family Guard on only).
+        try {
+            io.vocaguard.alert.FamilyAlertSender(ctx).sendWeeklySummary("$title. $body")
+        } catch (e: Exception) {
+            Log.w(TAG, "family summary failed: ${e.message}")
+        }
         try {
             val nm = ctx.getSystemService(NotificationManager::class.java)
             if (nm.getNotificationChannel(CHANNEL_ID) == null) {
