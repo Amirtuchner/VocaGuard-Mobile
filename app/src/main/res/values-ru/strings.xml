@@ -162,7 +162,7 @@
     <string name="ob_turn_on_forwarding">Включить переадресацию</string>
     <string name="ob_uninstall_tip">Совет: чтобы потом удалить VocaGuard, используйте «Настройки → Удалить VocaGuard». Так звонки автоматически вернутся в обычный режим. (Удаляете иначе? Сначала наберите %1$s.)</string>
     <string name="ob_use_anyway">Всё равно использовать этот номер</string>
-    <string name="ob_welcome_body">VocaGuard слушает звонки с незнакомых номеров и предупреждает вас, как только распознаёт мошенничество.</string>
+    <string name="ob_welcome_body">VocaGuard прослушивает звонки с незнакомых номеров и предупреждает вас, как только распознаёт мошенничество.</string>
     <string name="ob_welcome_title">Добро пожаловать в VocaGuard</string>
     <string name="onboarding_back">Назад</string>
     <string name="onboarding_get_started">Начать</string>
