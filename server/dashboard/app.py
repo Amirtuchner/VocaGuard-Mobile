@@ -34,6 +34,9 @@ import org_store  # noqa: E402
 
 DB_PATH = os.environ.get("VG_DB", org_store.DB_PATH)
 DEV = os.environ.get("VG_DASH_DEV") == "1"     # codes go to the log, cookie not Secure
+# Demo instance (demo.vocaguard.com, own sample database reseeded nightly): one-click
+# sign-in as the demo admin, no SMS, nothing is ever sent.
+DEMO = os.environ.get("VG_DASH_DEMO") == "1"
 STATIC_DIR = Path(os.environ.get("VG_DASH_STATIC", HERE / "static"))
 TZ = ZoneInfo("Asia/Jerusalem")
 
@@ -171,8 +174,41 @@ def _send_code(phone: str, code: str):
     sms_sender.send("+" + phone, body)
 
 
+@app.get("/api/config")
+def config():
+    return {"demo": DEMO}
+
+
+if DEMO:
+    from fastapi.responses import RedirectResponse as _Redirect
+
+    @app.get("/api/demo/start")
+    def demo_start(request: Request):
+        """Sign in to the demo organization (sample data only) without a code."""
+        if not rate_ok(f"demo-ip:{client_ip(request)}", 30, 3600):
+            raise HTTPException(429, "rate_limited")
+        conn = db()
+        try:
+            admin = conn.execute("SELECT id, email FROM org_admins WHERE role='admin' ORDER BY id LIMIT 1").fetchone()
+            if not admin:
+                raise HTTPException(503, "demo_not_ready")
+            token, now = secrets.token_urlsafe(32), time.time()
+            conn.execute("DELETE FROM dash_sessions WHERE expires_at < ?", (now,))
+            conn.execute("INSERT INTO dash_sessions (token_hash, email, admin_id, created_at, expires_at, "
+                         "last_seen_at, ip) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                         (_h(token), admin[1], admin[0], now, now + 4 * 3600, now, "demo"))
+            conn.commit()
+        finally:
+            conn.close()
+        r = _Redirect("/")
+        r.set_cookie(COOKIE, token, max_age=4 * 3600, httponly=True, secure=not DEV, samesite="lax", path="/")
+        return r
+
+
 @app.post("/api/login/start")
 def login_start(body: LoginStart, request: Request):
+    if DEMO:
+        raise HTTPException(403, "demo")
     email = body.email.strip().lower()[:200]
     ip = client_ip(request)
     if not rate_ok(f"start-ip:{ip}", 10, 900) or not rate_ok(f"start-email:{email}", 3, 900):
@@ -263,7 +299,7 @@ def me(request: Request):
                            "FROM organizations WHERE id=?", (ctx.org_id,)).fetchone()
     finally:
         conn.close()
-    return {"email": ctx.email, "role": ctx.role, "orgs": orgs,
+    return {"email": ctx.email, "role": ctx.role, "orgs": orgs, "demo": DEMO,
             "org": {"id": ctx.org_id, "name": org[0], "seat_limit": org[1], "plan": org[2],
                     "status": org[3], "share_reason": bool(org[4]), "retention_days": org[5]}}
 
@@ -631,7 +667,7 @@ def notify_list(request: Request):
     finally:
         conn.close()
     return {
-        "language": lang, "email_available": email_available(), "scam_types": list(org_store.SCAM_TYPES),
+        "language": lang, "email_available": email_available() or DEMO, "scam_types": list(org_store.SCAM_TYPES),
         "limits": NOTIFY_LIMITS,
         "recipients": [{
             "id": r[0], "kind": r[1], "target": _show_target(r[1], r[2]), "label": r[3], "enabled": bool(r[4]),
@@ -644,7 +680,7 @@ def notify_list(request: Request):
 def notify_add(body: NewRecipient, request: Request):
     ctx = current(request, write=True)
     target = _clean_target(body.kind, body.target)
-    if body.kind == "email" and not email_available():
+    if body.kind == "email" and not (email_available() or DEMO):
         raise HTTPException(400, "email_unavailable")
     if not 0 <= body.min_confidence <= 1:
         raise HTTPException(400, "bad_confidence")
@@ -732,8 +768,14 @@ def notify_test(rid: int, request: Request):
     try:
         kind, target = _recipient(conn, ctx.org_id, rid)
         now = time.time()
-        conn.execute("INSERT INTO notify_deliveries (alert_id, notify_id, org_id, next_at, created_at) "
-                     "VALUES (NULL, ?, ?, ?, ?)", (rid, ctx.org_id, now, now))
+        if DEMO:   # no notifier runs for the demo: show it as delivered, send nothing
+            conn.execute("INSERT INTO notify_deliveries (alert_id, notify_id, org_id, status, attempts, next_at, "
+                         "created_at, sent_at) VALUES (NULL, ?, ?, 'sent', 1, ?, ?, ?)",
+                         (rid, ctx.org_id, now, now, now))
+            conn.execute("UPDATE org_notify SET last_status='ok', last_at=? WHERE id=?", (now, rid))
+        else:
+            conn.execute("INSERT INTO notify_deliveries (alert_id, notify_id, org_id, next_at, created_at) "
+                         "VALUES (NULL, ?, ?, ?, ?)", (rid, ctx.org_id, now, now))
         org_store.audit(conn, ctx.org_id, ctx.actor, "recipient_tested", f"{kind} {_show_target(kind, target)}")
         conn.commit()
     finally:
@@ -788,6 +830,136 @@ def settings(body: Settings, request: Request):
     finally:
         conn.close()
     return {"ok": True}
+
+
+# ---------------------------------------------------------------------------
+# Reports (step 5): monthly summary (printable) + CSV export of alerts.
+# ---------------------------------------------------------------------------
+import csv  # noqa: E402
+import io  # noqa: E402
+
+
+def _month_bounds(month: str):
+    """'YYYY-MM' (Israel time) -> (start_epoch, end_epoch, previous 'YYYY-MM')."""
+    try:
+        y, m = (int(x) for x in month.split("-"))
+        start = datetime(y, m, 1, tzinfo=TZ)
+    except (ValueError, TypeError):
+        raise HTTPException(400, "bad_month")
+    end = datetime(y + (m == 12), m % 12 + 1, 1, tzinfo=TZ)
+    prev = datetime(y - (m == 1), (m - 2) % 12 + 1, 1, tzinfo=TZ)
+    return start.timestamp(), end.timestamp(), prev.strftime("%Y-%m")
+
+
+def _period_counts(conn, org_id, phones, start, end):
+    calls = 0
+    if phones and _has_table(conn, "call_events"):
+        q = ",".join("?" * len(phones))
+        calls = conn.execute(f"SELECT COUNT(*) FROM call_events WHERE phone_number IN ({q}) "
+                             f"AND pushed_at >= ? AND pushed_at < ? AND accepted_at IS NOT NULL",
+                             (*phones, start, end)).fetchone()[0]
+    alerts = conn.execute("SELECT COUNT(*) FROM alerts WHERE org_id=? AND created_at >= ? AND created_at < ? "
+                          "AND status NOT IN ('false_alarm', 'missed')", (org_id, start, end)).fetchone()[0]
+    return calls, alerts
+
+
+@app.get("/api/report")
+def report(request: Request, month: str = ""):
+    ctx = current(request)
+    month = month or datetime.now(TZ).strftime("%Y-%m")
+    start, end, prev_month = _month_bounds(month)
+    pstart, pend, _ = _month_bounds(prev_month)
+    now = time.time()
+    conn = db()
+    try:
+        org = conn.execute("SELECT name, seat_limit, created_at FROM organizations WHERE id=?",
+                           (ctx.org_id,)).fetchone()
+        members = _member_rows(conn, ctx.org_id)
+        phones = [m[1] for m in members]
+        names = {m[1]: _member_name(m[2], m[1]) for m in members}
+        calls, alerts_n = _period_counts(conn, ctx.org_id, phones, start, end)
+        prev_calls, prev_alerts = _period_counts(conn, ctx.org_id, phones, pstart, pend)
+        rows = conn.execute("SELECT created_at, phone_number, scam_type, status, caller_masked, caller_hash, source "
+                            "FROM alerts WHERE org_id=? AND created_at >= ? AND created_at < ?",
+                            (ctx.org_id, start, end)).fetchall()
+        sent = conn.execute("SELECT COUNT(*) FROM notify_deliveries WHERE org_id=? AND alert_id IS NOT NULL "
+                            "AND status='sent' AND sent_at >= ? AND sent_at < ?",
+                            (ctx.org_id, start, end)).fetchone()[0]
+        attention = []
+        for rid, phone, label, _ in members:
+            status, last_call, _seen = _protection(conn, phone, now)
+            if status != "protected":
+                attention.append({"name": _member_name(label, phone), "status": status, "last_call_at": last_call})
+    finally:
+        conn.close()
+    real = [r for r in rows if r[3] not in ("false_alarm", "missed")]
+    by_status = Counter(r[3] for r in rows)
+    by_member = Counter(names.get(r[1], org_store.mask_phone(r[1])) for r in real)
+    callers: dict[str, dict] = {}
+    for r in real:
+        if r[5]:
+            c = callers.setdefault(r[5], {"caller": r[4], "alerts": 0, "members": set()})
+            c["alerts"] += 1
+            c["members"].add(r[1])
+    repeat = sorted(({"caller": c["caller"], "alerts": c["alerts"], "members": len(c["members"])}
+                     for c in callers.values() if c["alerts"] > 1), key=lambda x: -x["alerts"])[:10]
+    weekly = Counter(int((r[0] - start) // (7 * 86400)) for r in real)
+    partial = end > now          # the current month: so far, no comparison with a full month
+    weeks = max(1, int((min(end, now) - start + 7 * 86400 - 1) // (7 * 86400)))
+    return {
+        "organization": org[0], "month": month, "start": start, "end": end, "generated_at": now,
+        "partial": partial,
+        "seats": {"used": len(members), "limit": org[1]},
+        "calls_checked": calls, "alerts": alerts_n,
+        "previous": {"month": prev_month, "calls_checked": prev_calls, "alerts": prev_alerts},
+        "status": {"handled": by_status.get("handled", 0), "open": by_status.get("open", 0),
+                   "false_alarm": by_status.get("false_alarm", 0), "missed": by_status.get("missed", 0)},
+        "by_type": [{"type": t, "count": c} for t, c in Counter(r[2] for r in real).most_common()],
+        "by_source": dict(Counter(_source_kind(r[6]) for r in real)),
+        "top_members": [{"name": n, "alerts": c} for n, c in by_member.most_common(10)],
+        "repeat_callers": repeat,
+        "weekly": [weekly.get(i, 0) for i in range(weeks)],
+        "notifications_sent": sent,
+        "attention": attention,
+    }
+
+
+@app.get("/api/alerts.csv")
+def alerts_csv(request: Request, month: str = "", days: int = 90):
+    ctx = current(request)
+    if month:
+        start, end, _ = _month_bounds(month)
+    else:
+        end = time.time() + 1
+        start = end - max(1, min(days, 365)) * 86400
+    conn = db()
+    try:
+        rows = conn.execute(
+            "SELECT a.id, a.created_at, a.phone_number, m.label, a.scam_type, a.confidence, a.source, a.status, "
+            "a.caller_masked, a.reason, a.status_by FROM alerts a LEFT JOIN org_members m "
+            "ON m.phone_number = a.phone_number WHERE a.org_id=? AND a.created_at >= ? AND a.created_at < ? "
+            "ORDER BY a.created_at", (ctx.org_id, start, end)).fetchall()
+        org_store.audit(conn, ctx.org_id, ctx.actor, "alerts_exported", f"{month or f'{days} days'}: {len(rows)} rows")
+        conn.commit()
+    finally:
+        conn.close()
+    buf = io.StringIO()
+    buf.write("\ufeff")   # BOM: Excel opens Hebrew text correctly
+    w = csv.writer(buf)
+    w.writerow(["id", "time", "member", "phone", "scam_type", "confidence", "detected_by", "status",
+                "caller", "reason", "status_by"])
+    def cell(v):
+        """No spreadsheet formulas from typed names or call text (CSV injection)."""
+        v = "" if v is None else str(v)
+        return "'" + v if v[:1] in ("=", "+", "-", "@", chr(9), chr(13)) else v
+
+    for r in rows:
+        w.writerow([r[0], datetime.fromtimestamp(r[1], TZ).strftime("%Y-%m-%d %H:%M"), cell(r[3]),
+                    org_store.mask_phone(r[2]), cell(r[4]), "" if r[5] is None else round(r[5], 2),
+                    _source_kind(r[6]), r[7], cell(r[8]), cell(r[9]), cell(r[10])])
+    name = f"vocaguard-alerts-{month or 'last-' + str(days) + '-days'}.csv"
+    return Response(buf.getvalue().encode("utf-8"), media_type="text/csv; charset=utf-8",
+                    headers={"Content-Disposition": f'attachment; filename="{name}"'})
 
 
 @app.get("/api/activity")

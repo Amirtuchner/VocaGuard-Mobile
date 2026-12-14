@@ -160,6 +160,30 @@ class DashTest(unittest.TestCase):
         self.assertEqual(v.post(f"/api/notify/{rid}/test", headers=H).status_code, 403)
         self.assertEqual(v.post("/api/notify", json={"kind": "sms", "target": "0521112222"}, headers=H).status_code, 403)
 
+    def test_report_and_csv(self):
+        import time as _t
+        from datetime import datetime as _dt
+        c = login(TestClient(dash.app), "demo@vocaguard.com")
+        month = _dt.now(dash.TZ).strftime("%Y-%m")
+        r = c.get(f"/api/report?month={month}").json()
+        self.assertEqual(r["organization"], "Demo Ltd")
+        self.assertGreater(r["calls_checked"], 0)
+        self.assertEqual(r["previous"]["month"][:4].isdigit(), True)
+        self.assertTrue(all(x["alerts"] > 1 for x in r["repeat_callers"]))
+        self.assertEqual(c.get("/api/report?month=2026-13").status_code, 400)
+        self.assertEqual(c.get("/api/report?month=junk").status_code, 400)
+        mid = c.get("/api/members").json()["members"][0]["id"]
+        c.post(f"/api/members/{mid}/label", json={"label": "=HYPERLINK(1)"}, headers=H)
+        csv_r = c.get("/api/alerts.csv?days=365")
+        self.assertEqual(csv_r.status_code, 200)
+        self.assertIn("attachment", csv_r.headers["content-disposition"])
+        text = csv_r.content.decode("utf-8-sig")
+        self.assertTrue(text.startswith("id,time,member"))
+        self.assertNotIn(",=HYPERLINK", text)
+        other = login(TestClient(dash.app), "other@example.com")
+        self.assertEqual(other.get("/api/alerts.csv?days=365").content.decode("utf-8-sig").strip().count(chr(10)), 0)   # header row only
+        self.assertEqual(other.get(f"/api/report?month={month}").json()["alerts"], 0)
+
     def test_logout(self):
         c = login(TestClient(dash.app), "demo@vocaguard.com")
         c.post("/api/logout", headers=H)

@@ -7,8 +7,9 @@ import Alerts from "./Alerts";
 import Members from "./Members";
 import Activity from "./Activity";
 import Notifications from "./Notifications";
+import Reports from "./Reports";
 
-const TABS = ["overview", "alerts", "members", "notifications", "activity"] as const;
+const TABS = ["overview", "alerts", "members", "notifications", "reports", "activity"] as const;
 type Tab = (typeof TABS)[number];
 
 function tabFromHash(): Tab {
@@ -41,7 +42,7 @@ export default function Shell({ me, onSignOut, onReload }: { me: Me; onSignOut: 
 
   return (
     <>
-      <header className="topbar">
+      <header className="topbar no-print">
         <div className="brand">
           <span className="brand-mark">V</span>
           {t("appName")}
@@ -62,7 +63,7 @@ export default function Shell({ me, onSignOut, onReload }: { me: Me; onSignOut: 
         <LangSwitch />
         <button className="btn small" onClick={onSignOut}>{t("signOut")}</button>
       </header>
-      <nav className="tabs" role="tablist">
+      <nav className="tabs no-print" role="tablist">
         {TABS.map((x) => (
           <button key={x} className="tab" role="tab" aria-selected={tab === x} onClick={() => go(x)}>
             {t(x as Key)}
@@ -70,11 +71,13 @@ export default function Shell({ me, onSignOut, onReload }: { me: Me; onSignOut: 
         ))}
       </nav>
       <main>
+        {me.demo && <div className="banner warn no-print">{t("demoBanner")}</div>}
         {me.org.status !== "active" && <div className="banner warn">{t("suspended")}</div>}
         {tab === "overview" && <Overview onOpen={go} />}
         {tab === "alerts" && <Alerts canEdit={canEdit} showReason={me.org.share_reason} />}
         {tab === "members" && <Members canEdit={canEdit} />}
         {tab === "notifications" && <Notifications canEdit={canEdit} />}
+        {tab === "reports" && <Reports />}
         {tab === "activity" && <Activity />}
       </main>
     </>

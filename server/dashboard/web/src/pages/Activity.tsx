@@ -21,6 +21,7 @@ const ACTIONS: Record<string, { en: string; he: string }> = {
   recipient_tested: { en: "Test notification sent", he: "נשלחה הודעת בדיקה" },
   webhook_secret_rotated: { en: "Webhook secret replaced", he: "סוד ה-webhook הוחלף" },
   language_changed: { en: "Message language changed", he: "שפת ההודעות שונתה" },
+  alerts_exported: { en: "Alerts exported (CSV)", he: "התראות יוצאו (CSV)" },
 };
 
 export default function Activity() {

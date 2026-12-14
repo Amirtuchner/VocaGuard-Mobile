@@ -1,5 +1,5 @@
-import { useState, type FormEvent } from "react";
-import { ApiError, post } from "../api";
+import { useEffect, useState, type FormEvent } from "react";
+import { ApiError, get, post } from "../api";
 import { useI18n, type Key } from "../i18n";
 import LangSwitch from "./LangSwitch";
 
@@ -10,6 +10,11 @@ export default function Login({ onSignedIn }: { onSignedIn: () => void }) {
   const [hint, setHint] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const [demo, setDemo] = useState(false);
+
+  useEffect(() => {
+    get<{ demo: boolean }>("/api/config").then((c) => setDemo(c.demo), () => {});
+  }, []);
 
   const fail = (e: unknown) => {
     const c = e instanceof ApiError ? e.code : "error";
@@ -53,6 +58,15 @@ export default function Login({ onSignedIn }: { onSignedIn: () => void }) {
           </div>
           <LangSwitch />
         </div>
+        {demo ? (
+          <>
+            <h1>{t("demoTitle")}</h1>
+            <p className="muted">{t("demoLead")}</p>
+            <a className="btn primary" href="/api/demo/start" style={{ display: "block", textAlign: "center" }}>
+              {t("demoOpen")}
+            </a>
+          </>
+        ) : <>
         <h1>{t("signInTitle")}</h1>
         <p className="muted small">{t("dashboard")}</p>
         {hint === null ? (
@@ -87,6 +101,7 @@ export default function Login({ onSignedIn }: { onSignedIn: () => void }) {
             </div>
           </form>
         )}
+        </>}
       </div>
     </div>
   );

@@ -150,3 +150,24 @@ tr:last-child td { border-bottom: 0; }
 .banner.ok { background: var(--ok-soft); color: var(--ok); }
 .chip.small { font-size: 13px; padding: 3px 10px; }
 .chip:disabled { opacity: 0.5; cursor: default; }
+
+/* Reports (printable) */
+.report-head { border-bottom: 1px solid var(--border); padding-bottom: 14px; margin-bottom: 16px; }
+.report-kpis { margin-bottom: 16px; }
+.kpi-box { border: 1px solid var(--border); border-radius: var(--radius); padding: 12px 14px; }
+.report-summary { font-size: 16px; margin: 0 0 20px; }
+.two-even { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
+@media (max-width: 860px) { .two-even { grid-template-columns: 1fr; } }
+.report-foot { border-top: 1px solid var(--border); margin-top: 20px; padding-top: 12px; }
+@media print {
+  :root { --bg: #fff; --surface: #fff; --surface-2: #f3f4f6; --border: #d1d5db; --text: #111; --muted: #4b5563; }
+  body { background: #fff; color: #111; font-size: 12px; }
+  .no-print { display: none !important; }
+  main { padding: 0; max-width: none; }
+  .card { border: 0; box-shadow: none; padding: 0; }
+  .report-kpis { grid-template-columns: repeat(4, 1fr) !important; }
+  .two-even { grid-template-columns: repeat(2, 1fr) !important; }
+  section, table { break-inside: avoid; }
+  a { color: inherit; text-decoration: none; }
+}
+a.btn { text-decoration: none; color: inherit; display: inline-block; }

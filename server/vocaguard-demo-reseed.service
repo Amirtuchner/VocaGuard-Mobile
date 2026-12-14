@@ -1,0 +1,15 @@
+[Unit]
+Description=Rebuild the demo dashboard's sample data (fresh dates, undo visitors' changes)
+
+[Service]
+Type=oneshot
+User=vgdash
+Group=vgdash
+WorkingDirectory=/opt/vocaguard/demo
+Environment=PYTHONDONTWRITEBYTECODE=1
+ExecStart=/bin/sh -c 'rm -f /opt/vocaguard/demo/new-demo.db && /opt/vocaguard-dash-venv/bin/python /opt/vocaguard/dashboard/seed_demo.py /opt/vocaguard/demo/new-demo.db && mv -f /opt/vocaguard/demo/new-demo.db /opt/vocaguard/demo/demo.db'
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/opt/vocaguard/demo
+ProtectHome=true
+PrivateTmp=true

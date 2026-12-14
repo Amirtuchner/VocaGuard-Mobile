@@ -42,6 +42,7 @@ export type Org = {
 };
 export type Me = {
   email: string;
+  demo?: boolean;
   role: "admin" | "viewer";
   org: Org;
   orgs: { admin_id: number; org_id: number; name: string }[];
