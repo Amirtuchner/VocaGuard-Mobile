@@ -83,3 +83,35 @@ export type Member = {
 };
 export type Invite = { code: string; uses: number; max_uses: number | null; expires_at: number | null; valid: boolean };
 export type Activity = { at: number; actor: string; action: string; detail: string | null };
+export type Recipient = {
+  id: number;
+  kind: "sms" | "email" | "webhook";
+  target: string;
+  label: string | null;
+  enabled: boolean;
+  types: string[];
+  min_confidence: number;
+  include_missed: boolean;
+  secret: string | null;
+  last_status: string | null;
+  last_at: number | null;
+};
+export type NotifyData = {
+  language: "he" | "en";
+  email_available: boolean;
+  scam_types: string[];
+  limits: Record<string, number>;
+  recipients: Recipient[];
+};
+export type Delivery = {
+  id: number;
+  alert_id: number | null;
+  test: boolean;
+  status: "pending" | "sent" | "failed";
+  attempts: number;
+  created_at: number;
+  sent_at: number | null;
+  error: string | null;
+  kind: string | null;
+  recipient: string | null;
+};

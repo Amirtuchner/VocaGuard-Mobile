@@ -15,6 +15,12 @@ const ACTIONS: Record<string, { en: string; he: string }> = {
   admin_added: { en: "Admin added", he: "נוסף מנהל" },
   seats_changed: { en: "Seats changed", he: "מספר המושבים שונה" },
   status_changed: { en: "Plan status changed", he: "סטטוס המנוי שונה" },
+  recipient_added: { en: "Notification recipient added", he: "נוסף נמען להתראות" },
+  recipient_changed: { en: "Notification recipient changed", he: "נמען התראות עודכן" },
+  recipient_removed: { en: "Notification recipient removed", he: "נמען התראות הוסר" },
+  recipient_tested: { en: "Test notification sent", he: "נשלחה הודעת בדיקה" },
+  webhook_secret_rotated: { en: "Webhook secret replaced", he: "סוד ה-webhook הוחלף" },
+  language_changed: { en: "Message language changed", he: "שפת ההודעות שונתה" },
 };
 
 export default function Activity() {

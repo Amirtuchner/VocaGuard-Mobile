@@ -9,6 +9,7 @@ TMP = tempfile.mkdtemp()
 DB = os.path.join(TMP, "demo.db")
 os.environ["VG_DB"] = DB
 os.environ["VG_DASH_DEV"] = "1"
+os.environ["VG_SMTP_CONFIG"] = os.path.join(TMP, "no-smtp.json")
 sys.path.insert(0, HERE)
 import seed_demo  # noqa: E402
 
@@ -115,6 +116,49 @@ class DashTest(unittest.TestCase):
         self.assertTrue(any(m["label"] == "New Name" for m in c.get("/api/members").json()["members"]))
         self.assertEqual(c.post(f"/api/members/{mid}/remove", headers=H).status_code, 200)
         self.assertEqual(c.get("/api/members").json()["seats"]["used"], 11)
+
+    def test_notify_crud(self):
+        c = login(TestClient(dash.app), "demo@vocaguard.com")
+        n = c.get("/api/notify").json()
+        self.assertEqual(len(n["recipients"]), 3)
+        self.assertIn("SOCIAL_ENGINEERING", n["scam_types"])
+        r = c.post("/api/notify", json={"kind": "sms", "target": "052-555-1234", "label": "Night shift",
+                                        "types": ["BANK_FRAUD"], "min_confidence": 0.8}, headers=H)
+        self.assertEqual(r.status_code, 200, r.text)
+        rid = r.json()["id"]
+        self.assertEqual(c.post("/api/notify", json={"kind": "sms", "target": "0525551234"}, headers=H).status_code, 409)
+        for bad in ({"kind": "webhook", "target": "http://x.com/h"}, {"kind": "webhook", "target": "https://127.0.0.1/h"},
+                    {"kind": "webhook", "target": "https://localhost/h"}, {"kind": "sms", "target": "123"},
+                    {"kind": "sms", "target": "0521234567", "types": ["NOPE"]}, {"kind": "fax", "target": "1"}):
+            self.assertEqual(c.post("/api/notify", json=bad, headers=H).status_code, 400, bad)
+        self.assertEqual(c.post("/api/notify", json={"kind": "email", "target": "a@b.co"}, headers=H).json()["detail"],
+                         "email_unavailable")
+        wh = c.post("/api/notify", json={"kind": "webhook", "target": "https://hooks.example.org/x"}, headers=H).json()
+        self.assertTrue(wh["secret"].startswith("whsec_"))
+        new_secret = c.post(f"/api/notify/{wh['id']}/rotate-secret", headers=H).json()["secret"]
+        self.assertNotEqual(new_secret, wh["secret"])
+        self.assertEqual(c.post(f"/api/notify/{rid}/update", json={"enabled": False, "types": []}, headers=H).status_code, 200)
+        got = {x["id"]: x for x in c.get("/api/notify").json()["recipients"]}[rid]
+        self.assertEqual((got["enabled"], got["types"], got["target"]), (False, [], "+972525551234"))
+        self.assertEqual(c.post(f"/api/notify/{rid}/test", headers=H).status_code, 200)
+        items = c.get("/api/notify/deliveries").json()["items"]
+        self.assertTrue(items[0]["test"])
+        self.assertEqual(c.post(f"/api/notify/{rid}/delete", headers=H).status_code, 200)
+        self.assertEqual(c.post("/api/settings", json={"language": "en"}, headers=H).status_code, 200)
+        self.assertEqual(c.get("/api/notify").json()["language"], "en")
+
+    def test_notify_isolation_and_roles(self):
+        demo = login(TestClient(dash.app), "demo@vocaguard.com")
+        rid = demo.get("/api/notify").json()["recipients"][0]["id"]
+        other = login(TestClient(dash.app), "other@example.com")
+        self.assertEqual(other.get("/api/notify").json()["recipients"], [])
+        for path in (f"/api/notify/{rid}/delete", f"/api/notify/{rid}/test", f"/api/notify/{rid}/rotate-secret"):
+            self.assertEqual(other.post(path, headers=H).status_code, 404, path)
+        self.assertEqual(other.get("/api/notify/deliveries").json()["items"], [])
+        v = login(TestClient(dash.app), "viewer@vocaguard.com", "972500000001")
+        self.assertTrue(all(x["secret"] is None for x in v.get("/api/notify").json()["recipients"]))
+        self.assertEqual(v.post(f"/api/notify/{rid}/test", headers=H).status_code, 403)
+        self.assertEqual(v.post("/api/notify", json={"kind": "sms", "target": "0521112222"}, headers=H).status_code, 403)
 
     def test_logout(self):
         c = login(TestClient(dash.app), "demo@vocaguard.com")

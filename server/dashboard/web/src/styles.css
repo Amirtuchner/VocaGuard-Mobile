@@ -147,3 +147,6 @@ tr:last-child td { border-bottom: 0; }
   main { padding: 16px; }
   .topbar, .tabs { padding-inline: 16px; }
 }
+.banner.ok { background: var(--ok-soft); color: var(--ok); }
+.chip.small { font-size: 13px; padding: 3px 10px; }
+.chip:disabled { opacity: 0.5; cursor: default; }

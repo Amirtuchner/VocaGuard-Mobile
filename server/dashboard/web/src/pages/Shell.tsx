@@ -6,8 +6,9 @@ import Overview from "./Overview";
 import Alerts from "./Alerts";
 import Members from "./Members";
 import Activity from "./Activity";
+import Notifications from "./Notifications";
 
-const TABS = ["overview", "alerts", "members", "activity"] as const;
+const TABS = ["overview", "alerts", "members", "notifications", "activity"] as const;
 type Tab = (typeof TABS)[number];
 
 function tabFromHash(): Tab {
@@ -73,6 +74,7 @@ export default function Shell({ me, onSignOut, onReload }: { me: Me; onSignOut: 
         {tab === "overview" && <Overview onOpen={go} />}
         {tab === "alerts" && <Alerts canEdit={canEdit} showReason={me.org.share_reason} />}
         {tab === "members" && <Members canEdit={canEdit} />}
+        {tab === "notifications" && <Notifications canEdit={canEdit} />}
         {tab === "activity" && <Activity />}
       </main>
     </>

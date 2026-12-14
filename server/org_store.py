@@ -29,6 +29,11 @@ CONSUMER_ALERT_DAYS = 30
 REASON_MAX_CHARS = 300
 CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"   # no 0/O, 1/I/L
 ALERT_STATUSES = ("open", "handled", "false_alarm", "missed")
+# Scam types the detector produces (llm_judge.ScamType + keyword engine), for filters.
+SCAM_TYPES = ("BANK_FRAUD", "SOCIAL_ENGINEERING", "FAMILY_EMERGENCY", "INVESTMENT_SCAM", "PHISHING",
+              "TECH_SUPPORT", "IRS_SCAM", "SOCIAL_SECURITY", "ARREST_SCAM", "DELIVERY_SCAM",
+              "LOTTERY_PRIZE", "JOB_SCAM", "ROMANCE_SCAM", "INSURANCE", "DONATION_FRAUD", "ROBOCALL",
+              "UNKNOWN")
 
 
 def connect(db_path: str = DB_PATH, timeout: float = 30) -> sqlite3.Connection:
@@ -131,6 +136,37 @@ def ensure_tables(conn: sqlite3.Connection) -> None:
     # Name the organization gives a member in the dashboard ("Dana, Finance").
     if "label" not in [r[1] for r in conn.execute("PRAGMA table_info(org_members)")]:
         conn.execute("ALTER TABLE org_members ADD COLUMN label TEXT")
+    # Step 3 (notifications): per-recipient filters and delivery state.
+    _ncols = [r[1] for r in conn.execute("PRAGMA table_info(org_notify)")]
+    for col, decl in (("label", "TEXT"), ("enabled", "INTEGER NOT NULL DEFAULT 1"),
+                      ("types", "TEXT"),            # comma list of scam types; NULL = all
+                      ("include_missed", "INTEGER NOT NULL DEFAULT 1"),
+                      ("secret", "TEXT"),           # webhook signing secret
+                      ("last_status", "TEXT"), ("last_at", "REAL")):
+        if col not in _ncols:
+            conn.execute(f"ALTER TABLE org_notify ADD COLUMN {col} {decl}")
+    if "language" not in [r[1] for r in conn.execute("PRAGMA table_info(organizations)")]:
+        conn.execute("ALTER TABLE organizations ADD COLUMN language TEXT NOT NULL DEFAULT 'he'")
+    # Set by notifier.py once deliveries for the alert are queued.
+    if "notified_at" not in [r[1] for r in conn.execute("PRAGMA table_info(alerts)")]:
+        conn.execute("ALTER TABLE alerts ADD COLUMN notified_at REAL")
+    # One row per (alert, recipient); alert_id NULL = a test message from the dashboard.
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS notify_deliveries (
+            id         INTEGER PRIMARY KEY AUTOINCREMENT,
+            alert_id   INTEGER,
+            notify_id  INTEGER NOT NULL,
+            org_id     INTEGER NOT NULL,
+            status     TEXT    NOT NULL DEFAULT 'pending',   -- pending | sent | failed
+            attempts   INTEGER NOT NULL DEFAULT 0,
+            next_at    REAL    NOT NULL,
+            created_at REAL    NOT NULL,
+            sent_at    REAL,
+            error      TEXT,
+            UNIQUE(alert_id, notify_id)
+        )
+    """)
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_deliveries_due ON notify_deliveries(status, next_at)")
     conn.execute("""
         CREATE TABLE IF NOT EXISTS dash_login_codes (
             email      TEXT PRIMARY KEY,

@@ -538,6 +538,258 @@ def revoke_invite(code: str, request: Request):
     return {"ok": True}
 
 
+# ---------------------------------------------------------------------------
+# Notifications (step 3): who gets alerts, filters, test messages, history.
+# notifier.py does the sending.
+# ---------------------------------------------------------------------------
+import re  # noqa: E402
+
+NOTIFY_LIMITS = {"sms": 5, "email": 10, "webhook": 3}
+EMAIL_RE = re.compile(r"^[^@\s]{1,64}@[^@\s]{1,255}\.[a-zA-Z]{2,}$")
+SMTP_CONFIG = os.environ.get("VG_SMTP_CONFIG", "/opt/vocaguard/smtp.json")
+
+
+def email_available() -> bool:
+    try:
+        return os.path.getsize(SMTP_CONFIG) > 0
+    except OSError:
+        return False
+
+
+def _clean_target(kind: str, target: str) -> str:
+    target = (target or "").strip()
+    if kind == "sms":
+        d = "".join(c for c in target if c.isdigit())
+        if d.startswith("0"):
+            d = "972" + d[1:]
+        if not 10 <= len(d) <= 15:
+            raise HTTPException(400, "bad_phone")
+        return d
+    if kind == "email":
+        if not EMAIL_RE.match(target) or len(target) > 254:
+            raise HTTPException(400, "bad_email")
+        return target.lower()
+    if kind == "webhook":
+        from urllib.parse import urlsplit
+        u = urlsplit(target)
+        if u.scheme != "https" or not u.hostname or len(target) > 500:
+            raise HTTPException(400, "bad_url")
+        try:
+            import ipaddress
+            if not ipaddress.ip_address(u.hostname).is_global:
+                raise HTTPException(400, "bad_url")
+        except ValueError:
+            if u.hostname == "localhost" or u.hostname.endswith((".local", ".internal", ".localhost")):
+                raise HTTPException(400, "bad_url")
+        return target
+    raise HTTPException(400, "bad_kind")
+
+
+def _clean_types(types):
+    if not types:
+        return None
+    bad = [t for t in types if t not in org_store.SCAM_TYPES]
+    if bad:
+        raise HTTPException(400, "bad_type")
+    return ",".join(sorted(set(types)))
+
+
+def _show_target(kind, target):
+    return "+" + target if kind == "sms" else target
+
+
+class NewRecipient(BaseModel):
+    kind: str
+    target: str
+    label: str | None = None
+    types: list[str] | None = None
+    min_confidence: float = 0
+    include_missed: bool = True
+
+
+class EditRecipient(BaseModel):
+    label: str | None = None
+    enabled: bool | None = None
+    types: list[str] | None = None
+    min_confidence: float | None = None
+    include_missed: bool | None = None
+
+
+class Settings(BaseModel):
+    language: str
+
+
+@app.get("/api/notify")
+def notify_list(request: Request):
+    ctx = current(request)
+    conn = db()
+    try:
+        rows = conn.execute("SELECT id, kind, target, label, enabled, types, min_confidence, include_missed, "
+                            "secret, last_status, last_at FROM org_notify WHERE org_id=? ORDER BY id",
+                            (ctx.org_id,)).fetchall()
+        lang = conn.execute("SELECT language FROM organizations WHERE id=?", (ctx.org_id,)).fetchone()[0]
+    finally:
+        conn.close()
+    return {
+        "language": lang, "email_available": email_available(), "scam_types": list(org_store.SCAM_TYPES),
+        "limits": NOTIFY_LIMITS,
+        "recipients": [{
+            "id": r[0], "kind": r[1], "target": _show_target(r[1], r[2]), "label": r[3], "enabled": bool(r[4]),
+            "types": r[5].split(",") if r[5] else [], "min_confidence": r[6], "include_missed": bool(r[7]),
+            "secret": r[8] if ctx.role == "admin" else None, "last_status": r[9], "last_at": r[10]}
+            for r in rows]}
+
+
+@app.post("/api/notify")
+def notify_add(body: NewRecipient, request: Request):
+    ctx = current(request, write=True)
+    target = _clean_target(body.kind, body.target)
+    if body.kind == "email" and not email_available():
+        raise HTTPException(400, "email_unavailable")
+    if not 0 <= body.min_confidence <= 1:
+        raise HTTPException(400, "bad_confidence")
+    conn = db()
+    try:
+        n = conn.execute("SELECT COUNT(*) FROM org_notify WHERE org_id=? AND kind=?",
+                         (ctx.org_id, body.kind)).fetchone()[0]
+        if n >= NOTIFY_LIMITS[body.kind]:
+            raise HTTPException(409, "too_many")
+        if conn.execute("SELECT 1 FROM org_notify WHERE org_id=? AND kind=? AND target=?",
+                        (ctx.org_id, body.kind, target)).fetchone():
+            raise HTTPException(409, "exists")
+        secret = "whsec_" + secrets.token_urlsafe(24) if body.kind == "webhook" else None
+        cur = conn.execute(
+            "INSERT INTO org_notify (org_id, kind, target, label, types, min_confidence, include_missed, "
+            "secret, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (ctx.org_id, body.kind, target, (body.label or "").strip()[:60] or None, _clean_types(body.types),
+             body.min_confidence, int(body.include_missed), secret, time.time()))
+        org_store.audit(conn, ctx.org_id, ctx.actor, "recipient_added", f"{body.kind} {_show_target(body.kind, target)}")
+        conn.commit()
+    finally:
+        conn.close()
+    return {"id": cur.lastrowid, "secret": secret}
+
+
+def _recipient(conn, org_id, rid):
+    r = conn.execute("SELECT kind, target FROM org_notify WHERE id=? AND org_id=?", (rid, org_id)).fetchone()
+    if not r:
+        raise HTTPException(404, "not_found")
+    return r
+
+
+@app.post("/api/notify/{rid}/update")
+def notify_update(rid: int, body: EditRecipient, request: Request):
+    ctx = current(request, write=True)
+    sets, args = [], []
+    if body.label is not None:
+        sets.append("label=?"); args.append(body.label.strip()[:60] or None)
+    if body.enabled is not None:
+        sets.append("enabled=?"); args.append(int(body.enabled))
+    if body.types is not None:
+        sets.append("types=?"); args.append(_clean_types(body.types))
+    if body.min_confidence is not None:
+        if not 0 <= body.min_confidence <= 1:
+            raise HTTPException(400, "bad_confidence")
+        sets.append("min_confidence=?"); args.append(body.min_confidence)
+    if body.include_missed is not None:
+        sets.append("include_missed=?"); args.append(int(body.include_missed))
+    if not sets:
+        return {"ok": True}
+    conn = db()
+    try:
+        kind, target = _recipient(conn, ctx.org_id, rid)
+        conn.execute(f"UPDATE org_notify SET {', '.join(sets)} WHERE id=?", (*args, rid))
+        org_store.audit(conn, ctx.org_id, ctx.actor, "recipient_changed",
+                        f"{kind} {_show_target(kind, target)}: " + ", ".join(x.split("=")[0] for x in sets))
+        conn.commit()
+    finally:
+        conn.close()
+    return {"ok": True}
+
+
+@app.post("/api/notify/{rid}/delete")
+def notify_delete(rid: int, request: Request):
+    ctx = current(request, write=True)
+    conn = db()
+    try:
+        kind, target = _recipient(conn, ctx.org_id, rid)
+        conn.execute("DELETE FROM org_notify WHERE id=?", (rid,))
+        conn.execute("UPDATE notify_deliveries SET status='failed', error='recipient removed' "
+                     "WHERE notify_id=? AND status='pending'", (rid,))
+        org_store.audit(conn, ctx.org_id, ctx.actor, "recipient_removed", f"{kind} {_show_target(kind, target)}")
+        conn.commit()
+    finally:
+        conn.close()
+    return {"ok": True}
+
+
+@app.post("/api/notify/{rid}/test")
+def notify_test(rid: int, request: Request):
+    ctx = current(request, write=True)
+    if not rate_ok(f"notify-test:{ctx.org_id}", 5, 600):
+        raise HTTPException(429, "rate_limited")
+    conn = db()
+    try:
+        kind, target = _recipient(conn, ctx.org_id, rid)
+        now = time.time()
+        conn.execute("INSERT INTO notify_deliveries (alert_id, notify_id, org_id, next_at, created_at) "
+                     "VALUES (NULL, ?, ?, ?, ?)", (rid, ctx.org_id, now, now))
+        org_store.audit(conn, ctx.org_id, ctx.actor, "recipient_tested", f"{kind} {_show_target(kind, target)}")
+        conn.commit()
+    finally:
+        conn.close()
+    return {"ok": True}
+
+
+@app.post("/api/notify/{rid}/rotate-secret")
+def notify_rotate(rid: int, request: Request):
+    ctx = current(request, write=True)
+    conn = db()
+    try:
+        kind, target = _recipient(conn, ctx.org_id, rid)
+        if kind != "webhook":
+            raise HTTPException(400, "not_webhook")
+        secret = "whsec_" + secrets.token_urlsafe(24)
+        conn.execute("UPDATE org_notify SET secret=? WHERE id=?", (secret, rid))
+        org_store.audit(conn, ctx.org_id, ctx.actor, "webhook_secret_rotated", target)
+        conn.commit()
+    finally:
+        conn.close()
+    return {"secret": secret}
+
+
+@app.get("/api/notify/deliveries")
+def notify_deliveries(request: Request, limit: int = 50):
+    ctx = current(request)
+    conn = db()
+    try:
+        rows = conn.execute(
+            "SELECT d.id, d.alert_id, d.status, d.attempts, d.created_at, d.sent_at, d.error, n.kind, n.target, "
+            "n.label FROM notify_deliveries d LEFT JOIN org_notify n ON n.id = d.notify_id "
+            "WHERE d.org_id=? ORDER BY d.id DESC LIMIT ?", (ctx.org_id, max(1, min(limit, 200)))).fetchall()
+    finally:
+        conn.close()
+    return {"items": [{
+        "id": r[0], "alert_id": r[1], "test": r[1] is None, "status": r[2], "attempts": r[3], "created_at": r[4],
+        "sent_at": r[5], "error": r[6], "kind": r[7],
+        "recipient": (r[9] or _show_target(r[7], r[8])) if r[7] else None} for r in rows]}
+
+
+@app.post("/api/settings")
+def settings(body: Settings, request: Request):
+    ctx = current(request, write=True)
+    if body.language not in ("he", "en"):
+        raise HTTPException(400, "bad_language")
+    conn = db()
+    try:
+        conn.execute("UPDATE organizations SET language=? WHERE id=?", (body.language, ctx.org_id))
+        org_store.audit(conn, ctx.org_id, ctx.actor, "language_changed", body.language)
+        conn.commit()
+    finally:
+        conn.close()
+    return {"ok": True}
+
+
 @app.get("/api/activity")
 def activity(request: Request, limit: int = 100):
     ctx = current(request)

@@ -1,0 +1,29 @@
+[Unit]
+Description=VocaGuard organization alert delivery (SMS, email, webhook)
+After=network.target
+
+[Service]
+User=vgdash
+Group=vgdash
+SupplementaryGroups=asterisk
+WorkingDirectory=/opt/vocaguard
+Environment=VG_DB=/opt/vocaguard/data/users.db
+Environment=PYTHONDONTWRITEBYTECODE=1
+ExecStart=/opt/vocaguard-dash-venv/bin/python /opt/vocaguard/notifier.py
+Restart=always
+RestartSec=3
+MemoryMax=150M
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/opt/vocaguard/data
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+
+[Install]
+WantedBy=multi-user.target

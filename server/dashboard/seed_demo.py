@@ -18,12 +18,12 @@ import org_store  # noqa: E402
 PEOPLE = ["Dana, Finance", "Yossi, Finance", "Noa, Accounting", "Avi, CEO office", "Maya, HR",
           "Eitan, Procurement", "Shira, Sales", "Omer, Sales", "Lior, IT", "Tamar, Legal",
           "Ron, Operations", "Gal, Customer care"]
-TYPES = [("CEO_IMPERSONATION", "Caller claimed to be the CEO and asked for an urgent transfer to a new supplier account."),
+TYPES = [("SOCIAL_ENGINEERING", "Caller claimed to be the CEO and asked for an urgent transfer to a new supplier account."),
          ("BANK_FRAUD", "Asked to move money to a 'safe account' and to read out a one-time code."),
-         ("SUPPLIER_FRAUD", "Said the supplier's bank details changed and pressed to pay today."),
+         ("PHISHING", "Said the supplier's bank details changed and asked for the company's account login."),
          ("TECH_SUPPORT", "Claimed to be Microsoft support and asked to install a remote-access app."),
          ("INVESTMENT_SCAM", "Promised guaranteed returns on a crypto platform and asked for a deposit."),
-         ("GOVERNMENT_IMPERSONATION", "Claimed to be from the tax authority, threatened a fine unless paid by card.")]
+         ("IRS_SCAM", "Claimed to be from the tax authority, threatened a fine unless paid by card.")]
 
 
 def main(path):
@@ -84,6 +84,13 @@ def main(path):
                      (oid, email, now, "972500000000"))
     conn.execute("INSERT INTO org_admins (org_id, email, role, created_at, phone) VALUES (?, ?, 'viewer', ?, ?)",
                  (org, "viewer@vocaguard.com", now, "972500000001"))
+    for kind, target, label, types in (("sms", "972500000000", "Security team phone", None),
+                                       ("webhook", "https://hooks.example.com/vocaguard", "SIEM", None),
+                                       ("sms", "972500000002", "CFO", "BANK_FRAUD,SOCIAL_ENGINEERING")):
+        conn.execute("INSERT INTO org_notify (org_id, kind, target, label, types, secret, created_at, last_status, "
+                     "last_at) VALUES (?, ?, ?, ?, ?, ?, ?, 'ok', ?)",
+                     (org, kind, target, label, types, "whsec_demo" if kind == "webhook" else None, now, now - 3600))
+    conn.execute("UPDATE alerts SET notified_at = created_at")
     conn.commit()
     conn.close()
     print(f"demo database: {path}\n  admin: demo@vocaguard.com  viewer: viewer@vocaguard.com\n"
