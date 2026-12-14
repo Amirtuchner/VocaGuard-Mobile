@@ -32,6 +32,16 @@ jobs:
       - name: Write google-services.json
         run: echo '${{ secrets.GOOGLE_SERVICES_JSON }}' | base64 --decode > app/google-services.json
 
+      # Robolectric downloads Android runtime jars (android-all, hundreds of MB) from
+      # Maven Central into ~/.m2 the first time tests run. Without a cache every run
+      # re-downloads them, and a network hiccup fails the build (2026-12-14).
+      - name: Cache Robolectric Android jars
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-${{ runner.os }}-${{ hashFiles('app/build.gradle.kts', 'gradle/libs.versions.toml') }}
+          restore-keys: robolectric-${{ runner.os }}-
+
       - name: Run unit tests
         run: ./gradlew clean test --stacktrace
 
