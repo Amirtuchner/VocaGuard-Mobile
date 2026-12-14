@@ -13,6 +13,7 @@ Endpoints:
 """
 import os, ssl, json, re, socket, logging, sqlite3, secrets, subprocess, threading, time
 import leave_survey
+import org_store     # organizations (B2B seats), alert history
 import sms_sender   # "VocaGuard" as sender for Israeli numbers, the Twilio number otherwise
 from http.server import HTTPServer, BaseHTTPRequestHandler
 from socketserver import ThreadingMixIn
@@ -383,6 +384,7 @@ def init_db():
         conn.execute("ALTER TABLE did_pool ADD COLUMN last_call_at REAL")
     if "released_at" not in _pcols:
         conn.execute("ALTER TABLE did_pool ADD COLUMN released_at REAL")
+    org_store.ensure_tables(conn)
     conn.commit()
     conn.close()
     log.info("DB initialised at %s", DB_PATH)
@@ -1368,6 +1370,7 @@ def delete_user(phone: str) -> bool:
             "UPDATE community_blocklist SET reported_by='' "
             "WHERE replace(replace(reported_by,'+',''),' ','') = ?", (phone,))
         conn.execute("DELETE FROM call_events WHERE phone_number=?", (phone,))
+        org_store.forget_user(conn, phone)
         conn.commit()
     finally:
         conn.close()
@@ -1720,6 +1723,25 @@ _accepted_channels_lock = threading.Lock()
 # HTTP handler
 # ---------------------------------------------------------------------------
 
+# /org/join brute-force guard: at most ORG_JOIN_MAX_FAILS wrong codes per number per hour.
+ORG_JOIN_MAX_FAILS = 10
+_org_join_fails: dict[str, list[float]] = {}
+_org_join_lock = threading.Lock()
+
+
+def _org_join_allowed(phone: str) -> bool:
+    now = time.time()
+    with _org_join_lock:
+        recent = [t for t in _org_join_fails.get(phone, []) if now - t < 3600]
+        _org_join_fails[phone] = recent
+        return len(recent) < ORG_JOIN_MAX_FAILS
+
+
+def _org_join_failed(phone: str) -> None:
+    with _org_join_lock:
+        _org_join_fails.setdefault(phone, []).append(time.time())
+
+
 class Handler(BaseHTTPRequestHandler):
 
     # Don't advertise the Python/BaseHTTP version in the Server header (audit finding 10).
@@ -1789,6 +1811,14 @@ class Handler(BaseHTTPRequestHandler):
                 result = register_user(phone, fcm, srtp=data.get("srtp") is True)
                 set_user_language(phone, data.get("language"))
                 touch_last_seen(phone)
+                try:
+                    oc = db_connect()
+                    try:
+                        result.update(org_store.register_fields(oc, phone))
+                    finally:
+                        oc.close()
+                except Exception as e:
+                    log.warning("register: org lookup failed: %s", e)
                 if issue:
                     result["auth_token"] = issue_auth_token(phone)
                     log.info("register: auth token issued for %s", _safe_callerid(phone))
@@ -2178,11 +2208,60 @@ class Handler(BaseHTTPRequestHandler):
                              (time.time(), label, str(data.get("source", ""))[:20],
                               str(data.get("scam_type", ""))[:40] or None, ch))
                 conn.commit()
+                try:
+                    org_store.apply_feedback(conn, phone, label, data.get("caller", ""),
+                                             data.get("scam_type"))
+                except Exception as e:
+                    log.warning("call-feedback: alert update failed: %s", e)
                 conn.close()
                 log.info("call-feedback: %s (%s)", label, data.get("source", ""))
                 self._send(200, {"status": "ok"})
             except Exception as e:
                 log.error("call-feedback error: %s", e)
+                self._send(500, {"error": "internal error"})
+
+        elif self.path in ("/org/join", "/org/leave", "/org/status"):
+            # Organizations (2026-12-14): an employee joins their company's plan with
+            # an invite code; the company pays per seat. See org_store.py.
+            try:
+                data  = self._read_json()
+                phone = data.get("phone_number", "").strip()
+                if not phone:
+                    self._send(400, {"error": "phone_number required"})
+                    return
+                if not self._caller_ok(phone):
+                    self._deny(self.path, phone)
+                    return
+                conn = db_connect()
+                try:
+                    if self.path == "/org/join":
+                        if not _org_join_allowed(phone):
+                            log.warning("org/join: rate limit for %s", _safe_callerid(phone))
+                            self._send(429, {"error": "rate_limited"})
+                            return
+                        r = org_store.join_org(conn, phone, data.get("code", ""))
+                        if r["ok"]:
+                            log.info("org/join: %s joined org %s", _safe_callerid(phone), r["org_id"])
+                            self._send(200, {"status": "ok", "org": {"name": r["org_name"],
+                                                                     "seat_active": True}})
+                        else:
+                            _org_join_failed(phone)
+                            log.info("org/join: %s refused (%s)", _safe_callerid(phone), r["error"])
+                            self._send({"no_user": 404, "bad_code": 404, "expired": 410,
+                                        "org_suspended": 403, "seats_full": 409,
+                                        "other_org": 409}[r["error"]], {"error": r["error"]})
+                    elif self.path == "/org/leave":
+                        left = org_store.leave_org(conn, phone)
+                        log.info("org/leave: %s left=%s", _safe_callerid(phone), left)
+                        self._send(200, {"status": "ok", "left": left})
+                    else:
+                        m = org_store.membership(conn, phone)
+                        self._send(200, {"org": {"name": m["org_name"],
+                                                 "seat_active": m["seat_active"]} if m else None})
+                finally:
+                    conn.close()
+            except Exception as e:
+                log.error("%s error: %s", self.path, e)
                 self._send(500, {"error": "internal error"})
 
         elif self.path == "/report-scam":

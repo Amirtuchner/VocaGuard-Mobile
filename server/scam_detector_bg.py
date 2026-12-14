@@ -71,6 +71,23 @@ def _utf8_truncate(text: str, max_bytes: int) -> str:
 CALL_T0 = None   # set when the call audio starts; alert logs say how far into the call
 
 
+def record_alert_row(user_phone, caller_number, source, scam_type, confidence, reason=None):
+    """Alert history for the organization dashboard (org_store.py, 2026-12-14).
+    Never blocks or breaks the alert itself: called after the push, errors logged."""
+    try:
+        spec = importlib.util.spec_from_file_location("org_store", "/opt/vocaguard/org_store.py")
+        org_store = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(org_store)
+        conn = org_store.connect(DB_PATH, timeout=5)
+        try:
+            org_store.record_alert(conn, user_phone, caller_number, source, scam_type,
+                                   confidence, reason)
+        finally:
+            conn.close()
+    except Exception as e:
+        log.warning(f"BG: alert row not recorded: {type(e).__name__}: {e}")
+
+
 def send_warning_with_token(token: str, scam_type: str, caller_number: str, confidence: float):
     """Amber early warning (2026-12-13): the fast screen (Haiku) is fairly sure but the
     confirmation hasn't come yet. The app shows "be careful"; a scam_alert follows if
@@ -482,6 +499,8 @@ def main():
             log.warning(f"BG SCAM ({label}): {scam_type} mode={mode} score={total_score} signals={all_signals}")
             send_fcm_with_token(fcm_token, all_signals, transcript_disp.strip(),
                                 scam_type, caller_number, conf)
+            record_alert_row(user_phone, caller_number, f"keywords-{label}", scam_type, conf,
+                             all_signals)
 
     # LLM judge thread (allow-listed users only): every JUDGE_EVERY_S, if new
     # text arrived, ask vocaguard-judge about the last 90 s (Haiku) / 300 s (Opus).
@@ -526,6 +545,8 @@ def main():
             send_fcm_with_token(fcm_token, r.get("evidence") or ["AI check"],
                                 transcript_disp.strip(), r.get("scam_type", "UNKNOWN"),
                                 caller_number, r.get("confidence", 0.9))
+            record_alert_row(user_phone, caller_number, "llm-judge", r.get("scam_type", "UNKNOWN"),
+                             r.get("confidence", 0.9), r.get("evidence"))
 
     def _judge_worker():
         # Check as soon as each Whisper chunk arrives (it was a fixed 16 s timer,
@@ -711,6 +732,8 @@ def main():
                             log.warning(f"BG SCAM (vosk-partial): {scam_type} mode={mode} score={total_score}")
                             send_fcm_with_token(fcm_token, all_signals, partial,
                                                 scam_type, caller_number, conf)
+                            record_alert_row(user_phone, caller_number, "keywords-vosk-partial",
+                                             scam_type, conf, all_signals)
 
                 whisper_buf.extend(resampled)
                 if len(whisper_buf) >= WHISPER_CHUNK_BYTES:
