@@ -77,7 +77,7 @@ def main(path):
         t = now - rnd.uniform(0, 59) * 86400
         status = rnd.choices(["open", "handled", "false_alarm"], [3, 6, 1])[0] if t < now - 2 * 86400 else "open"
         conn.execute("UPDATE alerts SET created_at=?, status=? WHERE id=?", (t, status, aid))
-    org_store.apply_feedback(conn, phones[3], "scam", "0547770000", "CEO_IMPERSONATION")
+    org_store.apply_feedback(conn, phones[3], "scam", "0547770000", "SOCIAL_ENGINEERING")
     # An admin for each org (sign-in code is printed by the dev server)
     for oid, email in ((org, "demo@vocaguard.com"), (other, "other@example.com")):
         conn.execute("INSERT INTO org_admins (org_id, email, role, created_at, phone) VALUES (?, ?, 'admin', ?, ?)",

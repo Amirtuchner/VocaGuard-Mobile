@@ -36,7 +36,11 @@ LE_KEY_FILE      = "/etc/letsencrypt/live/api.vocaguard.com/privkey.pem"
 DASH_DOMAIN      = "dashboard.vocaguard.com"
 DASH_CERT_FILE   = "/etc/letsencrypt/live/dashboard.vocaguard.com/fullchain.pem"
 DASH_KEY_FILE    = "/etc/letsencrypt/live/dashboard.vocaguard.com/privkey.pem"
-DASH_UPSTREAM    = ("127.0.0.1", 8100)
+# Demo copy of the dashboard (sample data, reseeded nightly) for prospects.
+DEMO_DOMAIN      = "demo.vocaguard.com"
+DEMO_CERT_FILE   = "/etc/letsencrypt/live/demo.vocaguard.com/fullchain.pem"
+DEMO_KEY_FILE    = "/etc/letsencrypt/live/demo.vocaguard.com/privkey.pem"
+DASH_UPSTREAMS   = {DASH_DOMAIN: ("127.0.0.1", 8100), DEMO_DOMAIN: ("127.0.0.1", 8101)}
 DASH_MAX_BODY    = 256 * 1024
 # Request headers passed to the dashboard (nothing else, e.g. no Authorization).
 DASH_FWD_HEADERS = ("Content-Type", "Cookie", "Accept", "Accept-Language", "X-VG-Dash",
@@ -1799,8 +1803,11 @@ class Handler(BaseHTTPRequestHandler):
         else:
             self.end_headers()
 
+    def _dash_host(self) -> str:
+        return self.headers.get("Host", "").split(":")[0].strip().lower()
+
     def _is_dashboard(self) -> bool:
-        return self.headers.get("Host", "").split(":")[0].strip().lower() == DASH_DOMAIN
+        return self._dash_host() in DASH_UPSTREAMS
 
     def _proxy_dashboard(self):
         """Forward a dashboard.vocaguard.com request to the dashboard service.
@@ -1816,10 +1823,11 @@ class Handler(BaseHTTPRequestHandler):
         body = self.rfile.read(length) if length else None
         headers = {h: self.headers[h] for h in DASH_FWD_HEADERS if self.headers.get(h)}
         headers["X-Forwarded-For"] = self.client_address[0]
-        headers["Host"] = DASH_DOMAIN
+        host = self._dash_host()
+        headers["Host"] = host
         conn = None
         try:
-            conn = http.client.HTTPConnection(*DASH_UPSTREAM, timeout=30)
+            conn = http.client.HTTPConnection(*DASH_UPSTREAMS[host], timeout=30)
             conn.request(self.command, self.path, body=body, headers=headers)
             resp = conn.getresponse()
             data = resp.read()
@@ -2528,7 +2536,8 @@ if __name__ == "__main__":
 
     sni_contexts = {}
     for domain, cert, key in ((API_DOMAIN, LE_CERT_FILE, LE_KEY_FILE),
-                              (DASH_DOMAIN, DASH_CERT_FILE, DASH_KEY_FILE)):
+                              (DASH_DOMAIN, DASH_CERT_FILE, DASH_KEY_FILE),
+                              (DEMO_DOMAIN, DEMO_CERT_FILE, DEMO_KEY_FILE)):
         if os.path.exists(cert) and os.path.exists(key):
             try:
                 sni_contexts[domain] = _ReloadingContext(cert, key)
