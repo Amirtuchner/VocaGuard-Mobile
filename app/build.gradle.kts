@@ -21,8 +21,8 @@ android {
         applicationId = "io.vocaguard"
         minSdk = 29
         targetSdk = 36
-        versionCode = 54
-        versionName = "1.0.42"
+        versionCode = 55
+        versionName = "1.0.43"
 
         // ARM-only. x86/x86_64 are emulator-only (no real phones), and LiteRT's
         // x86_64 libtensorflowlite_jni.so is still 4KB-aligned, which fails Play's

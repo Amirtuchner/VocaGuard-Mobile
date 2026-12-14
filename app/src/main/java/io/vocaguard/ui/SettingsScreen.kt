@@ -229,6 +229,11 @@ fun SettingsTab(
             )
         }
 
+        // ── Organization (employer-paid seat) ─────────────────────────────────
+        if (serverRegistered) {
+            item { OrganizationCard() }
+        }
+
         // ── Senior Mode card ───────────────────────────────────────────────────
         item {
             SeniorModeCard(

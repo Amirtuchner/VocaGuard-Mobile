@@ -32,6 +32,8 @@ object ServerDetectionManager {
     private const val KEY_REGISTERED  = "registered"
     private const val KEY_TRIAL_START = "trial_start_epoch"  // server-authoritative, reinstall-proof
     private const val KEY_AUTH_TOKEN  = "auth_token"         // per-device server auth (file excluded from backup)
+    private const val KEY_ORG_NAME    = "org_name"           // organization paying for this user ("" = none)
+    private const val KEY_ORG_SEAT    = "org_seat_active"    // false while the organization's plan is paused
 
     /** /register error: this number already has an account; prove it with an SMS code. */
     const val ERR_SMS_REQUIRED = "sms_required"
@@ -66,6 +68,99 @@ object ServerDetectionManager {
      *  or if [init] hasn't run yet in this process). */
     fun getAuthTokenOrEmpty(): String =
         if (::prefs.isInitialized) prefs.getString(KEY_AUTH_TOKEN, "") ?: "" else ""
+
+    /** Name of the organization this user belongs to ("" if none). From the server
+     *  on every /register (daily) and on join/leave/status. */
+    fun getOrgName(): String =
+        if (::prefs.isInitialized) prefs.getString(KEY_ORG_NAME, "") ?: "" else ""
+
+    /** True when an organization pays for this user (active seat): no personal
+     *  subscription needed. A paused organization (unpaid) → false, so the normal
+     *  trial/subscription rules apply again. */
+    fun hasOrgSeat(): Boolean =
+        ::prefs.isInitialized && getOrgName().isNotEmpty() && prefs.getBoolean(KEY_ORG_SEAT, false)
+
+    /** Store the server's `org` object (or its absence = not a member). */
+    private fun saveOrg(org: JSONObject?) {
+        val name = org?.optString("name").orEmpty()
+        prefs.edit()
+            .putString(KEY_ORG_NAME, name)
+            .putBoolean(KEY_ORG_SEAT, name.isNotEmpty() && org?.optBoolean("seat_active", false) == true)
+            .apply()
+    }
+
+    enum class OrgJoinResult { OK, BAD_CODE, EXPIRED, SEATS_FULL, OTHER_ORG, SUSPENDED, RATE_LIMITED, ERROR }
+
+    /** Join the organization behind an invite code (from the employer). */
+    suspend fun joinOrganization(code: String): OrgJoinResult = withContext(Dispatchers.IO) {
+        val phone = getPhoneNumber()
+        if (phone.isEmpty()) return@withContext OrgJoinResult.ERROR
+        try {
+            val body = JSONObject().apply {
+                put("phone_number", phone)
+                put("code", code.trim())
+            }.toString()
+            val request = ServerApi.request("/org/join")
+                .post(body.toRequestBody("application/json".toMediaType()))
+                .build()
+            ServerApi.client.newCall(request).execute().use { r ->
+                val json = runCatching { JSONObject(r.body?.string() ?: "{}") }.getOrDefault(JSONObject())
+                if (r.isSuccessful) {
+                    saveOrg(json.optJSONObject("org"))
+                    return@use OrgJoinResult.OK
+                }
+                when (json.optString("error")) {
+                    "bad_code"      -> OrgJoinResult.BAD_CODE
+                    "expired"       -> OrgJoinResult.EXPIRED
+                    "seats_full"    -> OrgJoinResult.SEATS_FULL
+                    "other_org"     -> OrgJoinResult.OTHER_ORG
+                    "org_suspended" -> OrgJoinResult.SUSPENDED
+                    "rate_limited"  -> OrgJoinResult.RATE_LIMITED
+                    else            -> OrgJoinResult.ERROR
+                }
+            }
+        } catch (e: Exception) {
+            OrgJoinResult.ERROR
+        }
+    }
+
+    /** Leave the organization. True if the server confirmed. */
+    suspend fun leaveOrganization(): Boolean = withContext(Dispatchers.IO) {
+        val phone = getPhoneNumber()
+        if (phone.isEmpty()) return@withContext false
+        try {
+            val body = JSONObject().apply { put("phone_number", phone) }.toString()
+            val request = ServerApi.request("/org/leave")
+                .post(body.toRequestBody("application/json".toMediaType()))
+                .build()
+            ServerApi.client.newCall(request).execute().use { r ->
+                if (r.isSuccessful) saveOrg(null)
+                r.isSuccessful
+            }
+        } catch (e: Exception) {
+            false
+        }
+    }
+
+    /** Re-read membership (e.g. the admin removed this user). False if unreachable. */
+    suspend fun refreshOrganization(): Boolean = withContext(Dispatchers.IO) {
+        val phone = getPhoneNumber()
+        if (phone.isEmpty()) return@withContext false
+        try {
+            val body = JSONObject().apply { put("phone_number", phone) }.toString()
+            val request = ServerApi.request("/org/status")
+                .post(body.toRequestBody("application/json".toMediaType()))
+                .build()
+            ServerApi.client.newCall(request).execute().use { r ->
+                if (!r.isSuccessful) return@use false
+                val json = JSONObject(r.body?.string() ?: "{}")
+                saveOrg(json.optJSONObject("org"))
+                true
+            }
+        } catch (e: Exception) {
+            false
+        }
+    }
 
     /** Unix epoch (seconds) when this user's free trial started (first server
      *  registration), per the server. 0 = never registered. Reinstall-proof: the
@@ -192,6 +287,8 @@ object ServerDetectionManager {
                 if (trialStart > 0L) {
                     prefs.edit().putLong(KEY_TRIAL_START, trialStart).apply()
                 }
+                // Organization seat (2026-12-14): present = member, absent = not a member.
+                saveOrg(json.optJSONObject("org"))
 
                 RegistrationResult(
                     success      = true,

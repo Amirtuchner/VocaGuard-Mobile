@@ -618,4 +618,27 @@
     <string name="home_no_calls_button">Check forwarding</string>
     <string name="call_scam_warning">⚠ Be careful — this may be a scam</string>
     <string name="call_scam_warning_body">Don\'t give codes, card details or money. VocaGuard is still checking.</string>
+
+    <!-- Organizations (employer-paid seats, 2026-12-14) -->
+    <string name="org_title_join">Join your organization</string>
+    <string name="org_title_member">Organization</string>
+    <string name="org_join_body">Got a VocaGuard code from your employer? Enter it here. Your organization pays for your protection and sees scam warnings on your calls, never recordings or transcripts.</string>
+    <string name="org_code_label">Organization code</string>
+    <string name="org_join_button">Join</string>
+    <string name="org_member_body">Protected by %1$s. Your organization pays for your protection and sees scam warnings on your calls, never recordings or transcripts.</string>
+    <string name="org_suspended_body">%1$s\'s plan is paused. Your personal subscription applies until it resumes.</string>
+    <string name="org_leave_button">Leave organization</string>
+    <string name="org_leave_confirm_title">Leave %1$s?</string>
+    <string name="org_leave_confirm_body">Your organization will stop paying for your protection and stop seeing your scam warnings. Once your free trial ends, you\'ll need your own subscription.</string>
+    <string name="org_leave_confirm">Leave</string>
+    <string name="org_cancel">Cancel</string>
+    <string name="org_joined">You joined %1$s. Your organization now pays for your protection.</string>
+    <string name="org_err_bad_code">That code isn\'t valid. Check it with your organization.</string>
+    <string name="org_err_expired">This code has expired or was used up. Ask your organization for a new one.</string>
+    <string name="org_err_seats_full">Your organization has no free seats. Ask them to add one.</string>
+    <string name="org_err_other_org">You\'re already in another organization. Leave it first.</string>
+    <string name="org_err_suspended">This organization\'s plan is paused. Ask them to contact VocaGuard.</string>
+    <string name="org_err_rate_limited">Too many tries. Wait an hour and try again.</string>
+    <string name="org_err_network">Couldn\'t reach VocaGuard. Check your internet connection and try again.</string>
+    <string name="paywall_org_code">I have an organization code</string>
 </resources>

@@ -72,6 +72,10 @@ class BillingManager private constructor(private val context: Context) :
 
     private fun isReviewerUnlocked(): Boolean = prefs.getBoolean("reviewer_unlocked", false)
 
+    /** An organization pays for this user (2026-12-14): treated like a subscription,
+     *  so no paywall, no trial-end prompts and never the automatic leave. */
+    private fun hasOrgSeat(): Boolean = io.vocaguard.service.ServerDetectionManager.hasOrgSeat()
+
     /** True while the user is within their app-managed free trial — or hasn't
      *  registered yet (grace, so they can complete onboarding before the clock
      *  starts). Trial start comes from the server (ServerDetectionManager),
@@ -89,7 +93,7 @@ class BillingManager private constructor(private val context: Context) :
      *  (returning users, 2026-12-09). Trial start is the server's, which survives
      *  reinstalls. If Play billing can't be reached, don't block setup. */
     suspend fun needsPaymentNow(): Boolean {
-        if (isReviewerUnlocked() || io.vocaguard.BuildConfig.DEBUG) return false
+        if (isReviewerUnlocked() || hasOrgSeat() || io.vocaguard.BuildConfig.DEBUG) return false
         if (trialActive()) return false
         if (!billingClient.isReady) {
             connect()
@@ -107,7 +111,7 @@ class BillingManager private constructor(private val context: Context) :
      *  Staff/reviewer unlock, debug builds, Play unreachable or any Play error →
      *  false, so a paying user can never be removed by a billing hiccup. */
     suspend fun confirmedNoSubscription(): Boolean {
-        if (isReviewerUnlocked() || io.vocaguard.BuildConfig.DEBUG) return false
+        if (isReviewerUnlocked() || hasOrgSeat() || io.vocaguard.BuildConfig.DEBUG) return false
         if (!billingClient.isReady) {
             connect()
             kotlinx.coroutines.withTimeoutOrNull(10_000) {
@@ -180,7 +184,7 @@ class BillingManager private constructor(private val context: Context) :
     private suspend fun refreshStatus() {
         // Reviewer/testing unlock (Play "App access"): grants premium so a Google
         // reviewer can evaluate the paid features without a live subscription.
-        if (isReviewerUnlocked()) {
+        if (isReviewerUnlocked() || hasOrgSeat()) {
             _status.value = SubscriptionStatus.Active
             queryProductDetails()?.let { _priceLine.value = formatPriceLine(it) }
             return
@@ -369,6 +373,13 @@ class BillingManager private constructor(private val context: Context) :
                     android.widget.Toast.LENGTH_LONG).show()
             }
         }
+    }
+
+    /** Joined or left an organization: a seat unlocks at once (even before Play
+     *  billing connects), then the normal re-check runs. */
+    fun onMembershipChanged() {
+        if (hasOrgSeat()) _status.value = SubscriptionStatus.Active
+        refresh()
     }
 
     /** Re-query subscription state — call from onResume to catch external cancellations. */

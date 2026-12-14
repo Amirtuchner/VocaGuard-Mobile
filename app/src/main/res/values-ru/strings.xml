@@ -621,4 +621,27 @@
     <string name="home_no_calls_button">Проверить переадресацию</string>
     <string name="call_scam_warning">⚠ Осторожно — возможно, это мошенники</string>
     <string name="call_scam_warning_body">Не сообщайте коды, данные карты и не переводите деньги. VocaGuard ещё проверяет.</string>
+
+    <!-- Organizations (employer-paid seats, 2026-12-14) -->
+    <string name="org_title_join">Присоединиться к организации</string>
+    <string name="org_title_member">Организация</string>
+    <string name="org_join_body">Получили код VocaGuard от работодателя? Введите его здесь. Организация оплатит вашу защиту и будет видеть предупреждения о мошенничестве в ваших звонках, но никогда не записи и не расшифровки.</string>
+    <string name="org_code_label">Код организации</string>
+    <string name="org_join_button">Присоединиться</string>
+    <string name="org_member_body">Вас защищает %1$s. Организация оплачивает вашу защиту и видит предупреждения о мошенничестве в ваших звонках, но никогда не записи и не расшифровки.</string>
+    <string name="org_suspended_body">Подписка %1$s приостановлена. Пока она не возобновится, действует ваша личная подписка.</string>
+    <string name="org_leave_button">Выйти из организации</string>
+    <string name="org_leave_confirm_title">Выйти из %1$s?</string>
+    <string name="org_leave_confirm_body">Организация перестанет оплачивать вашу защиту и видеть ваши предупреждения. После пробного периода понадобится личная подписка.</string>
+    <string name="org_leave_confirm">Выйти</string>
+    <string name="org_cancel">Отмена</string>
+    <string name="org_joined">Вы присоединились к %1$s. Теперь вашу защиту оплачивает организация.</string>
+    <string name="org_err_bad_code">Неверный код. Уточните его в организации.</string>
+    <string name="org_err_expired">Срок действия кода истёк или он уже использован. Попросите новый код в организации.</string>
+    <string name="org_err_seats_full">В организации нет свободных мест. Попросите добавить место.</string>
+    <string name="org_err_other_org">Вы уже состоите в другой организации. Сначала выйдите из неё.</string>
+    <string name="org_err_suspended">Подписка организации приостановлена. Попросите их связаться с VocaGuard.</string>
+    <string name="org_err_rate_limited">Слишком много попыток. Попробуйте снова через час.</string>
+    <string name="org_err_network">Нет связи с VocaGuard. Проверьте подключение к интернету и попробуйте снова.</string>
+    <string name="paywall_org_code">У меня есть код организации</string>
 </resources>

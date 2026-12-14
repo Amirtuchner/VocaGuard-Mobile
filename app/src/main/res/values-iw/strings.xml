@@ -620,4 +620,27 @@
     <string name="home_no_calls_button">בדיקת הפניית שיחות</string>
     <string name="call_scam_warning">⚠ זהירות — ייתכן שזו הונאה</string>
     <string name="call_scam_warning_body">אל תמסרו קודים, פרטי אשראי או כסף. VocaGuard עדיין בודקת.</string>
+
+    <!-- Organizations (employer-paid seats, 2026-12-14) -->
+    <string name="org_title_join">הצטרפות לארגון</string>
+    <string name="org_title_member">ארגון</string>
+    <string name="org_join_body">קיבלתם קוד VocaGuard ממקום העבודה? הזינו אותו כאן. הארגון ישלם על ההגנה שלכם ויראה אזהרות הונאה בשיחות שלכם, אף פעם לא הקלטות או תמלולים.</string>
+    <string name="org_code_label">קוד ארגון</string>
+    <string name="org_join_button">הצטרפות</string>
+    <string name="org_member_body">מוגנים על ידי %1$s. הארגון משלם על ההגנה שלכם ורואה אזהרות הונאה בשיחות שלכם, אף פעם לא הקלטות או תמלולים.</string>
+    <string name="org_suspended_body">המנוי של %1$s מושהה. עד שיחודש, חל עליכם המנוי האישי.</string>
+    <string name="org_leave_button">יציאה מהארגון</string>
+    <string name="org_leave_confirm_title">לצאת מ-%1$s?</string>
+    <string name="org_leave_confirm_body">הארגון יפסיק לשלם על ההגנה שלכם ולא יראה עוד את אזהרות ההונאה שלכם. בסוף תקופת הניסיון תצטרכו מנוי אישי.</string>
+    <string name="org_leave_confirm">יציאה</string>
+    <string name="org_cancel">ביטול</string>
+    <string name="org_joined">הצטרפתם ל-%1$s. הארגון משלם עכשיו על ההגנה שלכם.</string>
+    <string name="org_err_bad_code">הקוד לא תקין. בדקו אותו מול הארגון.</string>
+    <string name="org_err_expired">תוקף הקוד פג או שכבר נוצל. בקשו קוד חדש מהארגון.</string>
+    <string name="org_err_seats_full">אין לארגון מקומות פנויים. בקשו מהם להוסיף מקום.</string>
+    <string name="org_err_other_org">אתם כבר חברים בארגון אחר. צאו ממנו קודם.</string>
+    <string name="org_err_suspended">המנוי של הארגון מושהה. בקשו מהם לפנות ל-VocaGuard.</string>
+    <string name="org_err_rate_limited">יותר מדי ניסיונות. נסו שוב בעוד שעה.</string>
+    <string name="org_err_network">אין חיבור ל-VocaGuard. בדקו את החיבור לאינטרנט ונסו שוב.</string>
+    <string name="paywall_org_code">יש לי קוד ארגון</string>
 </resources>

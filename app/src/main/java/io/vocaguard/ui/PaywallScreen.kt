@@ -53,7 +53,13 @@ fun PaywallScreen(
     leaveBusy: Boolean = false,
     // Shown from the "3 days left" warning, during the trial (not after it).
     trialDaysLeft: Int? = null,
+    // "I have an organization code": only once the number is registered (the server
+    // needs it to add the user to the organization).
+    showOrgCode: Boolean = io.vocaguard.service.ServerDetectionManager.isRegistered(),
 ) {
+    var showOrgJoin by remember { mutableStateOf(false) }
+    if (showOrgJoin) JoinOrgDialog(onDismiss = { showOrgJoin = false })
+
     // Hidden reviewer access: tap the title 7× to open a code entry (for Google
     // app review — the code is supplied in Play Console → App access).
     var titleTaps by remember { mutableStateOf(0) }
@@ -225,6 +231,12 @@ fun PaywallScreen(
         Spacer(Modifier.height(8.dp))
         TextButton(onClick = onRestoreClick) {
             Text(stringResource(R.string.paywall_restore))
+        }
+        // An employer pays instead (organization seat).
+        if (showOrgCode) {
+            TextButton(onClick = { showOrgJoin = true }) {
+                Text(stringResource(R.string.paywall_org_code))
+            }
         }
     }
 }

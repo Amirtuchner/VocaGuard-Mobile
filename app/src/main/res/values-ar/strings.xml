@@ -633,4 +633,27 @@
     <string name="home_no_calls_button">التحقق من تحويل المكالمات</string>
     <string name="call_scam_warning">⚠ انتبه — قد يكون هذا احتيالاً</string>
     <string name="call_scam_warning_body">لا تعطِ رموزًا أو بيانات بطاقة أو مالاً. VocaGuard ما زال يتحقق.</string>
+
+    <!-- Organizations (employer-paid seats, 2026-12-14) -->
+    <string name="org_title_join">الانضمام إلى مؤسستك</string>
+    <string name="org_title_member">المؤسسة</string>
+    <string name="org_join_body">هل حصلت على رمز VocaGuard من جهة عملك؟ أدخله هنا. ستدفع مؤسستك تكلفة حمايتك وسترى تحذيرات الاحتيال في مكالماتك، ولن ترى أبدًا التسجيلات أو النصوص.</string>
+    <string name="org_code_label">رمز المؤسسة</string>
+    <string name="org_join_button">انضمام</string>
+    <string name="org_member_body">أنت محمي من قِبل %1$s. تدفع مؤسستك تكلفة حمايتك وترى تحذيرات الاحتيال في مكالماتك، ولا ترى أبدًا التسجيلات أو النصوص.</string>
+    <string name="org_suspended_body">اشتراك %1$s متوقف مؤقتًا. يسري اشتراكك الشخصي حتى يُستأنف.</string>
+    <string name="org_leave_button">مغادرة المؤسسة</string>
+    <string name="org_leave_confirm_title">مغادرة %1$s؟</string>
+    <string name="org_leave_confirm_body">ستتوقف مؤسستك عن دفع تكلفة حمايتك وعن رؤية تحذيرات الاحتيال الخاصة بك. بعد انتهاء الفترة التجريبية ستحتاج إلى اشتراك شخصي.</string>
+    <string name="org_leave_confirm">مغادرة</string>
+    <string name="org_cancel">إلغاء</string>
+    <string name="org_joined">انضممت إلى %1$s. أصبحت مؤسستك تدفع تكلفة حمايتك الآن.</string>
+    <string name="org_err_bad_code">الرمز غير صالح. تحقق منه مع مؤسستك.</string>
+    <string name="org_err_expired">انتهت صلاحية الرمز أو استُخدم بالكامل. اطلب رمزًا جديدًا من مؤسستك.</string>
+    <string name="org_err_seats_full">لا توجد مقاعد متاحة في مؤسستك. اطلب منهم إضافة مقعد.</string>
+    <string name="org_err_other_org">أنت عضو بالفعل في مؤسسة أخرى. غادرها أولًا.</string>
+    <string name="org_err_suspended">اشتراك المؤسسة متوقف مؤقتًا. اطلب منهم التواصل مع VocaGuard.</string>
+    <string name="org_err_rate_limited">محاولات كثيرة جدًا. حاول مرة أخرى بعد ساعة.</string>
+    <string name="org_err_network">تعذّر الاتصال بـ VocaGuard. تحقق من اتصالك بالإنترنت وحاول مرة أخرى.</string>
+    <string name="paywall_org_code">لدي رمز مؤسسة</string>
 </resources>
