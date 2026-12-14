@@ -125,6 +125,33 @@ def ensure_tables(conn: sqlite3.Connection) -> None:
         )
     """)
     conn.execute("CREATE INDEX IF NOT EXISTS idx_audit_org ON audit_log(org_id, created_at)")
+    # Dashboard (step 2): admins sign in with email + a code texted to their phone.
+    if "phone" not in [r[1] for r in conn.execute("PRAGMA table_info(org_admins)")]:
+        conn.execute("ALTER TABLE org_admins ADD COLUMN phone TEXT")
+    # Name the organization gives a member in the dashboard ("Dana, Finance").
+    if "label" not in [r[1] for r in conn.execute("PRAGMA table_info(org_members)")]:
+        conn.execute("ALTER TABLE org_members ADD COLUMN label TEXT")
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS dash_login_codes (
+            email      TEXT PRIMARY KEY,
+            salt       TEXT NOT NULL,
+            code_hash  TEXT NOT NULL,
+            created_at REAL NOT NULL,
+            attempts   INTEGER NOT NULL DEFAULT 0
+        )
+    """)
+    # Only a hash of the session token is stored.
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS dash_sessions (
+            token_hash   TEXT PRIMARY KEY,
+            email        TEXT NOT NULL,
+            admin_id     INTEGER NOT NULL,
+            created_at   REAL NOT NULL,
+            expires_at   REAL NOT NULL,
+            last_seen_at REAL NOT NULL,
+            ip           TEXT
+        )
+    """)
     conn.commit()
 
 

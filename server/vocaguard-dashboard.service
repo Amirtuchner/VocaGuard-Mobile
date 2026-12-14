@@ -1,0 +1,29 @@
+[Unit]
+Description=VocaGuard organization dashboard (127.0.0.1:8100, proxied by the token server)
+After=network.target
+
+[Service]
+User=vgdash
+Group=vgdash
+SupplementaryGroups=asterisk
+WorkingDirectory=/opt/vocaguard/dashboard
+Environment=VG_DB=/opt/vocaguard/data/users.db
+Environment=PYTHONDONTWRITEBYTECODE=1
+ExecStart=/opt/vocaguard-dash-venv/bin/uvicorn app:app --host 127.0.0.1 --port 8100 --workers 1 --no-server-header
+Restart=always
+RestartSec=3
+MemoryMax=300M
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/opt/vocaguard/data
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+
+[Install]
+WantedBy=multi-user.target

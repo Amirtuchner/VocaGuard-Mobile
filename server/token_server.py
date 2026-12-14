@@ -31,6 +31,18 @@ KEY_FILE         = "/opt/vocaguard/server.key"
 API_DOMAIN       = "api.vocaguard.com"
 LE_CERT_FILE     = "/etc/letsencrypt/live/api.vocaguard.com/fullchain.pem"
 LE_KEY_FILE      = "/etc/letsencrypt/live/api.vocaguard.com/privkey.pem"
+# Organization dashboard (2026-12-14): a separate service on localhost; this server
+# owns port 443, so it terminates TLS for DASH_DOMAIN and forwards the requests.
+DASH_DOMAIN      = "dashboard.vocaguard.com"
+DASH_CERT_FILE   = "/etc/letsencrypt/live/dashboard.vocaguard.com/fullchain.pem"
+DASH_KEY_FILE    = "/etc/letsencrypt/live/dashboard.vocaguard.com/privkey.pem"
+DASH_UPSTREAM    = ("127.0.0.1", 8100)
+DASH_MAX_BODY    = 256 * 1024
+# Request headers passed to the dashboard (nothing else, e.g. no Authorization).
+DASH_FWD_HEADERS = ("Content-Type", "Cookie", "Accept", "Accept-Language", "X-VG-Dash",
+                    "User-Agent", "If-None-Match", "If-Modified-Since")
+DASH_HOP_HEADERS = {"connection", "keep-alive", "transfer-encoding", "content-length",
+                    "server", "date", "upgrade", "proxy-authenticate", "trailer"}
 TOKEN_FILE       = "/opt/vocaguard/fcm_token.txt"  # single-user fallback
 DB_PATH          = "/opt/vocaguard/data/users.db"   # root:asterisk 0660 in a 2770 dir so AGI helpers (asterisk user) can write
 PJSIP_USERS_FILE = "/etc/asterisk/pjsip_users.conf"
@@ -1787,7 +1799,57 @@ class Handler(BaseHTTPRequestHandler):
         else:
             self.end_headers()
 
+    def _is_dashboard(self) -> bool:
+        return self.headers.get("Host", "").split(":")[0].strip().lower() == DASH_DOMAIN
+
+    def _proxy_dashboard(self):
+        """Forward a dashboard.vocaguard.com request to the dashboard service.
+        X-Forwarded-For is overwritten (never trusted from the client)."""
+        import http.client
+        try:
+            length = int(self.headers.get("Content-Length", 0) or 0)
+        except ValueError:
+            length = -1
+        if length < 0 or length > DASH_MAX_BODY:
+            self._send(413, {"error": "too large"})
+            return
+        body = self.rfile.read(length) if length else None
+        headers = {h: self.headers[h] for h in DASH_FWD_HEADERS if self.headers.get(h)}
+        headers["X-Forwarded-For"] = self.client_address[0]
+        headers["Host"] = DASH_DOMAIN
+        conn = None
+        try:
+            conn = http.client.HTTPConnection(*DASH_UPSTREAM, timeout=30)
+            conn.request(self.command, self.path, body=body, headers=headers)
+            resp = conn.getresponse()
+            data = resp.read()
+            status, resp_headers = resp.status, resp.getheaders()
+        except Exception as e:
+            log.warning("dashboard proxy: %s", type(e).__name__)
+            self._send(502, {"error": "dashboard unavailable"})
+            return
+        finally:
+            if conn:
+                conn.close()
+        self.send_response(status)
+        for k, v in resp_headers:
+            if k.lower() not in DASH_HOP_HEADERS:
+                self.send_header(k, v)
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        if self.command != "HEAD":
+            self.wfile.write(data)
+
+    def do_HEAD(self):
+        if self._is_dashboard():
+            self._proxy_dashboard()
+        else:
+            self._send(404)
+
     def do_POST(self):
+        if self._is_dashboard():
+            self._proxy_dashboard()
+            return
         if not self._auth_ok():
             self._send(403)
             return
@@ -2339,6 +2401,9 @@ class Handler(BaseHTTPRequestHandler):
             self._send(404)
 
     def do_GET(self):
+        if self._is_dashboard():
+            self._proxy_dashboard()
+            return
         if self.path == "/blocklist":
             try:
                 conn = db_connect()
@@ -2428,17 +2493,57 @@ if __name__ == "__main__":
     # through to the pinned self-signed cert, so they keep working unchanged.
     # Guarded on file existence: before certbot has issued the cert, behavior
     # is identical to the old single-cert setup.
-    if os.path.exists(LE_CERT_FILE) and os.path.exists(LE_KEY_FILE):
-        le_context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
-        le_context.load_cert_chain(LE_CERT_FILE, LE_KEY_FILE)
+    # Each domain's context reloads itself when certbot renews the files (checked at
+    # most hourly). Before 2026-12-14 the api cert was only read at startup, so a
+    # renewal reached the app only if this server happened to restart in time.
+    class _ReloadingContext:
+        CHECK_EVERY = 3600.0
 
+        def __init__(self, cert, key):
+            self.cert, self.key = cert, key
+            self.lock = threading.Lock()
+            self.mtime, self.ctx, self.checked = None, None, 0.0
+            self._load()
+
+        def _load(self):
+            m = (os.path.getmtime(self.cert), os.path.getmtime(self.key))
+            if m != self.mtime:
+                ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+                ctx.load_cert_chain(self.cert, self.key)
+                if self.ctx is not None:
+                    log.info("TLS: reloaded renewed certificate %s", self.cert)
+                self.ctx, self.mtime = ctx, m
+
+        def get(self):
+            now = time.monotonic()
+            if now - self.checked > self.CHECK_EVERY:
+                with self.lock:
+                    if now - self.checked > self.CHECK_EVERY:
+                        self.checked = now
+                        try:
+                            self._load()
+                        except Exception as e:     # keep serving the old cert
+                            log.warning("TLS: reload of %s failed: %s", self.cert, e)
+            return self.ctx
+
+    sni_contexts = {}
+    for domain, cert, key in ((API_DOMAIN, LE_CERT_FILE, LE_KEY_FILE),
+                              (DASH_DOMAIN, DASH_CERT_FILE, DASH_KEY_FILE)):
+        if os.path.exists(cert) and os.path.exists(key):
+            try:
+                sni_contexts[domain] = _ReloadingContext(cert, key)
+            except Exception as e:
+                log.error("TLS: cannot load %s cert: %s", domain, e)
+    if sni_contexts:
         def _sni_callback(sslobj, server_name, _ctx):
-            if server_name == API_DOMAIN:
-                sslobj.context = le_context
+            rc = sni_contexts.get((server_name or "").lower())
+            if rc is not None:
+                sslobj.context = rc.get()
             return None
 
         context.sni_callback = _sni_callback
-        log.info("SNI enabled: %s -> Let's Encrypt cert, bare IP -> self-signed", API_DOMAIN)
+        log.info("SNI enabled: %s -> Let's Encrypt certs, bare IP -> self-signed",
+                 ", ".join(sni_contexts))
 
     server = ReuseHTTPServer(("0.0.0.0", 443), Handler)
     server.socket = context.wrap_socket(server.socket, server_side=True,

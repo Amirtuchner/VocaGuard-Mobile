@@ -7,7 +7,8 @@ Run on the server with the venv python (as root):
   ... invite ORG_ID [--uses N] [--days D]
   ... members ORG_ID
   ... alerts ORG_ID [--days 30]
-  ... add-admin ORG_ID EMAIL [--role admin|viewer]
+  ... add-admin ORG_ID EMAIL --phone +9725XXXXXXXX [--role admin|viewer]
+  ... admins ORG_ID
   ... seats ORG_ID N
   ... status ORG_ID active|suspended
   ... remove PHONE                (take a member out of their organization)
@@ -38,7 +39,9 @@ def main(argv=None):
     m = sub.add_parser("members"); m.add_argument("org_id", type=int)
     a = sub.add_parser("alerts"); a.add_argument("org_id", type=int); a.add_argument("--days", type=float, default=30)
     ad = sub.add_parser("add-admin"); ad.add_argument("org_id", type=int); ad.add_argument("email")
+    ad.add_argument("--phone", required=True, help="mobile for the sign-in SMS code, e.g. +972521234567")
     ad.add_argument("--role", choices=["admin", "viewer"], default="admin")
+    adl = sub.add_parser("admins"); adl.add_argument("org_id", type=int)
     s = sub.add_parser("seats"); s.add_argument("org_id", type=int); s.add_argument("n", type=int)
     st = sub.add_parser("status"); st.add_argument("org_id", type=int)
     st.add_argument("value", choices=["active", "suspended"])
@@ -80,11 +83,23 @@ def main(argv=None):
                 print(f"{_ts(t)}  …{phone[-4:]}  {typ:<20} {conf if conf is not None else '-':<6} "
                       f"{status:<11} {src:<22} caller {caller}  {(reason or '')[:80]}")
         elif args.cmd == "add-admin":
-            conn.execute("INSERT INTO org_admins (org_id, email, role, created_at) VALUES (?, ?, ?, ?)",
-                         (args.org_id, args.email.strip().lower(), args.role, time.time()))
+            phone = "".join(c for c in args.phone if c.isdigit())
+            if phone.startswith("0"):
+                phone = "972" + phone[1:]
+            if len(phone) < 10:
+                print("bad phone number")
+                return 1
+            conn.execute("INSERT INTO org_admins (org_id, email, role, created_at, phone) "
+                         "VALUES (?, ?, ?, ?, ?)",
+                         (args.org_id, args.email.strip().lower(), args.role, time.time(), phone))
             org_store.audit(conn, args.org_id, "cli", "admin_added", f"{args.email} role={args.role}")
             conn.commit()
             print("admin added")
+        elif args.cmd == "admins":
+            for email, role, phone, last in conn.execute(
+                    "SELECT email, role, phone, last_login_at FROM org_admins WHERE org_id=? ORDER BY id",
+                    (args.org_id,)):
+                print(f"{email:<35} {role:<7} {org_store.mask_phone(phone)}  last login {_ts(last)}")
         elif args.cmd == "seats":
             conn.execute("UPDATE organizations SET seat_limit=? WHERE id=?", (args.n, args.org_id))
             org_store.audit(conn, args.org_id, "cli", "seats_changed", str(args.n))
