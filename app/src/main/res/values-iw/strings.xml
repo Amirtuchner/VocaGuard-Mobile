@@ -123,6 +123,17 @@
     <string name="ob_open_settings_allow">פתיחת ההגדרות לאישור</string>
     <string name="ob_optional_extra">אופציונלי – להגנה חזקה עוד יותר:</string>
     <string name="ob_perm_blocked">Android לא ישאל שוב. בהגדרות יש להיכנס ל\"הרשאות\", לאשר טלפון, מיקרופון והתראות, ולחזור לכאן.</string>
+    <string name="perm_allowed">מאושר</string>
+    <string name="perm_guide_title">מאשרים בהגדרות הטלפון</string>
+    <string name="perm_guide_body">אנדרואיד שואל רק פעמיים, ולכן צריך לאשר את זה בהגדרות הטלפון:\n1. לוחצים על „פתיחת ההגדרות”.\n2. לוחצים על „הרשאות”.\n3. לוחצים על %1$s ובוחרים „אישור” (למיקרופון: „לאשר רק כשהאפליקציה בשימוש”).\n4. חוזרים ל-VocaGuard. המסך הזה יתעדכן לבד.</string>
+    <string name="perm_guide_open">פתיחת ההגדרות</string>
+    <string name="perm_change">שינוי הרשאות</string>
+    <string name="perm_guide_each">כל הרשאה שמופיעה תחת „לא מאושרות”</string>
+    <string name="perm_guide_any">ההרשאה שרוצים לשנות</string>
+    <string name="perm_sys_phone">„טלפון”</string>
+    <string name="perm_sys_mic">„מיקרופון”</string>
+    <string name="perm_sys_notif">„התראות”</string>
+    <string name="perm_sys_contacts">„אנשי קשר”</string>
     <string name="ob_perm_intro">Android יבקש ממך לאשר כמה דברים. הנה הסיבה:</string>
     <string name="ob_perm_mic">מיקרופון</string>
     <string name="ob_perm_mic_why">כדי שהצד השני ישמע אותך בשיחות מוגנות</string>

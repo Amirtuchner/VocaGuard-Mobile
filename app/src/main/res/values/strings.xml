@@ -147,6 +147,17 @@
     <string name="ob_perm_notif_why">to ring for incoming calls and warn you about scams</string>
     <string name="ob_open_settings_allow">Open settings to allow</string>
     <string name="ob_perm_blocked">Android won\'t ask again. In settings, tap Permissions and allow Phone, Microphone and Notifications, then come back.</string>
+    <string name="perm_allowed">Allowed</string>
+    <string name="perm_guide_title">Allow it in your phone\'s settings</string>
+    <string name="perm_guide_body">Android only asks twice, so this has to be allowed in the phone\'s settings:\n1. Tap “Open settings”.\n2. Tap “Permissions”.\n3. Tap %1$s and choose “Allow” (for the microphone: “Allow only while using the app”).\n4. Come back to VocaGuard. This screen updates by itself.</string>
+    <string name="perm_guide_open">Open settings</string>
+    <string name="perm_change">Change permissions</string>
+    <string name="perm_guide_each">each one listed under “Not allowed”</string>
+    <string name="perm_guide_any">the permission you want to change</string>
+    <string name="perm_sys_phone">“Phone”</string>
+    <string name="perm_sys_mic">“Microphone”</string>
+    <string name="perm_sys_notif">“Notifications”</string>
+    <string name="perm_sys_contacts">“Contacts”</string>
     <string name="ob_fullscreen_hint">One more: let calls appear on your lock screen.</string>
     <string name="common_allow_fullscreen">Allow full-screen calls</string>
     <string name="common_done">✓ Done</string>

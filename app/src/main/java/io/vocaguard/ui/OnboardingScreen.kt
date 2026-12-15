@@ -144,22 +144,27 @@ private fun OnboardingContent(
     var batteryUnrestricted by remember { mutableStateOf(isBatteryUnrestricted(context)) }
     var missingPerms by remember { mutableStateOf(missingPermissions(context)) }
     var fullScreenOk by remember { mutableStateOf(canFullScreen(context)) }
-    // After a request comes back still missing something with no rationale to show,
-    // Android won't ask again: only the app's settings page can grant it now.
-    var permsBlocked by remember { mutableStateOf(false) }
+    // Per-row status (allowed / can ask / Android won't ask again). A permission
+    // Android won't ask for again can only be allowed on the app's settings page,
+    // which the guide dialog walks the user through (2026-12-15).
+    var permStatuses by remember { mutableStateOf(permStatuses(context)) }
+    val permsBlocked = PermGroup.entries.filter { it.required }.let { req ->
+        req.any { permStatuses[it] != PermStatus.GRANTED } &&
+            req.none { permStatuses[it] == PermStatus.ASK }
+    }
+    // Text for the guide dialog's step 3 ("tap %s"); null = closed.
+    var permGuideName by remember { mutableStateOf<String?>(null) }
     val permissionsLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
     ) {
         missingPerms = missingPermissions(context)
-        val act = context as? android.app.Activity
-        permsBlocked = missingPerms.isNotEmpty() && act != null &&
-            missingPerms.none { p -> act.shouldShowRequestPermissionRationale(p) }
+        permStatuses = permStatuses(context)
     }
     DisposableEffect(lifecycleOwner) {
         val obs = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
                 missingPerms = missingPermissions(context)
-                if (missingPerms.isEmpty()) permsBlocked = false
+                permStatuses = permStatuses(context)
                 fullScreenOk = canFullScreen(context)
                 callScreeningOk = permissionsManager.isCallScreeningEnabled()
                 batteryUnrestricted = isBatteryUnrestricted(context)
@@ -259,21 +264,49 @@ private fun OnboardingContent(
     // warn once that calls may be missed — but let them proceed (no hard block).
     var showBatteryWarning by remember { mutableStateOf(false) }
     var showPermsWarning by remember { mutableStateOf(false) }
+    val guideEach = stringResource(R.string.perm_guide_each)
+    val guideAny = stringResource(R.string.perm_guide_any)
+    val groupNames = PermGroup.entries.associateWith { stringResource(it.sysName) }
+    /** Ask Android for [groups] (those it will still ask for); READ_PHONE_NUMBERS
+     *  (optional) rides along with Phone to cross-check the detected number. */
+    fun askFor(groups: List<PermGroup>) {
+        val perms = groups.filter { permStatuses[it] == PermStatus.ASK }
+            .flatMap { it.perms }.filter { !isPermGranted(context, it) }.toMutableList()
+        if (PermGroup.PHONE in groups) perms += android.Manifest.permission.READ_PHONE_NUMBERS
+        markPermsAsked(context, perms)
+        permissionsLauncher.launch(perms.toTypedArray())
+    }
     val requestPerms: () -> Unit = {
-        if (permsBlocked) {
-            context.startActivity(
-                Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                    Uri.fromParts("package", context.packageName, null))
-            )
-        } else {
-            // Contacts (caller names, on by default) are asked for in the same dialog
-            // but stay optional: refusing them doesn't block setup.
-            // READ_PHONE_NUMBERS (optional too) lets setup cross-check the detected
-            // number against the number the SIM reports.
-            permissionsLauncher.launch(PermissionsManager.REQUIRED_PERMISSIONS +
-                android.Manifest.permission.READ_CONTACTS +
-                android.Manifest.permission.READ_PHONE_NUMBERS)
+        if (permsBlocked) permGuideName = guideEach
+        else askFor(PermGroup.entries.toList())   // Contacts optional: refusing it doesn't block setup
+    }
+    val onPermRow: (PermGroup) -> Unit = { g ->
+        when (permStatuses[g]) {
+            PermStatus.ASK     -> askFor(listOf(g))
+            PermStatus.BLOCKED -> permGuideName = groupNames[g]
+            else               -> {}
         }
+    }
+    permGuideName?.let { name ->
+        AlertDialog(
+            onDismissRequest = { permGuideName = null },
+            icon = { Icon(Icons.Default.Settings, contentDescription = null) },
+            title = { Text(stringResource(R.string.perm_guide_title)) },
+            text = { Text(stringResource(R.string.perm_guide_body, name)) },
+            confirmButton = {
+                Button(onClick = {
+                    permGuideName = null
+                    context.startActivity(
+                        Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                            Uri.fromParts("package", context.packageName, null))
+                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    )
+                }) { Text(stringResource(R.string.perm_guide_open)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { permGuideName = null }) { Text(stringResource(R.string.common_cancel)) }
+            }
+        )
     }
 
     val totalSteps = TOTAL_STEPS
@@ -323,6 +356,9 @@ private fun OnboardingContent(
                     allGranted    = missingPerms.isEmpty(),
                     blocked       = permsBlocked,
                     onAllow       = requestPerms,
+                    statuses      = permStatuses,
+                    onPermRow     = onPermRow,
+                    onChangePermissions = { permGuideName = guideAny },
                     fullScreenOk  = fullScreenOk,
                     batteryOk     = batteryUnrestricted,
                     onAllowBattery = enableBattery,
@@ -1050,12 +1086,18 @@ private fun PermissionsStep(
     allGranted: Boolean,
     blocked: Boolean,
     onAllow: () -> Unit,
+    statuses: Map<PermGroup, PermStatus>,
+    onPermRow: (PermGroup) -> Unit,
+    onChangePermissions: () -> Unit,
     fullScreenOk: Boolean,
     onAllowFullScreen: () -> Unit,
     batteryOk: Boolean,
     onAllowBattery: () -> Unit,
 ) {
     Column(
+        // Scrolls: with per-row buttons and the "Change permissions" link (and Senior
+        // Mode's larger text) the step is taller than the screen.
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
@@ -1072,14 +1114,16 @@ private fun PermissionsStep(
             textAlign = TextAlign.Center,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
+        // One row per permission: allowed ✓, or its own Allow button (asks Android, or
+        // opens the settings guide when Android won't ask again).
         PermissionReason(Icons.Default.Phone, stringResource(R.string.ob_perm_phone),
-            stringResource(R.string.ob_perm_phone_why))
+            stringResource(R.string.ob_perm_phone_why), statuses[PermGroup.PHONE]) { onPermRow(PermGroup.PHONE) }
         PermissionReason(Icons.Default.Mic, stringResource(R.string.ob_perm_mic),
-            stringResource(R.string.ob_perm_mic_why))
+            stringResource(R.string.ob_perm_mic_why), statuses[PermGroup.MIC]) { onPermRow(PermGroup.MIC) }
         PermissionReason(Icons.Default.Notifications, stringResource(R.string.ob_perm_notif),
-            stringResource(R.string.ob_perm_notif_why))
+            stringResource(R.string.ob_perm_notif_why), statuses[PermGroup.NOTIF]) { onPermRow(PermGroup.NOTIF) }
         PermissionReason(Icons.Default.Contacts, stringResource(R.string.perm_label_contacts),
-            stringResource(R.string.perm_desc_contacts))
+            stringResource(R.string.perm_desc_contacts), statuses[PermGroup.CONTACTS]) { onPermRow(PermGroup.CONTACTS) }
         if (!allGranted) {
             // "Only this time" for the microphone expires minutes after setup, so the
             // first protected call would have no audio (2026-12-13).
@@ -1089,16 +1133,9 @@ private fun PermissionsStep(
                 fontWeight = FontWeight.Bold,
                 textAlign = TextAlign.Center
             )
+            // Blocked: opens the step-by-step settings guide (was a red error line).
             Button(onClick = onAllow, modifier = Modifier.fillMaxWidth()) {
                 Text(if (blocked) stringResource(R.string.ob_open_settings_allow) else stringResource(R.string.common_allow))
-            }
-            if (blocked) {
-                Text(
-                    stringResource(R.string.ob_perm_blocked),
-                    style = MaterialTheme.typography.bodyMedium,
-                    textAlign = TextAlign.Center,
-                    color = MaterialTheme.colorScheme.error
-                )
             }
         } else if (!fullScreenOk) {
             // Android 14+: without this, a call on a locked phone is only a notification.
@@ -1125,11 +1162,22 @@ private fun PermissionsStep(
             Text(stringResource(R.string.common_done), style = MaterialTheme.typography.bodyMedium,
                 fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
         }
+        // Always there: to fix a wrong choice (e.g. microphone "Only this time"), even
+        // after everything shows as allowed.
+        TextButton(onClick = onChangePermissions, modifier = Modifier.fillMaxWidth()) {
+            Icon(Icons.Default.Settings, contentDescription = null, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(6.dp))
+            Text(stringResource(R.string.perm_change), fontWeight = FontWeight.Bold,
+                textDecoration = androidx.compose.ui.text.style.TextDecoration.Underline)
+        }
     }
 }
 
 @Composable
-private fun PermissionReason(icon: ImageVector, title: String, why: String) {
+private fun PermissionReason(
+    icon: ImageVector, title: String, why: String,
+    status: PermStatus?, onAllow: () -> Unit,
+) {
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
         Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary,
             modifier = Modifier.size(24.dp))
@@ -1139,8 +1187,63 @@ private fun PermissionReason(icon: ImageVector, title: String, why: String) {
                 withStyle(androidx.compose.ui.text.SpanStyle(fontWeight = FontWeight.Bold)) { append(title) }
                 append(" — $why")
             },
-            style = MaterialTheme.typography.bodyMedium
+            style = MaterialTheme.typography.bodyMedium,
+            modifier = Modifier.weight(1f)
         )
+        Spacer(Modifier.width(8.dp))
+        if (status == PermStatus.GRANTED) {
+            Icon(Icons.Default.CheckCircle, contentDescription = stringResource(R.string.perm_allowed),
+                tint = androidx.compose.ui.graphics.Color(0xFF1B7A4E), modifier = Modifier.size(28.dp))
+        } else if (status != null) {
+            OutlinedButton(
+                onClick = onAllow,
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
+                border = cardBorder()
+            ) { Text(stringResource(R.string.common_allow)) }
+        }
+    }
+}
+
+// ── Permission status (per row) ──────────────────────────────────────────────
+
+/** Rows of the permissions screen, grouped as Android's settings page shows them. */
+private enum class PermGroup(val perms: List<String>, @androidx.annotation.StringRes val sysName: Int, val required: Boolean) {
+    PHONE(listOf(android.Manifest.permission.READ_PHONE_STATE, android.Manifest.permission.ANSWER_PHONE_CALLS,
+        android.Manifest.permission.CALL_PHONE), R.string.perm_sys_phone, true),
+    MIC(listOf(android.Manifest.permission.RECORD_AUDIO), R.string.perm_sys_mic, true),
+    NOTIF(listOf(android.Manifest.permission.POST_NOTIFICATIONS), R.string.perm_sys_notif, true),
+    CONTACTS(listOf(android.Manifest.permission.READ_CONTACTS), R.string.perm_sys_contacts, false),
+}
+
+/** GRANTED; ASK = Android will still show its dialog; BLOCKED = asked before, denied,
+ *  and Android won't ask again (only the app's settings page can allow it). */
+private enum class PermStatus { GRANTED, ASK, BLOCKED }
+
+private const val PERM_PREFS = "vg_perm_asked"
+
+private fun isPermGranted(context: android.content.Context, perm: String): Boolean =
+    (perm == android.Manifest.permission.POST_NOTIFICATIONS && android.os.Build.VERSION.SDK_INT < 33) ||
+        androidx.core.content.ContextCompat.checkSelfPermission(context, perm) ==
+            android.content.pm.PackageManager.PERMISSION_GRANTED
+
+/** Remembers which permissions were requested: before the first request Android also
+ *  reports "no rationale", which would otherwise look like "won't ask again". */
+private fun markPermsAsked(context: android.content.Context, perms: List<String>) {
+    val prefs = context.getSharedPreferences(PERM_PREFS, android.content.Context.MODE_PRIVATE)
+    prefs.edit().putStringSet("asked", (prefs.getStringSet("asked", emptySet()) ?: emptySet()) + perms).apply()
+}
+
+private fun permStatuses(context: android.content.Context): Map<PermGroup, PermStatus> {
+    val asked = context.getSharedPreferences(PERM_PREFS, android.content.Context.MODE_PRIVATE)
+        .getStringSet("asked", emptySet()) ?: emptySet()
+    val act = context as? android.app.Activity
+    return PermGroup.entries.associateWith { g ->
+        val missing = g.perms.filter { !isPermGranted(context, it) }
+        when {
+            missing.isEmpty() -> PermStatus.GRANTED
+            act != null && missing.all { it in asked && !act.shouldShowRequestPermissionRationale(it) } -> PermStatus.BLOCKED
+            else -> PermStatus.ASK
+        }
     }
 }
 
