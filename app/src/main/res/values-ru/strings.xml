@@ -60,7 +60,7 @@
     <string name="home_money_saved">Сэкономлено (оценка)</string>
     <string name="home_monitoring">VocaGuard проверяет ваши звонки</string>
     <string name="home_msg_promo_body">VocaGuard может предупреждать о мошеннических сообщениях и ссылках в WhatsApp, SMS, Telegram, Messenger и Instagram — например, «Мама, это мой новый номер». Сообщения проверяются на вашем телефоне.</string>
-    <string name="home_msg_promo_title">Новое: защита и для сообщений</string>
+    <string name="home_msg_promo_title">Защита и для сообщений</string>
     <string name="home_msgs_scanned">Проверено сообщений</string>
     <string name="home_no_calls_week">На этой неделе звонков не было</string>
     <string name="home_permissions">Разрешения</string>

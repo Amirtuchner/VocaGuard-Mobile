@@ -200,7 +200,7 @@
     <string name="home_fix_now">Fix Now — Dial %1$s</string>
     <string name="home_wont_ring">Calls won\'t ring</string>
     <string name="home_wont_ring_body">Allow VocaGuard to show full-screen calls, otherwise incoming calls only appear as a silent notification.</string>
-    <string name="home_msg_promo_title">New: protect your messages too</string>
+    <string name="home_msg_promo_title">Protect your messages too</string>
     <string name="home_msg_promo_body">VocaGuard can warn you about scam messages and links on WhatsApp, SMS, Telegram, Messenger and Instagram — like \"Hi Mom, this is my new number\". Messages are checked on your phone.</string>
     <string name="home_permissions">Permissions</string>
     <string name="common_collapse">Collapse</string>

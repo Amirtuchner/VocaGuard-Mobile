@@ -60,7 +60,7 @@
     <string name="home_money_saved">المبلغ الموفَّر (تقديري)</string>
     <string name="home_monitoring">VocaGuard يفحص مكالماتك</string>
     <string name="home_msg_promo_body">يمكن لـ VocaGuard تنبيهك من رسائل وروابط الاحتيال في WhatsApp وSMS وTelegram وMessenger وInstagram – مثل \"مرحباً أمي، هذا رقمي الجديد\". تُفحص الرسائل على هاتفك.</string>
-    <string name="home_msg_promo_title">جديد: حماية رسائلك أيضاً</string>
+    <string name="home_msg_promo_title">احمِ رسائلك أيضاً</string>
     <string name="home_msgs_scanned">رسائل تم فحصها</string>
     <string name="home_no_calls_week">لم تُسجَّل مكالمات هذا الأسبوع</string>
     <string name="home_permissions">الأذونات</string>
