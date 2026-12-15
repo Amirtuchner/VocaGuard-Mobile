@@ -67,6 +67,14 @@ class ScamAlertManager(private val context: Context) {
                 } else {
                     ttsStrings = io.vocaguard.LocaleHelper.wrap(context)
                 }
+                // Put the user's alarm volume back once the warning has been spoken.
+                textToSpeech?.setOnUtteranceProgressListener(object : android.speech.tts.UtteranceProgressListener() {
+                    override fun onStart(utteranceId: String?) {}
+                    override fun onDone(utteranceId: String?) { AlertVolume.end() }
+                    @Deprecated("Deprecated in Java")
+                    override fun onError(utteranceId: String?) { AlertVolume.end() }
+                    override fun onStop(utteranceId: String?, interrupted: Boolean) { AlertVolume.end() }
+                })
                 ttsInitialized = true
                 Log.d(TAG, "TTS initialized with locale $localeTag")
                 pendingTtsScamType?.let { speakAlert(it) }
@@ -111,7 +119,8 @@ class ScamAlertManager(private val context: Context) {
 
         Log.w(TAG, "Triggering scam alert: $scamType (confidence: ${confidence * 100}%)")
 
-        if (settings.enableSound) playWarningSound()
+        if (settings.enableSound || settings.enableTts) AlertVolume.begin(context)
+        if (settings.enableSound) playWarningSound(endAfter = !settings.enableTts)
         if (settings.enableVibration) vibrateWarning()
         if (settings.enableTts) speakAlert(scamType)
         showAlertNotification(scamType, transcript, confidence, phoneNumber)
@@ -142,12 +151,14 @@ class ScamAlertManager(private val context: Context) {
      */
     fun playDemoAlert(scamType: ScamType) {
         val settings = DetectionSettings.getInstance(context)
-        if (settings.enableSound) playWarningSound()
+        AlertVolume.begin(context)
+        if (settings.enableSound) playWarningSound(endAfter = false)
         if (settings.enableVibration) vibrateWarning()
         speakAlert(scamType)
     }
 
-    private fun playWarningSound() {
+    /** [endAfter]: no spoken warning follows, so the alert ends with the tones. */
+    private fun playWarningSound(endAfter: Boolean) {
         alertScope.launch {
             try {
                 val toneGen = ToneGenerator(AudioManager.STREAM_ALARM, 100)
@@ -158,6 +169,8 @@ class ScamAlertManager(private val context: Context) {
                 toneGen.release()
             } catch (e: Exception) {
                 Log.e(TAG, "Error playing warning sound", e)
+            } finally {
+                if (endAfter) AlertVolume.end()
             }
         }
     }
@@ -201,14 +214,11 @@ class ScamAlertManager(private val context: Context) {
         })
 
         try {
-            // Route TTS through STREAM_ALARM so it's audible during a SIP call
+            // Route TTS through STREAM_ALARM so it's audible during a SIP call. Its
+            // level is AlertVolume's (no longer forced to max, 2026-12-15).
             val params = Bundle().apply {
                 putInt(TextToSpeech.Engine.KEY_PARAM_STREAM, AudioManager.STREAM_ALARM)
             }
-            // Ensure alarm stream volume is at max
-            val am = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
-            val maxVol = am.getStreamMaxVolume(AudioManager.STREAM_ALARM)
-            am.setStreamVolume(AudioManager.STREAM_ALARM, maxVol, 0)
 
             textToSpeech?.speak(alertMessage, TextToSpeech.QUEUE_FLUSH, params, "scamAlert")
         } catch (e: Exception) {

@@ -524,7 +524,13 @@ class IncomingCallActivity : ComponentActivity() {
     }
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
-        if (callActive && (keyCode == KeyEvent.KEYCODE_VOLUME_UP || keyCode == KeyEvent.KEYCODE_VOLUME_DOWN)) {
+        // While a scam warning is playing, the volume keys set the warning's loudness
+        // (remembered for next time) — they used to change only the call volume.
+        if ((keyCode == KeyEvent.KEYCODE_VOLUME_UP || keyCode == KeyEvent.KEYCODE_VOLUME_DOWN) &&
+            io.vocaguard.alert.AlertVolume.adjust(this, raise = keyCode == KeyEvent.KEYCODE_VOLUME_UP)) {
+            return true
+        }
+        if (callActive &&(keyCode == KeyEvent.KEYCODE_VOLUME_UP || keyCode == KeyEvent.KEYCODE_VOLUME_DOWN)) {
             val am = getSystemService(AudioManager::class.java)
             val direction = if (keyCode == KeyEvent.KEYCODE_VOLUME_UP) AudioManager.ADJUST_RAISE else AudioManager.ADJUST_LOWER
             am.adjustStreamVolume(AudioManager.STREAM_VOICE_CALL, direction, 0)

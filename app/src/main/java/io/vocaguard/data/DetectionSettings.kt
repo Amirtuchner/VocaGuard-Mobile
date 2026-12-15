@@ -43,6 +43,12 @@ class DetectionSettings private constructor(context: Context) {
         get() = prefs.getBoolean(KEY_ENABLE_TTS, true)
         set(value) = prefs.edit().putBoolean(KEY_ENABLE_TTS, value).apply()
 
+    /** Alert loudness as a fraction of the alarm stream's max (set with the volume
+     *  keys while an alert plays; see AlertVolume). */
+    var alertVolume: Float
+        get() = prefs.getFloat("alert_volume", 0.5f)
+        set(value) = prefs.edit().putFloat("alert_volume", value.coerceIn(0f, 1f)).apply()
+
     /** Whether to play the alarm-tone beeps when a scam is detected. */
     var enableSound: Boolean
         get() = prefs.getBoolean(KEY_ENABLE_SOUND, true)
