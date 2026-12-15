@@ -148,6 +148,12 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
 
     // ── Locale ────────────────────────────────────────────────────────────────
 
+    /** Re-read the saved language: setup's language buttons save it directly and the
+     *  activity is recreated, but this ViewModel (and its copy) survives that. */
+    fun refreshLocale() {
+        _locale.value = detectionSettings.locale
+    }
+
     fun setLocale(locale: String) {
         _locale.value = locale
         detectionSettings.locale = locale

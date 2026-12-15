@@ -92,6 +92,8 @@ fun SettingsTab(
     // Local slider state for smooth drag without flooding the ViewModel.
     var sliderValue by remember(sensitivity) { mutableStateOf(sensitivity.toFloat()) }
     var localeDropdownExpanded by remember { mutableStateOf(false) }
+    // The language may have been changed in setup since the ViewModel was made.
+    LaunchedEffect(Unit) { viewModel.refreshLocale() }
     var showPrivacyPolicy by remember { mutableStateOf(false) }
     var showTerms by remember { mutableStateOf(false) }
     var alertTypeExpanded by remember { mutableStateOf(false) }
@@ -334,8 +336,10 @@ fun SettingsTab(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Spacer(modifier = Modifier.height(12.dp))
+                    // Match by language, not exact tag ("ru" / "ru-RU", "he" / "iw", "ar-IL").
+                    val currentLang = io.vocaguard.LocaleHelper.uiLanguage(locale)
                     val localeLabel = DetectionSettings.SUPPORTED_LOCALES
-                        .firstOrNull { it.first == locale }?.second ?: locale
+                        .firstOrNull { io.vocaguard.LocaleHelper.uiLanguage(it.first) == currentLang }?.second ?: locale
                     ExposedDropdownMenuBox(
                         expanded = localeDropdownExpanded,
                         onExpandedChange = { localeDropdownExpanded = !localeDropdownExpanded }
