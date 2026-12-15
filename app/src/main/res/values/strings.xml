@@ -290,10 +290,10 @@
     <string name="perm_label_screening">Call Screening</string>
     <string name="perm_desc_screening">Warns you on screen when a number already reported as a scam calls you</string>
     <string name="perm_label_overlay">Screen Overlay</string>
-    <string name="perm_desc_overlay">Extra: shows a warning banner during scam calls</string>
+    <string name="perm_desc_overlay">Shows a warning banner during scam calls</string>
     <string name="perm_label_contacts">Caller Names</string>
-    <string name="perm_desc_contacts">Extra: shows who\'s calling and trusts people you know — stays on your phone</string>
-    <string name="perm_desc_msgscan">Extra: detects scams in SMS, WhatsApp, Telegram, Facebook Messenger &amp; Instagram messages</string>
+    <string name="perm_desc_contacts">Shows who\'s calling and trusts people you know — stays on your phone</string>
+    <string name="perm_desc_msgscan">Detects scams in SMS, WhatsApp, Telegram, Facebook Messenger &amp; Instagram messages</string>
     <string name="perm_guide_overlay">VocaGuard needs to draw over other apps to show scam alerts during calls. Please enable \"Display over other apps\" for VocaGuard on the next screen.</string>
     <string name="perm_guide_screening">VocaGuard needs to be set as the default caller ID &amp; spam app to screen incoming calls. Please select VocaGuard on the next screen.</string>
     <string name="perm_guide_msgscan">VocaGuard needs Notification Access to detect scams in SMS, WhatsApp, Telegram, Messenger and Instagram messages. Please enable VocaGuard on the next screen.</string>

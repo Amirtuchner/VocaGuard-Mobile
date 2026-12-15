@@ -229,11 +229,11 @@
     <string name="paywall_subscribe">اشترك</string>
     <string name="paywall_tagline">حماية كل مكالمة بالذكاء الاصطناعي</string>
     <string name="perm_desc_calls">يمكنه كتم مكالمات الاحتيال المكتشفة أو رفضها</string>
-    <string name="perm_desc_contacts">إضافي: يعرض اسم المتصل ويثق بالأشخاص الذين تعرفهم – تبقى البيانات على هاتفك</string>
+    <string name="perm_desc_contacts">يعرض اسم المتصل ويثق بالأشخاص الذين تعرفهم – تبقى البيانات على هاتفك</string>
     <string name="perm_desc_mic">يحلّل صوت المكالمة لكشف أنماط الاحتيال</string>
-    <string name="perm_desc_msgscan">إضافي: يكشف الاحتيال في رسائل SMS وWhatsApp وTelegram وFacebook Messenger وInstagram</string>
+    <string name="perm_desc_msgscan">يكشف الاحتيال في رسائل SMS وWhatsApp وTelegram وFacebook Messenger وInstagram</string>
     <string name="perm_desc_notif">يرسل تنبيهات احتيال فورية إلى الشاشة</string>
-    <string name="perm_desc_overlay">إضافي: يعرض شريط تحذير أثناء مكالمات الاحتيال</string>
+    <string name="perm_desc_overlay">يعرض شريط تحذير أثناء مكالمات الاحتيال</string>
     <string name="perm_desc_phone">يرصد المكالمات الواردة والصادرة</string>
     <string name="perm_desc_screening">يعرض تحذيرًا على الشاشة عندما يتصل بك رقم سبق الإبلاغ عنه كاحتيال</string>
     <string name="perm_guide_msgscan">يحتاج VocaGuard إلى الوصول إلى الإشعارات لكشف الاحتيال في رسائل SMS وWhatsApp وTelegram وMessenger وInstagram. يُرجى تفعيل VocaGuard في الشاشة التالية.</string>

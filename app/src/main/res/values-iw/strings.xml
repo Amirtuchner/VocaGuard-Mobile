@@ -224,11 +224,11 @@
     <string name="paywall_subscribe">הרשמה למינוי</string>
     <string name="paywall_tagline">הגנה על כל שיחה בעזרת AI</string>
     <string name="perm_desc_calls">יכול להשתיק או לדחות שיחות הונאה שזוהו</string>
-    <string name="perm_desc_contacts">תוספת: מציג מי מתקשר וסומך על אנשים שמוכרים לך – נשאר בטלפון</string>
+    <string name="perm_desc_contacts">מציג מי מתקשר וסומך על אנשים שמוכרים לך – נשאר בטלפון</string>
     <string name="perm_desc_mic">מנתח את שמע השיחה כדי לזהות דפוסי הונאה</string>
-    <string name="perm_desc_msgscan">תוספת: מזהה הונאות בהודעות SMS, WhatsApp, Telegram, Facebook Messenger ו-Instagram</string>
+    <string name="perm_desc_msgscan">מזהה הונאות בהודעות SMS, WhatsApp, Telegram, Facebook Messenger ו-Instagram</string>
     <string name="perm_desc_notif">שולח התראות הונאה מיידיות למסך</string>
-    <string name="perm_desc_overlay">תוספת: מציג פס אזהרה בזמן שיחות הונאה</string>
+    <string name="perm_desc_overlay">מציג פס אזהרה בזמן שיחות הונאה</string>
     <string name="perm_desc_phone">מזהה שיחות נכנסות ויוצאות</string>
     <string name="perm_desc_screening">מציג אזהרה על המסך כשמספר שכבר דווח כהונאה מתקשר אליך</string>
     <string name="perm_guide_msgscan">VocaGuard צריך גישה להתראות כדי לזהות הונאות בהודעות SMS, WhatsApp, Telegram, Messenger ו-Instagram. יש להפעיל את VocaGuard במסך הבא.</string>

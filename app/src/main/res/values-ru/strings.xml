@@ -225,11 +225,11 @@
     <string name="paywall_subscribe">Оформить подписку</string>
     <string name="paywall_tagline">Защита каждого звонка с помощью ИИ</string>
     <string name="perm_desc_calls">Может отключать звук или отклонять мошеннические звонки</string>
-    <string name="perm_desc_contacts">Дополнительно: показывает, кто звонит, и доверяет знакомым — данные остаются в телефоне</string>
+    <string name="perm_desc_contacts">Показывает, кто звонит, и доверяет знакомым — данные остаются в телефоне</string>
     <string name="perm_desc_mic">Анализирует звук звонка на признаки мошенничества</string>
-    <string name="perm_desc_msgscan">Дополнительно: находит мошенничество в SMS, WhatsApp, Telegram, Facebook Messenger и Instagram</string>
+    <string name="perm_desc_msgscan">Находит мошенничество в SMS, WhatsApp, Telegram, Facebook Messenger и Instagram</string>
     <string name="perm_desc_notif">Мгновенно показывает предупреждения на экране</string>
-    <string name="perm_desc_overlay">Дополнительно: показывает баннер-предупреждение во время мошеннических звонков</string>
+    <string name="perm_desc_overlay">Показывает баннер-предупреждение во время мошеннических звонков</string>
     <string name="perm_desc_phone">Определяет входящие и исходящие звонки</string>
     <string name="perm_desc_screening">Показывает предупреждение, когда звонит номер, о котором уже сообщали как о мошенническом</string>
     <string name="perm_guide_msgscan">VocaGuard нужен доступ к уведомлениям, чтобы находить мошенничество в SMS, WhatsApp, Telegram, Messenger и Instagram. Включите VocaGuard на следующем экране.</string>

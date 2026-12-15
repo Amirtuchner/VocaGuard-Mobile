@@ -1146,7 +1146,9 @@ private fun PermissionsStep(
             stringResource(R.string.ob_perm_mic_why), statuses[PermGroup.MIC]) { onPermRow(PermGroup.MIC) }
         PermissionReason(Icons.Default.Notifications, stringResource(R.string.ob_perm_notif),
             stringResource(R.string.ob_perm_notif_why), statuses[PermGroup.NOTIF]) { onPermRow(PermGroup.NOTIF) }
-        PermissionReason(Icons.Default.Contacts, stringResource(R.string.perm_label_contacts),
+        // Optional (no "Extra:" prefix in the text any more): say so in the title.
+        PermissionReason(Icons.Default.Contacts,
+            stringResource(R.string.perm_label_contacts) + " (" + stringResource(R.string.common_optional) + ")",
             stringResource(R.string.perm_desc_contacts), statuses[PermGroup.CONTACTS]) { onPermRow(PermGroup.CONTACTS) }
         if (!allGranted) {
             // "Only this time" for the microphone expires minutes after setup, so the
