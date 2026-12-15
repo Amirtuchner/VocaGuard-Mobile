@@ -6,6 +6,7 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 
 private val DarkColorScheme = darkColorScheme(
     primary              = TealPrimary,
@@ -57,13 +58,59 @@ private val LightColorScheme = lightColorScheme(
     onErrorContainer     = Color(0xFF410002),
 )
 
+/**
+ * Light mode for older eyes (2026-12-15 feedback: pale-blue boxes on a near-white page
+ * were hard to read). White cards on a clearly grey page, near-black text, no pale
+ * cyan fills; the highlighted box is solid navy with white text. Used for setup
+ * always and for the whole app in Senior Mode. Dark mode already has strong contrast.
+ */
+private val HighContrastLightScheme = LightColorScheme.copy(
+    primary              = Color(0xFF005B8F),   // darker than TealDark: ~7:1 on white
+    primaryContainer     = NavyMedium,
+    onPrimaryContainer   = Color.White,
+    secondaryContainer   = Color.White,
+    onSecondaryContainer = NavyDark,
+    background           = Color(0xFFE9EDF2),
+    onBackground         = NavyDark,
+    surface              = Color.White,
+    onSurface            = NavyDark,
+    surfaceVariant       = Color.White,
+    onSurfaceVariant     = NavyDark,
+    outline              = NavyLight,
+    outlineVariant       = Color(0xFF7D8B9C),
+)
+
+/** Senior Mode, whole app: same, but the highlight colour stays light (neutral grey,
+ *  not cyan) because other screens draw it see-through behind dark text. */
+private val SeniorLightScheme = HighContrastLightScheme.copy(
+    primaryContainer   = Color(0xFFDCE3EA),
+    onPrimaryContainer = NavyDark,
+)
+
+/** Setup screens: high-contrast colours, and body text one size up unless Senior Mode
+ *  (already large). Leaves dark mode as it is. */
+@Composable
+fun HighContrastLight(seniorMode: Boolean, content: @Composable () -> Unit) {
+    val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val t = MaterialTheme.typography
+    MaterialTheme(
+        colorScheme = if (dark) MaterialTheme.colorScheme else HighContrastLightScheme,
+        typography = if (seniorMode) t else t.copy(bodySmall = t.bodyMedium, bodyMedium = t.bodyLarge),
+        content = content
+    )
+}
+
 @Composable
 fun VocaGuardTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     seniorMode: Boolean = false,
     content: @Composable () -> Unit
 ) {
-    val colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme
+    val colorScheme = when {
+        darkTheme  -> DarkColorScheme
+        seniorMode -> SeniorLightScheme
+        else       -> LightColorScheme
+    }
     val typography = if (seniorMode) SeniorTypography else Typography
 
     MaterialTheme(

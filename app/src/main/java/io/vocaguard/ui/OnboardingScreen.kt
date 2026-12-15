@@ -86,6 +86,49 @@ fun OnboardingScreen(
     onSeniorModeChange: (Boolean) -> Unit = {},
     onFinish: () -> Unit
 ) {
+    // Setup is read by older users first: high-contrast colours, larger body text.
+    io.vocaguard.ui.theme.HighContrastLight(seniorMode) {
+        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+            OnboardingContent(permissionsManager, viewModel, seniorMode, onSeniorModeChange, onFinish)
+        }
+    }
+}
+
+/** A clear edge for every box in setup (pale fills alone vanished on light screens). */
+@Composable
+private fun cardBorder() = androidx.compose.foundation.BorderStroke(1.5.dp, MaterialTheme.colorScheme.outline)
+
+/** "Read the full terms / privacy policy": a bordered button with bold dark text
+ *  and an open icon, so it stands out from the card (was blue text on pale blue). */
+@Composable
+private fun DocLinkButton(text: String, onClick: () -> Unit) {
+    OutlinedButton(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth(),
+        border = androidx.compose.foundation.BorderStroke(2.dp, MaterialTheme.colorScheme.primary),
+        colors = ButtonDefaults.outlinedButtonColors(
+            containerColor = MaterialTheme.colorScheme.surface,
+            contentColor = MaterialTheme.colorScheme.primary
+        )
+    ) {
+        Icon(Icons.Default.Description, contentDescription = null, modifier = Modifier.size(20.dp))
+        Spacer(Modifier.width(8.dp))
+        Text(
+            text,
+            fontWeight = FontWeight.Bold,
+            textDecoration = androidx.compose.ui.text.style.TextDecoration.Underline
+        )
+    }
+}
+
+@Composable
+private fun OnboardingContent(
+    permissionsManager: PermissionsManager,
+    viewModel: SettingsViewModel,
+    seniorMode: Boolean,
+    onSeniorModeChange: (Boolean) -> Unit,
+    onFinish: () -> Unit
+) {
     var step by remember { mutableStateOf(0) }
     var termsAccepted by remember { mutableStateOf(false) }
     val context = LocalContext.current
@@ -451,11 +494,12 @@ private fun TermsStep(
                         (langCtx as? android.app.Activity)?.recreate()
                     },
                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                    border = if (sel) null else cardBorder(),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = if (sel) MaterialTheme.colorScheme.primary
-                                         else MaterialTheme.colorScheme.surfaceVariant,
+                                         else MaterialTheme.colorScheme.surface,
                         contentColor = if (sel) MaterialTheme.colorScheme.onPrimary
-                                       else MaterialTheme.colorScheme.onSurfaceVariant
+                                       else MaterialTheme.colorScheme.onSurface
                     )
                 ) { Text(label, style = MaterialTheme.typography.labelMedium) }
             }
@@ -467,7 +511,8 @@ private fun TermsStep(
             modifier = Modifier
                 .fillMaxWidth()
                 .clickable { onSeniorModeChange(!seniorMode) },
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+            border = cardBorder()
         ) {
             Row(
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
@@ -529,13 +574,14 @@ private fun TermsStep(
             }
         }
         var showFullTerms by remember { mutableStateOf(false) }
-        TextButton(onClick = { showFullTerms = !showFullTerms }) {
-            Text(if (showFullTerms) stringResource(R.string.ob_terms_hide) else stringResource(R.string.ob_terms_show))
-        }
+        DocLinkButton(
+            if (showFullTerms) stringResource(R.string.ob_terms_hide) else stringResource(R.string.ob_terms_show)
+        ) { showFullTerms = !showFullTerms }
         if (showFullTerms) Surface(
             modifier = Modifier.fillMaxWidth(),
             color = MaterialTheme.colorScheme.surfaceVariant,
-            shape = MaterialTheme.shapes.medium
+            shape = MaterialTheme.shapes.medium,
+            border = cardBorder()
         ) {
             Column(
                 modifier = Modifier.padding(16.dp),
@@ -556,9 +602,7 @@ private fun TermsStep(
                 TermsBullet(stringResource(R.string.ob_terms_6))
                 TermsBullet(stringResource(R.string.ob_terms_7))
                 var showTermsDoc by remember { mutableStateOf(false) }
-                TextButton(onClick = { showTermsDoc = true }) {
-                    Text(stringResource(R.string.ob_terms_full))
-                }
+                DocLinkButton(stringResource(R.string.ob_terms_full)) { showTermsDoc = true }
                 if (showTermsDoc) LegalDocDialog(LegalDoc.TERMS, onDismiss = { showTermsDoc = false })
 
                 Spacer(Modifier.height(8.dp))
@@ -576,9 +620,7 @@ private fun TermsStep(
                 TermsBullet(stringResource(R.string.ob_privacy_5))
                 // The full policy, in the app's language (same viewer as Settings).
                 var showPolicy by remember { mutableStateOf(false) }
-                TextButton(onClick = { showPolicy = true }) {
-                    Text(stringResource(R.string.ob_privacy_full))
-                }
+                DocLinkButton(stringResource(R.string.ob_privacy_full)) { showPolicy = true }
                 if (showPolicy) PrivacyPolicyDialog(onDismiss = { showPolicy = false })
                 // Translations only: the English terms are the binding version.
                 val governing = stringResource(R.string.ob_terms_governing)
@@ -1147,7 +1189,7 @@ private fun StepIcon(icon: ImageVector, isDone: Boolean) {
             contentDescription = null,
             modifier = Modifier.size(52.dp),
             tint = if (isDone)
-                MaterialTheme.colorScheme.primary
+                MaterialTheme.colorScheme.onPrimaryContainer
             else
                 MaterialTheme.colorScheme.onSurfaceVariant
         )
