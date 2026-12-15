@@ -231,7 +231,7 @@
     <string name="perm_desc_notif">Мгновенно показывает предупреждения на экране</string>
     <string name="perm_desc_overlay">Дополнительно: показывает баннер-предупреждение во время мошеннических звонков</string>
     <string name="perm_desc_phone">Определяет входящие и исходящие звонки</string>
-    <string name="perm_desc_screening">Блокирует номера, о которых уже сообщали как о мошеннических, ещё до звонка</string>
+    <string name="perm_desc_screening">Показывает предупреждение, когда звонит номер, о котором уже сообщали как о мошенническом</string>
     <string name="perm_guide_msgscan">VocaGuard нужен доступ к уведомлениям, чтобы находить мошенничество в SMS, WhatsApp, Telegram, Messenger и Instagram. Включите VocaGuard на следующем экране.</string>
     <string name="perm_guide_overlay">VocaGuard нужно разрешение показываться поверх других приложений, чтобы предупреждать во время звонков. Включите «Поверх других приложений» для VocaGuard на следующем экране.</string>
     <string name="perm_guide_screening">Чтобы фильтровать входящие звонки, VocaGuard должен быть приложением по умолчанию для определения номера и спама. Выберите VocaGuard на следующем экране.</string>
@@ -326,7 +326,7 @@
     <string name="set_open_notif_access">Открыть доступ к уведомлениям</string>
     <string name="set_show_caller_names">Показывать имена звонящих</string>
     <string name="set_caller_names_body">Необязательно. Контакты используются только чтобы показать, кто звонит, — они остаются в телефоне и никуда не загружаются.</string>
-    <string name="set_screening_body">Необязательно. VocaGuard будет фильтровать входящие и блокировать номера, отмеченные как мошеннические, ещё до звонка. Защита звонков работает и без этого — это дополнительный уровень.</string>
+    <string name="set_screening_body">Необязательно. Когда звонит номер, о котором уже сообщали как о мошенническом, VocaGuard показывает предупреждение на экране во время звонка. Защита звонков работает и без этого — это дополнительный уровень.</string>
     <string name="set_screening_ask">Android попросит выбрать VocaGuard приложением для фильтрации звонков.</string>
     <string name="set_theme">Тема оформления</string>
     <string name="set_theme_body">Светлая, тёмная или как в системе.</string>

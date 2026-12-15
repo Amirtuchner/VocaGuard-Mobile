@@ -288,7 +288,7 @@
     <string name="perm_label_notif">Notifications</string>
     <string name="perm_desc_notif">Sends instant scam alerts to your screen</string>
     <string name="perm_label_screening">Call Screening</string>
-    <string name="perm_desc_screening">Blocks numbers already reported as scams, before your phone even rings</string>
+    <string name="perm_desc_screening">Warns you on screen when a number already reported as a scam calls you</string>
     <string name="perm_label_overlay">Screen Overlay</string>
     <string name="perm_desc_overlay">Extra: shows a warning banner during scam calls</string>
     <string name="perm_label_contacts">Caller Names</string>
@@ -347,7 +347,7 @@
     <string name="set_open_notif_access">Open Notification Access</string>
     <string name="set_show_caller_names">Show caller names</string>
     <string name="set_caller_names_body">Optional. Uses your contacts only to show who\'s calling — stays on your phone, never uploaded or shared.</string>
-    <string name="set_screening_body">Optional. Lets VocaGuard screen incoming calls and block numbers reported as scams before your phone rings. Your call protection works without this — it\'s an extra layer.</string>
+    <string name="set_screening_body">Optional. When a number already reported as a scam calls you, VocaGuard shows a warning on the screen while it rings. Your call protection works without this — it\'s an extra layer.</string>
     <string name="set_screening_ask">You\'ll be asked to set VocaGuard as your call-screening app.</string>
     <string name="set_theme">App Theme</string>
     <string name="set_theme_body">Choose light, dark, or follow your system setting.</string>

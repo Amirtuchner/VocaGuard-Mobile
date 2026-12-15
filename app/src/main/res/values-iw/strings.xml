@@ -230,7 +230,7 @@
     <string name="perm_desc_notif">שולח התראות הונאה מיידיות למסך</string>
     <string name="perm_desc_overlay">תוספת: מציג פס אזהרה בזמן שיחות הונאה</string>
     <string name="perm_desc_phone">מזהה שיחות נכנסות ויוצאות</string>
-    <string name="perm_desc_screening">חוסם מספרים שכבר דווחו כהונאה, עוד לפני שהטלפון מצלצל</string>
+    <string name="perm_desc_screening">מציג אזהרה על המסך כשמספר שכבר דווח כהונאה מתקשר אליך</string>
     <string name="perm_guide_msgscan">VocaGuard צריך גישה להתראות כדי לזהות הונאות בהודעות SMS, WhatsApp, Telegram, Messenger ו-Instagram. יש להפעיל את VocaGuard במסך הבא.</string>
     <string name="perm_guide_overlay">VocaGuard צריך הרשאה להופיע מעל אפליקציות אחרות כדי להציג התראות הונאה בזמן שיחות. יש להפעיל \"הצגה מעל אפליקציות אחרות\" עבור VocaGuard במסך הבא.</string>
     <string name="perm_guide_screening">כדי לסנן שיחות נכנסות, VocaGuard צריך להיות אפליקציית ברירת המחדל לזיהוי מתקשרים וספאם. יש לבחור ב-VocaGuard במסך הבא.</string>
@@ -349,7 +349,7 @@
     <string name="set_open_notif_access">פתיחת הגישה להתראות</string>
     <string name="set_show_caller_names">הצגת שמות מתקשרים</string>
     <string name="set_caller_names_body">אופציונלי. משתמש באנשי הקשר רק כדי להציג מי מתקשר – הם נשארים בטלפון, ולעולם לא מועלים או משותפים.</string>
-    <string name="set_screening_body">אופציונלי. מאפשר ל-VocaGuard לסנן שיחות נכנסות ולחסום מספרים שדווחו כהונאה עוד לפני שהטלפון מצלצל. ההגנה על השיחות עובדת גם בלי זה – זו שכבה נוספת.</string>
+    <string name="set_screening_body">אופציונלי. כשמספר שכבר דווח כהונאה מתקשר אליך, VocaGuard מציג אזהרה על המסך בזמן הצלצול. ההגנה על השיחות פועלת גם בלי זה – זו שכבה נוספת.</string>
     <string name="set_screening_ask">Android יבקש להגדיר את VocaGuard כאפליקציית סינון השיחות.</string>
     <string name="set_theme">ערכת נושא</string>
     <string name="set_theme_body">בהיר, כהה, או לפי הגדרות המערכת.</string>

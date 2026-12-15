@@ -235,7 +235,7 @@
     <string name="perm_desc_notif">يرسل تنبيهات احتيال فورية إلى الشاشة</string>
     <string name="perm_desc_overlay">إضافي: يعرض شريط تحذير أثناء مكالمات الاحتيال</string>
     <string name="perm_desc_phone">يرصد المكالمات الواردة والصادرة</string>
-    <string name="perm_desc_screening">يحظر الأرقام التي سبق الإبلاغ عنها كاحتيال، قبل أن يرنّ هاتفك</string>
+    <string name="perm_desc_screening">يعرض تحذيرًا على الشاشة عندما يتصل بك رقم سبق الإبلاغ عنه كاحتيال</string>
     <string name="perm_guide_msgscan">يحتاج VocaGuard إلى الوصول إلى الإشعارات لكشف الاحتيال في رسائل SMS وWhatsApp وTelegram وMessenger وInstagram. يُرجى تفعيل VocaGuard في الشاشة التالية.</string>
     <string name="perm_guide_overlay">يحتاج VocaGuard إلى الظهور فوق التطبيقات الأخرى لعرض تنبيهات الاحتيال أثناء المكالمات. يُرجى تفعيل \"الظهور فوق التطبيقات الأخرى\" لـ VocaGuard في الشاشة التالية.</string>
     <string name="perm_guide_screening">لفرز المكالمات الواردة، يجب تعيين VocaGuard كتطبيق افتراضي لمعرّف المتصل والرسائل المزعجة. يُرجى اختيار VocaGuard في الشاشة التالية.</string>
@@ -330,7 +330,7 @@
     <string name="set_open_notif_access">فتح الوصول إلى الإشعارات</string>
     <string name="set_show_caller_names">عرض أسماء المتصلين</string>
     <string name="set_caller_names_body">اختياري. تُستخدم جهات الاتصال فقط لعرض اسم المتصل – تبقى على هاتفك ولا تُرفع أو تُشارك أبداً.</string>
-    <string name="set_screening_body">اختياري. يتيح لـ VocaGuard فرز المكالمات الواردة وحظر الأرقام المبلَّغ عنها كاحتيال قبل أن يرنّ الهاتف. تعمل حماية المكالمات بدونه – إنه طبقة إضافية.</string>
+    <string name="set_screening_body">اختياري. عندما يتصل بك رقم سبق الإبلاغ عنه كاحتيال، يعرض VocaGuard تحذيرًا على الشاشة أثناء الرنين. تعمل حماية المكالمات بدون ذلك — إنها طبقة إضافية.</string>
     <string name="set_screening_ask">سيطلب Android تعيين VocaGuard كتطبيق فرز المكالمات.</string>
     <string name="set_theme">مظهر التطبيق</string>
     <string name="set_theme_body">فاتح أو داكن أو حسب إعداد النظام.</string>
