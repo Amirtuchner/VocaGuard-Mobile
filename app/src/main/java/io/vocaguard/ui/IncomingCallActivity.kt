@@ -274,12 +274,9 @@ class IncomingCallActivity : ComponentActivity() {
         activityAlive = true
         launchRequestedAt = 0L
 
-        // Blank the screen while the phone is held to the ear so a cheek/ear touch
-        // can't hit the on-screen controls (End, speaker, etc.) and drop the call
-        // mid-conversation. Diagnosed 2026-10-28: "mid-call disconnections" were
-        // accidental End-button taps — audio was healthy (0% loss) right up to a
-        // touch event, then the app sent a BYE. This is standard dialer behaviour.
-        acquireProximityLock()
+        // Proximity screen-off is taken when the call is ANSWERED, not here: held
+        // while ringing, a covered sensor (closed cover, pocket, face-down) kept the
+        // screen dark — the phone rang but no call screen showed (2026-12-15).
 
         val callerNumber    = intent.getStringExtra(EXTRA_CALLER_NUMBER) ?: ""
         val asteriskChannel = intent.getStringExtra(EXTRA_CHANNEL) ?: ""
@@ -340,6 +337,7 @@ class IncomingCallActivity : ComponentActivity() {
                 delay(5000)                                   // phase 1: ringing (generous for recording)
                 ringtone?.stop()
                 callActive = true                             // phase 2: answered
+                acquireProximityLock()
                 showActiveCallNotification(activeChannel, activeCallerNumber, contactName)
                 // Persistent specialUse FGS so its "Scam protection active" notification
                 // is visible during the demo (also what the Play reviewer needs to see).
@@ -619,6 +617,7 @@ class IncomingCallActivity : ComponentActivity() {
         activeChannel = channel
         activeCallerNumber = callerNumber
         callActive = true
+        acquireProximityLock()
         showActiveCallNotification(channel, callerNumber, contactName)
         // Tell the embedded SIP SDK to auto-answer the incoming INVITE,
         // then trigger Asterisk to originate the call via AMI.
@@ -638,7 +637,11 @@ class IncomingCallActivity : ComponentActivity() {
     /** Turn the screen off (and ignore touches) while the proximity sensor is covered
      *  — i.e. the phone is at the ear — so accidental face touches can't press the
      *  in-call controls. Released in onDestroy. */
+    /** Blank the screen while the phone is held to the ear so a cheek/ear touch can't
+     *  hit End / speaker (2026-10-28: "mid-call disconnections" were accidental End
+     *  taps). Standard dialer behaviour: only once the call is answered. */
     private fun acquireProximityLock() {
+        if (proximityWakeLock?.isHeld == true) return
         try {
             val pm = getSystemService(android.os.PowerManager::class.java) ?: return
             if (pm.isWakeLockLevelSupported(android.os.PowerManager.PROXIMITY_SCREEN_OFF_WAKE_LOCK)) {
