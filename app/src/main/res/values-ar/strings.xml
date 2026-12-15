@@ -563,6 +563,7 @@
     <string name="overlay_not_scam">ليس احتيالاً</string>
     <string name="msg_dangerous_link">رابط خطير من %1$s: ⁦%2$s⁩ – %3$s. يُرجى عدم فتحه.</string>
     <string name="msg_from">رسالة من %1$s: %2$s</string>
+    <string name="msg_investment_group">اشتباه باحتيال استثماري في «%1$s». العلامات: %2$s. لا ترسل أموالاً ولا تفتح حسابات يقترحونها.</string>
     <string name="msg_unknown_sender">مرسل غير معروف</string>
     <string name="msg_ch_suspicious">روابط مشبوهة</string>
     <string name="msg_suspicious_body">⁦%1$s⁩: %2$s. يُرجى عدم فتحه ما لم يكن المرسل معروفاً بالتأكيد.</string>

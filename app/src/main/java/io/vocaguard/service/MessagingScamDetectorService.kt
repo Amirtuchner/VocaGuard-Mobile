@@ -68,6 +68,13 @@ class MessagingScamDetectorService : NotificationListenerService() {
         private const val FAMILY_WINDOW_MS = 60 * 60 * 1000L
         private const val FAMILY_MAX_MESSAGES = 10
 
+        /** Investment-group check: one conversation's non-contact messages from the
+         *  last day (at most this many) are judged together. */
+        private const val INVESTMENT_WINDOW_MS = 24 * 60 * 60 * 1000L
+        private const val INVESTMENT_MAX_MESSAGES = 40
+        /** "Group name (5 messages)" / "(5 הודעות)" — WhatsApp's count suffix. */
+        private val MESSAGE_COUNT_SUFFIX = Regex("\\s*\\(\\d+[^)]*\\)\\s*$")
+
         private val WATCHED_PACKAGES = setOf(
             "com.whatsapp",
             "com.whatsapp.w4b",               // WhatsApp Business
@@ -191,6 +198,10 @@ class MessagingScamDetectorService : NotificationListenerService() {
 
         val text = extractText(sbn.notification) ?: return
 
+        // Fake investment groups: a whole conversation's recent messages from
+        // non-contacts are judged together (planted members, the "mentor", the pitch).
+        if (checkInvestmentConversation(sbn, sender, fromContact, text)) return
+
         // "Hi Mom, new number… can you transfer me…" arrives as several short
         // messages, so for unknown senders this one check looks at their recent
         // messages together (the other rules still look at one message at a time).
@@ -286,6 +297,109 @@ class MessagingScamDetectorService : NotificationListenerService() {
             phoneNumber = ""
         )
         overlayManager.show(ScamType.FAMILY_EMERGENCY, result.confidence)
+        return true
+    }
+
+    // ── Investment group (multi-message, multi-sender) ────────────────────────
+
+    /** Recent non-contact messages per conversation: key = package + chat title. Bounded. */
+    private val recentByConversation = object : LinkedHashMap<String, ArrayDeque<Pair<Long, String>>>(16, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, ArrayDeque<Pair<Long, String>>>?) =
+            size > 50
+    }
+    /** Conversations already warned about, so later messages don't re-alert. */
+    private val investmentAlerted = HashSet<String>()
+    /** Sender name → is a saved contact (contacts lookups per message add up). */
+    private val contactBySender = HashMap<String, Boolean>()
+
+    private fun isContactName(sender: String): Boolean = synchronized(contactBySender) {
+        if (contactBySender.size > 300) contactBySender.clear()
+        contactBySender.getOrPut(sender) {
+            ContactsHelper.isKnownContactByName(this, sender) || ContactsHelper.isKnownContact(this, sender)
+        }
+    }
+
+    /** Chat name: the group's title, else the notification title (sender of a private chat).
+     *  Strips "(3 messages)" and a trailing ": <sender>" so one group keeps one key. */
+    private fun conversationTitle(sbn: StatusBarNotification, sender: String): String {
+        val extras = sbn.notification.extras
+        var title = (extras.getCharSequence(Notification.EXTRA_CONVERSATION_TITLE)
+            ?: extras.getCharSequence(Notification.EXTRA_TITLE))?.toString().orEmpty()
+        title = title.replace(MESSAGE_COUNT_SUFFIX, "").trim()
+        if (sender.isNotBlank() && title.endsWith(": $sender")) title = title.removeSuffix(": $sender").trim()
+        return title
+    }
+
+    /** (time, text) of every message in the notification whose sender is not a contact.
+     *  A null sender in MessagingStyle = the user's own message: skipped. */
+    private fun nonContactMessages(
+        sbn: StatusBarNotification, sender: String, fromContact: Boolean, text: String
+    ): List<Pair<Long, String>> {
+        val now = System.currentTimeMillis()
+        val extras = sbn.notification.extras
+        val bundles = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            extras.getParcelableArray(Notification.EXTRA_MESSAGES, Bundle::class.java)
+        } else {
+            @Suppress("DEPRECATION")
+            extras.getParcelableArray(Notification.EXTRA_MESSAGES)
+        }
+        if (bundles.isNullOrEmpty()) return if (fromContact) emptyList() else listOf(now to text)
+        return bundles.mapNotNull { b ->
+            val msg = b as? Bundle ?: return@mapNotNull null
+            val body = msg.getCharSequence("text")?.toString()?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
+            val from = msg.getCharSequence("sender")?.toString()
+                ?: msgSenderPerson(msg)?.name?.toString()
+                ?: return@mapNotNull null
+            if (from.isNotBlank() && isContactName(from)) return@mapNotNull null
+            val time = msg.getLong("time", now).takeIf { it > 0 } ?: now
+            time to body
+        }
+    }
+
+    private fun msgSenderPerson(msg: Bundle): android.app.Person? =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            msg.getParcelable("sender_person", android.app.Person::class.java)
+        } else {
+            @Suppress("DEPRECATION")
+            msg.getParcelable("sender_person")
+        }
+
+    /** True if an alert was raised (the caller then skips its other checks). */
+    private fun checkInvestmentConversation(
+        sbn: StatusBarNotification, sender: String, fromContact: Boolean, text: String
+    ): Boolean {
+        val title = conversationTitle(sbn, sender)
+        if (title.isBlank()) return false
+        val key = sbn.packageName + "\u0000" + title
+        val incoming = nonContactMessages(sbn, sender, fromContact, text)
+        if (incoming.isEmpty()) return false
+        val now = System.currentTimeMillis()
+        val joined = synchronized(recentByConversation) {
+            if (key in investmentAlerted) return false
+            val q = recentByConversation.getOrPut(key) { ArrayDeque() }
+            // Apps re-post the chat notification as messages arrive; keep each text once.
+            for (m in incoming) if (q.none { it.second == m.second }) q.addLast(m)
+            q.removeAll { now - it.first > INVESTMENT_WINDOW_MS }
+            while (q.size > INVESTMENT_MAX_MESSAGES) q.removeFirst()
+            q.joinToString("\n") { it.second }
+        }
+        if (joined.isBlank()) return false
+        val result = detector.analyzeInvestmentGroup(joined)
+        if (!result.isScam) return false
+        synchronized(recentByConversation) {
+            if (!investmentAlerted.add(key)) return false
+            if (investmentAlerted.size > 200) investmentAlerted.clear()
+        }
+
+        DetectionSettings.getInstance(this).incrementMessagesFlagged()
+        Log.w(TAG, "Investment-group scam in ${sbn.packageName}: ${result.keywords}")
+        alertManager.triggerScamAlert(
+            scamType   = ScamType.INVESTMENT_SCAM,
+            transcript = ui.getString(R.string.msg_investment_group, title, result.keywords.joinToString(", ")),
+            confidence = result.confidence,
+            phoneNumber = ""
+        )
+        overlayManager.show(ScamType.INVESTMENT_SCAM, result.confidence)
         return true
     }
 

@@ -550,6 +550,7 @@
     <string name="overlay_not_scam">זו לא הונאה</string>
     <string name="msg_dangerous_link">קישור מסוכן מ-%1$s: ⁦%2$s⁩ – %3$s. אין לפתוח אותו.</string>
     <string name="msg_from">הודעה מ-%1$s: %2$s</string>
+    <string name="msg_investment_group">חשד להונאת השקעות ב„%1$s”. סימנים: %2$s. אל תעבירו כסף ואל תפתחו חשבונות שהם מציעים.</string>
     <string name="msg_unknown_sender">שולח לא מוכר</string>
     <string name="msg_ch_suspicious">קישורים חשודים</string>
     <string name="msg_suspicious_body">⁦%1$s⁩: %2$s. לא לפתוח אלא אם ברור מי שלח אותו.</string>

@@ -87,24 +87,8 @@ object FamilyScamRules {
         "реквизит", "верну", "одолж", "займи", "банковск приложен",
     )
 
-    private const val WORD = "[\\p{L}\\p{N}_]"
-    private val CYRILLIC = Regex("[\\u0400-\\u04FF]")
-    private val HEBREW_START = Regex("^[\\u05D0-\\u05EA]")
-    private val cache = java.util.concurrent.ConcurrentHashMap<String, Regex>()
-
-    private fun regexFor(kw: String): Regex = cache.getOrPut(kw) {
-        val k = kw.lowercase()
-        when {
-            CYRILLIC.containsMatchIn(k) -> keywordRegex(k)
-            // One-letter Hebrew prefix (ב מ ל ה ו כ ש ד) may be glued to the phrase.
-            HEBREW_START.containsMatchIn(k) ->
-                Regex("(?<!$WORD)[במלהוכשד]?${Regex.escape(k)}(?!$WORD)")
-            else -> Regex("(?<!$WORD)${Regex.escape(k)}(?!$WORD)", RegexOption.IGNORE_CASE)
-        }
-    }
-
     private fun firstHit(text: String, phrases: List<String>): String? =
-        phrases.firstOrNull { regexFor(it).containsMatchIn(text) }
+        firstPhraseHit(text, phrases)
 
     /** [text]: recent messages of ONE sender who is not a saved contact, joined. */
     fun analyze(text: String): DetectionResult {
@@ -128,3 +112,26 @@ object FamilyScamRules {
     private fun hit(signals: List<String>, reason: String) =
         DetectionResult(true, ScamType.FAMILY_EMERGENCY, CONFIDENCE, reason, signals)
 }
+
+// ── Phrase matching shared by the multi-message rules ─────────────────────────
+
+private const val PHRASE_WORD = "[\\p{L}\\p{N}_]"
+private val PHRASE_CYRILLIC = Regex("[\\u0400-\\u04FF]")
+private val PHRASE_HEBREW_START = Regex("^[\\u05D0-\\u05EA]")
+private val phraseCache = java.util.concurrent.ConcurrentHashMap<String, Regex>()
+
+/** Hebrew/English: whole word or phrase; one Hebrew prefix letter (ב מ ל ה ו כ ש ד)
+ *  may be glued on. Russian: word stems, as in [keywordRegex]. */
+internal fun phraseRegex(kw: String): Regex = phraseCache.getOrPut(kw) {
+    val k = kw.lowercase()
+    when {
+        PHRASE_CYRILLIC.containsMatchIn(k) -> keywordRegex(k)
+        PHRASE_HEBREW_START.containsMatchIn(k) ->
+            Regex("(?<!$PHRASE_WORD)[במלהוכשד]?${Regex.escape(k)}(?!$PHRASE_WORD)")
+        else -> Regex("(?<!$PHRASE_WORD)${Regex.escape(k)}(?!$PHRASE_WORD)", RegexOption.IGNORE_CASE)
+    }
+}
+
+/** First of [phrases] found in [text] (already lowercased), or null. */
+internal fun firstPhraseHit(text: String, phrases: List<String>): String? =
+    phrases.firstOrNull { phraseRegex(it).containsMatchIn(text) }

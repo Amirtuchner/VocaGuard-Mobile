@@ -548,6 +548,7 @@
     <string name="overlay_not_scam">Not a scam</string>
     <string name="msg_dangerous_link">Dangerous link from %1$s: %2$s — %3$s. Don\'t open it.</string>
     <string name="msg_from">Message from %1$s: %2$s</string>
+    <string name="msg_investment_group">Possible investment scam in “%1$s”. Signs: %2$s. Don\'t send money or open accounts they suggest.</string>
     <string name="msg_unknown_sender">an unknown sender</string>
     <string name="msg_ch_suspicious">Suspicious links</string>
     <string name="msg_suspicious_body">%1$s: %2$s. Don\'t open it unless you\'re sure who sent it.</string>

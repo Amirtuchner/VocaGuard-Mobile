@@ -133,6 +133,11 @@ class HybridScamDetector(private val context: Context) {
     fun analyzeFamilyMessages(recentFromSender: String): DetectionResult =
         FamilyScamRules.analyze(recentFromSender)
 
+    /** Fake investment group — [recentInConversation] = one chat's recent messages
+     *  from non-contacts, joined (the scam is spread over many messages and members). */
+    fun analyzeInvestmentGroup(recentInConversation: String): DetectionResult =
+        InvestmentGroupRules.analyze(recentInConversation)
+
     /**
      * Analyses the VICTIM's speech for scam signals (used in mic-only mode).
      *

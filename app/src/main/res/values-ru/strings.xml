@@ -551,6 +551,7 @@
     <string name="overlay_not_scam">Это не мошенничество</string>
     <string name="msg_dangerous_link">Опасная ссылка от %1$s: %2$s — %3$s. Не открывайте её.</string>
     <string name="msg_from">Сообщение от %1$s: %2$s</string>
+    <string name="msg_investment_group">Похоже на инвестиционное мошенничество в «%1$s». Признаки: %2$s. Не переводите деньги и не открывайте счета по их советам.</string>
     <string name="msg_unknown_sender">неизвестного отправителя</string>
     <string name="msg_ch_suspicious">Подозрительные ссылки</string>
     <string name="msg_suspicious_body">%1$s: %2$s. Не открывайте, если не уверены, кто её прислал.</string>
