@@ -125,11 +125,14 @@
     <string name="ob_perm_blocked">Android לא ישאל שוב. בהגדרות יש להיכנס ל\"הרשאות\", לאשר טלפון, מיקרופון והתראות, ולחזור לכאן.</string>
     <string name="perm_allowed">מאושר</string>
     <string name="perm_guide_title">מאשרים בהגדרות הטלפון</string>
-    <string name="perm_guide_body">אנדרואיד שואל רק פעמיים, ולכן צריך לאשר את זה בהגדרות הטלפון:\n1. לוחצים על „פתיחת ההגדרות”.\n2. לוחצים על „הרשאות”.\n3. לוחצים על %1$s ובוחרים „אישור” (למיקרופון: „לאשר רק כשהאפליקציה בשימוש”).\n4. חוזרים ל-VocaGuard. המסך הזה יתעדכן לבד.</string>
+    <string name="perm_guide_body">אנדרואיד שואל רק פעמיים, ולכן מאשרים בעמוד של VocaGuard בהגדרות הטלפון (הוא נפתח לבד):\n1. לוחצים על „הרשאות”.\n2. לוחצים על %1$s ובוחרים „אישור” (למיקרופון: „לאשר רק כשהאפליקציה בשימוש”).\n3. חוזרים ל-VocaGuard. המסך הזה יתעדכן לבד.</string>
     <string name="perm_guide_open">פתיחת ההגדרות</string>
     <string name="perm_change">שינוי הרשאות</string>
     <string name="perm_guide_each">כל הרשאה שמופיעה תחת „לא מאושרות”</string>
     <string name="perm_guide_any">ההרשאה שרוצים לשנות</string>
+    <string name="perm_again_title">אנדרואיד ישאל פעם אחרונה</string>
+    <string name="perm_again_body">בלי %1$s, VocaGuard לא יכול להגן על השיחות שלך. אנדרואיד ישאל רק עוד פעם אחת, אז כשהוא שואל, בחרו „אישור” (למיקרופון: „כשהאפליקציה בשימוש”).</string>
+    <string name="perm_again_ok">המשך</string>
     <string name="perm_sys_phone">„טלפון”</string>
     <string name="perm_sys_mic">„מיקרופון”</string>
     <string name="perm_sys_notif">„התראות”</string>

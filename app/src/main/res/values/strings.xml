@@ -149,11 +149,14 @@
     <string name="ob_perm_blocked">Android won\'t ask again. In settings, tap Permissions and allow Phone, Microphone and Notifications, then come back.</string>
     <string name="perm_allowed">Allowed</string>
     <string name="perm_guide_title">Allow it in your phone\'s settings</string>
-    <string name="perm_guide_body">Android only asks twice, so this has to be allowed in the phone\'s settings:\n1. Tap “Open settings”.\n2. Tap “Permissions”.\n3. Tap %1$s and choose “Allow” (for the microphone: “Allow only while using the app”).\n4. Come back to VocaGuard. This screen updates by itself.</string>
+    <string name="perm_guide_body">Android only asks twice, so this is allowed on VocaGuard\'s page in the phone\'s settings (it opens by itself):\n1. Tap “Permissions”.\n2. Tap %1$s and choose “Allow” (for the microphone: “Allow only while using the app”).\n3. Come back to VocaGuard. This screen updates by itself.</string>
     <string name="perm_guide_open">Open settings</string>
     <string name="perm_change">Change permissions</string>
     <string name="perm_guide_each">each one listed under “Not allowed”</string>
     <string name="perm_guide_any">the permission you want to change</string>
+    <string name="perm_again_title">Android will ask one last time</string>
+    <string name="perm_again_body">Without %1$s, VocaGuard can\'t protect your calls. Android asks only once more, so when it does, choose “Allow” (for the microphone: “While using the app”).</string>
+    <string name="perm_again_ok">Continue</string>
     <string name="perm_sys_phone">“Phone”</string>
     <string name="perm_sys_mic">“Microphone”</string>
     <string name="perm_sys_notif">“Notifications”</string>

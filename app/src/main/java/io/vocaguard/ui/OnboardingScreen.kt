@@ -152,8 +152,10 @@ private fun OnboardingContent(
         req.any { permStatuses[it] != PermStatus.GRANTED } &&
             req.none { permStatuses[it] == PermStatus.ASK }
     }
-    // Text for the guide dialog's step 3 ("tap %s"); null = closed.
-    var permGuideName by remember { mutableStateOf<String?>(null) }
+    // Settings steps shown on the screen itself (step 3's "tap %s"); null = hidden.
+    var permStepsName by remember { mutableStateOf<String?>(null) }
+    // "Android will ask one last time" before the second (final) system popup.
+    var lastChanceGroups by remember { mutableStateOf<List<PermGroup>?>(null) }
     val permissionsLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
     ) {
@@ -269,42 +271,60 @@ private fun OnboardingContent(
     val groupNames = PermGroup.entries.associateWith { stringResource(it.sysName) }
     /** Ask Android for [groups] (those it will still ask for); READ_PHONE_NUMBERS
      *  (optional) rides along with Phone to cross-check the detected number. */
-    fun askFor(groups: List<PermGroup>) {
+    fun launchAsk(groups: List<PermGroup>) {
         val perms = groups.filter { permStatuses[it] == PermStatus.ASK }
             .flatMap { it.perms }.filter { !isPermGranted(context, it) }.toMutableList()
         if (PermGroup.PHONE in groups) perms += android.Manifest.permission.READ_PHONE_NUMBERS
         markPermsAsked(context, perms)
         permissionsLauncher.launch(perms.toTypedArray())
     }
+    /** Android's popup — but if a required permission was refused once already, this
+     *  is Android's LAST ask: explain first, so it isn't refused for good by accident. */
+    fun askFor(groups: List<PermGroup>) {
+        val asked = askedPerms(context)
+        val refusedOnce = groups.filter { g ->
+            g.required && permStatuses[g] == PermStatus.ASK &&
+                g.perms.any { !isPermGranted(context, it) && it in asked }
+        }
+        if (refusedOnce.isNotEmpty()) lastChanceGroups = groups else launchAsk(groups)
+    }
+    fun openAppSettings() {
+        try {
+            context.startActivity(
+                Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                    Uri.fromParts("package", context.packageName, null))
+            )
+        } catch (_: Exception) { }
+    }
+    // Blocked → straight to the app's settings page; the steps stay on the setup
+    // screen for when the user comes back (no extra popup on the way).
     val requestPerms: () -> Unit = {
-        if (permsBlocked) permGuideName = guideEach
+        if (permsBlocked) { permStepsName = guideEach; openAppSettings() }
         else askFor(PermGroup.entries.toList())   // Contacts optional: refusing it doesn't block setup
     }
     val onPermRow: (PermGroup) -> Unit = { g ->
         when (permStatuses[g]) {
             PermStatus.ASK     -> askFor(listOf(g))
-            PermStatus.BLOCKED -> permGuideName = groupNames[g]
+            PermStatus.BLOCKED -> { permStepsName = groupNames[g]; openAppSettings() }
             else               -> {}
         }
     }
-    permGuideName?.let { name ->
+    lastChanceGroups?.let { groups ->
+        val names = groups.filter { g ->
+            g.required && permStatuses[g] == PermStatus.ASK
+        }.joinToString(", ") { groupNames[it].orEmpty() }
         AlertDialog(
-            onDismissRequest = { permGuideName = null },
-            icon = { Icon(Icons.Default.Settings, contentDescription = null) },
-            title = { Text(stringResource(R.string.perm_guide_title)) },
-            text = { Text(stringResource(R.string.perm_guide_body, name)) },
+            onDismissRequest = { lastChanceGroups = null },
+            icon = { Icon(Icons.Default.Warning, contentDescription = null) },
+            title = { Text(stringResource(R.string.perm_again_title)) },
+            text = { Text(stringResource(R.string.perm_again_body, names)) },
             confirmButton = {
-                Button(onClick = {
-                    permGuideName = null
-                    context.startActivity(
-                        Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                            Uri.fromParts("package", context.packageName, null))
-                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                    )
-                }) { Text(stringResource(R.string.perm_guide_open)) }
+                Button(onClick = { lastChanceGroups = null; launchAsk(groups) }) {
+                    Text(stringResource(R.string.perm_again_ok))
+                }
             },
             dismissButton = {
-                TextButton(onClick = { permGuideName = null }) { Text(stringResource(R.string.common_cancel)) }
+                TextButton(onClick = { lastChanceGroups = null }) { Text(stringResource(R.string.common_cancel)) }
             }
         )
     }
@@ -358,7 +378,10 @@ private fun OnboardingContent(
                     onAllow       = requestPerms,
                     statuses      = permStatuses,
                     onPermRow     = onPermRow,
-                    onChangePermissions = { permGuideName = guideAny },
+                    onChangePermissions = { permStepsName = guideAny; openAppSettings() },
+                    // Hide the steps once what they were for is allowed.
+                    settingsSteps = permStepsName?.takeIf { it == guideAny || missingPerms.isNotEmpty() ||
+                        permStatuses.values.any { s -> s == PermStatus.BLOCKED } },
                     fullScreenOk  = fullScreenOk,
                     batteryOk     = batteryUnrestricted,
                     onAllowBattery = enableBattery,
@@ -1089,6 +1112,7 @@ private fun PermissionsStep(
     statuses: Map<PermGroup, PermStatus>,
     onPermRow: (PermGroup) -> Unit,
     onChangePermissions: () -> Unit,
+    settingsSteps: String?,
     fullScreenOk: Boolean,
     onAllowFullScreen: () -> Unit,
     batteryOk: Boolean,
@@ -1162,6 +1186,26 @@ private fun PermissionsStep(
             Text(stringResource(R.string.common_done), style = MaterialTheme.typography.bodyMedium,
                 fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
         }
+        // How to allow it in the phone's settings, kept on screen for when the user
+        // comes back from the settings page.
+        if (settingsSteps != null) Surface(
+            modifier = Modifier.fillMaxWidth(),
+            color = MaterialTheme.colorScheme.surface,
+            shape = MaterialTheme.shapes.medium,
+            border = cardBorder()
+        ) {
+            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Default.Settings, contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(R.string.perm_guide_title),
+                        style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                }
+                Text(stringResource(R.string.perm_guide_body, settingsSteps),
+                    style = MaterialTheme.typography.bodyMedium)
+            }
+        }
         // Always there: to fix a wrong choice (e.g. microphone "Only this time"), even
         // after everything shows as allowed.
         TextButton(onClick = onChangePermissions, modifier = Modifier.fillMaxWidth()) {
@@ -1233,9 +1277,12 @@ private fun markPermsAsked(context: android.content.Context, perms: List<String>
     prefs.edit().putStringSet("asked", (prefs.getStringSet("asked", emptySet()) ?: emptySet()) + perms).apply()
 }
 
-private fun permStatuses(context: android.content.Context): Map<PermGroup, PermStatus> {
-    val asked = context.getSharedPreferences(PERM_PREFS, android.content.Context.MODE_PRIVATE)
+private fun askedPerms(context: android.content.Context): Set<String> =
+    context.getSharedPreferences(PERM_PREFS, android.content.Context.MODE_PRIVATE)
         .getStringSet("asked", emptySet()) ?: emptySet()
+
+private fun permStatuses(context: android.content.Context): Map<PermGroup, PermStatus> {
+    val asked = askedPerms(context)
     val act = context as? android.app.Activity
     return PermGroup.entries.associateWith { g ->
         val missing = g.perms.filter { !isPermGranted(context, it) }

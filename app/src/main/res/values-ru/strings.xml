@@ -124,11 +124,14 @@
     <string name="ob_perm_blocked">Android больше не будет спрашивать. В настройках откройте «Разрешения», разрешите Телефон, Микрофон и Уведомления, затем вернитесь.</string>
     <string name="perm_allowed">Разрешено</string>
     <string name="perm_guide_title">Разрешите в настройках телефона</string>
-    <string name="perm_guide_body">Android спрашивает только дважды, поэтому разрешение нужно включить в настройках телефона:\n1. Нажмите «Открыть настройки».\n2. Нажмите «Разрешения».\n3. Нажмите %1$s и выберите «Разрешить» (для микрофона: «Разрешить только во время использования»).\n4. Вернитесь в VocaGuard. Этот экран обновится сам.</string>
+    <string name="perm_guide_body">Android спрашивает только дважды, поэтому разрешение включается на странице VocaGuard в настройках телефона (она открывается сама):\n1. Нажмите «Разрешения».\n2. Нажмите %1$s и выберите «Разрешить» (для микрофона: «Разрешить только во время использования»).\n3. Вернитесь в VocaGuard. Этот экран обновится сам.</string>
     <string name="perm_guide_open">Открыть настройки</string>
     <string name="perm_change">Изменить разрешения</string>
     <string name="perm_guide_each">каждое разрешение в списке «Не разрешено»</string>
     <string name="perm_guide_any">разрешение, которое хотите изменить</string>
+    <string name="perm_again_title">Android спросит в последний раз</string>
+    <string name="perm_again_body">Без разрешения %1$s VocaGuard не сможет защищать ваши звонки. Android спросит только ещё один раз, поэтому выберите «Разрешить» (для микрофона: «Только во время использования приложения»).</string>
+    <string name="perm_again_ok">Продолжить</string>
     <string name="perm_sys_phone">«Телефон»</string>
     <string name="perm_sys_mic">«Микрофон»</string>
     <string name="perm_sys_notif">«Уведомления»</string>

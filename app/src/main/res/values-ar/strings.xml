@@ -124,11 +124,14 @@
     <string name="ob_perm_blocked">لن يسأل Android مرة أخرى. في الإعدادات يُرجى فتح \"الأذونات\" والسماح بالهاتف والميكروفون والإشعارات، ثم العودة إلى هنا.</string>
     <string name="perm_allowed">مسموح</string>
     <string name="perm_guide_title">اسمح بذلك من إعدادات الهاتف</string>
-    <string name="perm_guide_body">يسأل أندرويد مرتين فقط، لذا يجب السماح بذلك من إعدادات الهاتف:\n1. اضغط على «فتح الإعدادات».\n2. اضغط على «الأذونات».\n3. اضغط على %1$s واختر «السماح» (للميكروفون: «السماح فقط أثناء استخدام التطبيق»).\n4. عد إلى VocaGuard. ستتحدّث هذه الشاشة تلقائيًا.</string>
+    <string name="perm_guide_body">يسأل أندرويد مرتين فقط، لذا يتم السماح من صفحة VocaGuard في إعدادات الهاتف (تُفتح تلقائيًا):\n1. اضغط على «الأذونات».\n2. اضغط على %1$s واختر «السماح» (للميكروفون: «السماح فقط أثناء استخدام التطبيق»).\n3. عد إلى VocaGuard. ستتحدّث هذه الشاشة تلقائيًا.</string>
     <string name="perm_guide_open">فتح الإعدادات</string>
     <string name="perm_change">تغيير الأذونات</string>
     <string name="perm_guide_each">كل إذن مُدرج تحت «غير مسموح»</string>
     <string name="perm_guide_any">الإذن الذي تريد تغييره</string>
+    <string name="perm_again_title">سيسأل أندرويد للمرة الأخيرة</string>
+    <string name="perm_again_body">بدون %1$s لا يستطيع VocaGuard حماية مكالماتك. سيسأل أندرويد مرة واحدة فقط بعد، لذا عندما يسأل اختر «السماح» (للميكروفون: «أثناء استخدام التطبيق»).</string>
+    <string name="perm_again_ok">متابعة</string>
     <string name="perm_sys_phone">«الهاتف»</string>
     <string name="perm_sys_mic">«الميكروفون»</string>
     <string name="perm_sys_notif">«الإشعارات»</string>
