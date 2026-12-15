@@ -965,19 +965,29 @@ fun PermissionItem(name: String, granted: Boolean, onClick: (() -> Unit)? = null
                         )
                     }
                 }
-                Text(
-                    text = when {
-                        granted && optional -> description + " · " + stringResource(R.string.home_tap_turn_off)
-                        granted       -> description
-                        optional      -> stringResource(R.string.home_tap_turn_on)
-                        else          -> stringResource(R.string.home_tap_enable)
-                    },
+                // What it's for — shown on or off (an off row used to say only "Tap to
+                // turn on", so e.g. Call Screening gave no hint what it does, 2026-12-15).
+                if (description.isNotBlank()) Text(
+                    text = description,
                     style = MaterialTheme.typography.bodySmall,
+                    color = if (granted) MaterialTheme.colorScheme.onSecondaryContainer
+                            else MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                val hint = when {
+                    granted && optional -> stringResource(R.string.home_tap_turn_off)
+                    granted       -> null
+                    optional      -> stringResource(R.string.home_tap_turn_on)
+                    else          -> stringResource(R.string.home_tap_enable)
+                }
+                if (hint != null) Text(
+                    text = hint,
+                    style = MaterialTheme.typography.bodySmall,
+                    fontWeight = FontWeight.SemiBold,
                     // Only a missing REQUIRED permission is an error (red). An off
                     // optional one is a neutral choice, not a fault.
                     color = when {
                         granted  -> MaterialTheme.colorScheme.onSecondaryContainer
-                        optional -> MaterialTheme.colorScheme.onSurfaceVariant
+                        optional -> MaterialTheme.colorScheme.primary
                         else     -> MaterialTheme.colorScheme.error
                     }
                 )

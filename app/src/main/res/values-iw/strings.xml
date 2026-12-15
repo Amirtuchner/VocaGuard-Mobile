@@ -230,7 +230,7 @@
     <string name="perm_desc_notif">שולח התראות הונאה מיידיות למסך</string>
     <string name="perm_desc_overlay">תוספת: מציג פס אזהרה בזמן שיחות הונאה</string>
     <string name="perm_desc_phone">מזהה שיחות נכנסות ויוצאות</string>
-    <string name="perm_desc_screening">תוספת: חוסם מספרי הונאה ידועים עוד לפני שהטלפון מצלצל</string>
+    <string name="perm_desc_screening">חוסם מספרים שכבר דווחו כהונאה, עוד לפני שהטלפון מצלצל</string>
     <string name="perm_guide_msgscan">VocaGuard צריך גישה להתראות כדי לזהות הונאות בהודעות SMS, WhatsApp, Telegram, Messenger ו-Instagram. יש להפעיל את VocaGuard במסך הבא.</string>
     <string name="perm_guide_overlay">VocaGuard צריך הרשאה להופיע מעל אפליקציות אחרות כדי להציג התראות הונאה בזמן שיחות. יש להפעיל \"הצגה מעל אפליקציות אחרות\" עבור VocaGuard במסך הבא.</string>
     <string name="perm_guide_screening">כדי לסנן שיחות נכנסות, VocaGuard צריך להיות אפליקציית ברירת המחדל לזיהוי מתקשרים וספאם. יש לבחור ב-VocaGuard במסך הבא.</string>

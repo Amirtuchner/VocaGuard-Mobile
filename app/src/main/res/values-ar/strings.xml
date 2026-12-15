@@ -235,7 +235,7 @@
     <string name="perm_desc_notif">يرسل تنبيهات احتيال فورية إلى الشاشة</string>
     <string name="perm_desc_overlay">إضافي: يعرض شريط تحذير أثناء مكالمات الاحتيال</string>
     <string name="perm_desc_phone">يرصد المكالمات الواردة والصادرة</string>
-    <string name="perm_desc_screening">إضافي: يحظر أرقام الاحتيال المعروفة قبل أن يرنّ الهاتف</string>
+    <string name="perm_desc_screening">يحظر الأرقام التي سبق الإبلاغ عنها كاحتيال، قبل أن يرنّ هاتفك</string>
     <string name="perm_guide_msgscan">يحتاج VocaGuard إلى الوصول إلى الإشعارات لكشف الاحتيال في رسائل SMS وWhatsApp وTelegram وMessenger وInstagram. يُرجى تفعيل VocaGuard في الشاشة التالية.</string>
     <string name="perm_guide_overlay">يحتاج VocaGuard إلى الظهور فوق التطبيقات الأخرى لعرض تنبيهات الاحتيال أثناء المكالمات. يُرجى تفعيل \"الظهور فوق التطبيقات الأخرى\" لـ VocaGuard في الشاشة التالية.</string>
     <string name="perm_guide_screening">لفرز المكالمات الواردة، يجب تعيين VocaGuard كتطبيق افتراضي لمعرّف المتصل والرسائل المزعجة. يُرجى اختيار VocaGuard في الشاشة التالية.</string>

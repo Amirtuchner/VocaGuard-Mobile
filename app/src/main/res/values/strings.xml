@@ -288,7 +288,7 @@
     <string name="perm_label_notif">Notifications</string>
     <string name="perm_desc_notif">Sends instant scam alerts to your screen</string>
     <string name="perm_label_screening">Call Screening</string>
-    <string name="perm_desc_screening">Extra: blocks known scam numbers before your phone rings</string>
+    <string name="perm_desc_screening">Blocks numbers already reported as scams, before your phone even rings</string>
     <string name="perm_label_overlay">Screen Overlay</string>
     <string name="perm_desc_overlay">Extra: shows a warning banner during scam calls</string>
     <string name="perm_label_contacts">Caller Names</string>

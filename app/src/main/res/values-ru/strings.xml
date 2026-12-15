@@ -231,7 +231,7 @@
     <string name="perm_desc_notif">Мгновенно показывает предупреждения на экране</string>
     <string name="perm_desc_overlay">Дополнительно: показывает баннер-предупреждение во время мошеннических звонков</string>
     <string name="perm_desc_phone">Определяет входящие и исходящие звонки</string>
-    <string name="perm_desc_screening">Дополнительно: блокирует известные мошеннические номера ещё до звонка</string>
+    <string name="perm_desc_screening">Блокирует номера, о которых уже сообщали как о мошеннических, ещё до звонка</string>
     <string name="perm_guide_msgscan">VocaGuard нужен доступ к уведомлениям, чтобы находить мошенничество в SMS, WhatsApp, Telegram, Messenger и Instagram. Включите VocaGuard на следующем экране.</string>
     <string name="perm_guide_overlay">VocaGuard нужно разрешение показываться поверх других приложений, чтобы предупреждать во время звонков. Включите «Поверх других приложений» для VocaGuard на следующем экране.</string>
     <string name="perm_guide_screening">Чтобы фильтровать входящие звонки, VocaGuard должен быть приложением по умолчанию для определения номера и спама. Выберите VocaGuard на следующем экране.</string>
