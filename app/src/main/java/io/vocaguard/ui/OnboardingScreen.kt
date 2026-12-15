@@ -18,6 +18,7 @@ import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.ui.text.withStyle
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -763,7 +764,11 @@ private fun RegistrationStep(
     val busy = isRegistering || isDetecting
     // Manual entry only once automatic detection has failed (or a typed number needs
     // fixing): the detection call is reliable and proves the number, typing isn't.
-    val showManual = detectionFailed || phoneWarning != null
+    // "Not your number?" means detection found the wrong one (other SIM, a number the
+    // user doesn't want protected): detecting again would find it again, so go
+    // straight to typing (2026-12-15 user report).
+    var wantsManual by rememberSaveable { mutableStateOf(false) }
+    val showManual = detectionFailed || phoneWarning != null || wantsManual
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(16.dp)
@@ -834,7 +839,9 @@ private fun RegistrationStep(
             }
         }
         // Primary one-tap CTA: detect number → register → enable forwarding.
-        Button(
+        // Hidden while the user is typing a number themselves (it would detect the
+        // number they just said is wrong); a small link below brings it back.
+        if (!(wantsManual && !isRegistered)) Button(
             onClick = onActivate,
             enabled = !busy && !isRegistered,
             modifier = Modifier.fillMaxWidth()
@@ -857,7 +864,7 @@ private fun RegistrationStep(
         if (!isRegistered) {
             if (showManual) {
                 Text(
-                    text = stringResource(R.string.ob_manual_hint),
+                    text = stringResource(if (wantsManual) R.string.ob_manual_hint_direct else R.string.ob_manual_hint),
                     style = MaterialTheme.typography.bodyMedium,
                     textAlign = TextAlign.Center
                 )
@@ -874,11 +881,21 @@ private fun RegistrationStep(
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
-                OutlinedButton(
-                    onClick = if (phoneWarning != null) onRegisterAnyway else onRegister,
-                    enabled = !busy && phoneInput.isNotBlank(),
-                    modifier = Modifier.fillMaxWidth()
-                ) { Text(if (phoneWarning != null) stringResource(R.string.ob_use_anyway) else stringResource(R.string.ob_text_me_code)) }
+                val submitLabel = if (phoneWarning != null) stringResource(R.string.ob_use_anyway)
+                                  else stringResource(R.string.ob_text_me_code)
+                val onSubmit = if (phoneWarning != null) onRegisterAnyway else onRegister
+                if (wantsManual) {
+                    // The main action on this screen now: a filled button.
+                    Button(onClick = onSubmit, enabled = !busy && phoneInput.isNotBlank(),
+                        modifier = Modifier.fillMaxWidth()) { Text(submitLabel) }
+                    TextButton(onClick = { wantsManual = false }, enabled = !busy,
+                        modifier = Modifier.fillMaxWidth()) {
+                        Text(stringResource(R.string.ob_detect_auto))
+                    }
+                } else {
+                    OutlinedButton(onClick = onSubmit, enabled = !busy && phoneInput.isNotBlank(),
+                        modifier = Modifier.fillMaxWidth()) { Text(submitLabel) }
+                }
             }
         } else {
             // Registered. Show WHICH number, so a wrong one (other SIM, typo) is
@@ -916,7 +933,10 @@ private fun RegistrationStep(
                 }
             }
             // Was a small "Change number" text link that older users missed.
-            DocLinkButton(stringResource(R.string.ob_not_your_number), Icons.Default.Edit, onChangeNumber)
+            DocLinkButton(stringResource(R.string.ob_not_your_number), Icons.Default.Edit) {
+                wantsManual = true
+                onChangeNumber()
+            }
         }
         }
         if (status.isNotEmpty()) {

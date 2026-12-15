@@ -604,6 +604,8 @@
     <string name="ob_sim_label">סים %1$d – %2$s</string>
     <string name="ob_sim_mismatch">הסים מדווח על המספר %1$s. אם זה המספר שברצונך להגן עליו, לחצו על הכפתור למטה כדי לשנות.</string>
     <string name="ob_not_your_number">זה לא המספר שלך? לחצו כאן כדי לשנות</string>
+    <string name="ob_manual_hint_direct">הזינו את המספר שברצונכם להגן עליו. נשלח אליו קוד ב-SMS לאישור.</string>
+    <string name="ob_detect_auto">לזהות את המספר שלי אוטומטית</string>
     <string name="call_suspicious_spread">⚠ מתקשר חשוד: המספר הזה התקשר היום לאנשים רבים. ייתכן שמדובר בהונאה.</string>
     <string name="notif_ch_checked">בדיקות שיחות</string>
     <string name="call_checked_title">✓ השיחה נבדקה</string>

@@ -602,6 +602,8 @@
     <string name="ob_sim_label">SIM %1$d – %2$s</string>
     <string name="ob_sim_mismatch">Your SIM reports the number %1$s. If that\'s the number you want to protect, tap the button below to change it.</string>
     <string name="ob_not_your_number">Not your number? Tap here to change it</string>
+    <string name="ob_manual_hint_direct">Enter the number you want to protect. We\'ll text it a code to confirm.</string>
+    <string name="ob_detect_auto">Find my number automatically instead</string>
     <string name="call_suspicious_spread">⚠ Suspicious caller: this number has called many people today. It may be a scam.</string>
     <string name="notif_ch_checked">Call checks</string>
     <string name="call_checked_title">✓ Call checked</string>

@@ -605,6 +605,8 @@
     <string name="ob_sim_label">SIM %1$d – %2$s</string>
     <string name="ob_sim_mismatch">SIM-карта сообщает номер %1$s. Если вы хотите защитить этот номер, нажмите кнопку ниже, чтобы изменить его.</string>
     <string name="ob_not_your_number">Это не ваш номер? Нажмите здесь, чтобы изменить</string>
+    <string name="ob_manual_hint_direct">Введите номер, который хотите защитить. Мы отправим на него код по SMS для подтверждения.</string>
+    <string name="ob_detect_auto">Определить мой номер автоматически</string>
     <string name="call_suspicious_spread">⚠ Подозрительный звонок: этот номер сегодня звонил многим людям. Возможно, это мошенники.</string>
     <string name="notif_ch_checked">Проверка звонков</string>
     <string name="call_checked_title">✓ Звонок проверен</string>
