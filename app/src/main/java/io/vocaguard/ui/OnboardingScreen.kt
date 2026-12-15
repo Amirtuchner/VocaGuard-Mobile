@@ -101,7 +101,11 @@ private fun cardBorder() = androidx.compose.foundation.BorderStroke(1.5.dp, Mate
 /** "Read the full terms / privacy policy": a bordered button with bold dark text
  *  and an open icon, so it stands out from the card (was blue text on pale blue). */
 @Composable
-private fun DocLinkButton(text: String, onClick: () -> Unit) {
+private fun DocLinkButton(
+    text: String,
+    icon: ImageVector = Icons.Default.Description,
+    onClick: () -> Unit
+) {
     OutlinedButton(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
@@ -111,7 +115,7 @@ private fun DocLinkButton(text: String, onClick: () -> Unit) {
             contentColor = MaterialTheme.colorScheme.primary
         )
     ) {
-        Icon(Icons.Default.Description, contentDescription = null, modifier = Modifier.size(20.dp))
+        Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp))
         Spacer(Modifier.width(8.dp))
         Text(
             text,
@@ -911,9 +915,8 @@ private fun RegistrationStep(
                     Text(stringResource(R.string.ob_turn_on_forwarding))
                 }
             }
-            TextButton(onClick = onChangeNumber, modifier = Modifier.fillMaxWidth()) {
-                Text(stringResource(R.string.common_change_number))
-            }
+            // Was a small "Change number" text link that older users missed.
+            DocLinkButton(stringResource(R.string.ob_not_your_number), Icons.Default.Edit, onChangeNumber)
         }
         }
         if (status.isNotEmpty()) {
