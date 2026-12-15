@@ -174,7 +174,7 @@
     <string name="ob_text_me_code">إرسال رمز عبر SMS</string>
     <string name="ob_try_detect_again">إعادة محاولة التعرّف</string>
     <string name="ob_turn_on_forwarding">تفعيل تحويل المكالمات</string>
-    <string name="ob_uninstall_tip">لإزالة VocaGuard لاحقاً، يُرجى استخدام \"إزالة VocaGuard\" في الإعدادات. سيعيد ذلك مكالماتك إلى وضعها الطبيعي تلقائياً. (الإزالة بطريقة أخرى؟ يُرجى طلب ⁦%1$s⁩ أولاً.)</string>
+    <string name="ob_uninstall_tip">لإزالة VocaGuard لاحقاً، يُرجى استخدام \"إزالة VocaGuard\" في شاشة إعدادات التطبيق. سيعيد ذلك مكالماتك إلى وضعها الطبيعي تلقائياً. (الإزالة بطريقة أخرى؟ يُرجى طلب ⁦%1$s⁩ أولاً.)</string>
     <string name="ob_important_notice">إشعار مهم</string>
     <string name="ob_use_anyway">استخدام هذا الرقم على أي حال</string>
     <string name="ob_welcome_body">يستمع VocaGuard إلى المكالمات من الأرقام غير المعروفة وينبّهك فور اكتشاف احتيال.</string>

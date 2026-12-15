@@ -175,7 +175,7 @@
     <string name="ob_text_me_code">שליחת קוד ב-SMS</string>
     <string name="ob_try_detect_again">לנסות לזהות שוב</string>
     <string name="ob_turn_on_forwarding">הפעלת הפניית שיחות</string>
-    <string name="ob_uninstall_tip">כדי להסיר את VocaGuard בעתיד, יש להשתמש באפשרות \"הסרת VocaGuard\" בהגדרות. כך השיחות יחזרו לפעול כרגיל באופן אוטומטי. (מסירים בדרך אחרת? יש לחייג קודם ⁦%1$s⁩.)</string>
+    <string name="ob_uninstall_tip">כדי להסיר את VocaGuard בעתיד, יש להשתמש באפשרות \"הסרת VocaGuard\" במסך ההגדרות של האפליקציה. כך השיחות יחזרו לפעול כרגיל באופן אוטומטי. (מסירים בדרך אחרת? יש לחייג קודם ⁦%1$s⁩.)</string>
     <string name="ob_important_notice">הודעה חשובה</string>
     <string name="ob_use_anyway">להשתמש במספר הזה בכל זאת</string>
     <string name="ob_welcome_body">VocaGuard מאזין לשיחות ממספרים לא מוכרים ומזהיר אותך ברגע שהוא מזהה הונאה.</string>

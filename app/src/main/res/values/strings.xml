@@ -135,7 +135,7 @@
     <string name="ob_optional_extra">Optional — for even stronger protection:</string>
     <string name="ob_block_known">Block known scam numbers</string>
     <string name="ob_later_in_settings">You can turn these on later in Settings.</string>
-    <string name="ob_uninstall_tip">To remove VocaGuard later, use Settings → Uninstall VocaGuard. It switches your calls back to normal for you. (Removing it another way? Dial %1$s first.)</string>
+    <string name="ob_uninstall_tip">To remove VocaGuard later, use “Uninstall VocaGuard” in the app\'s settings screen. It switches your calls back to normal for you. (Removing it another way? Dial %1$s first.)</string>
     <string name="ob_important_notice">Important notice</string>
     <string name="ob_perm_title">Let VocaGuard handle your calls</string>
     <string name="ob_perm_intro">Android will ask you to allow a few things. Here\'s why:</string>
