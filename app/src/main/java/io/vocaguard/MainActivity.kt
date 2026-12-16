@@ -67,6 +67,8 @@ class MainActivity : ComponentActivity() {
          *  before dialing the forwarding code: Android silently drops activity starts
          *  (ACTION_CALL included) made while the app is in the background. */
         val isInForeground = kotlinx.coroutines.flow.MutableStateFlow(false)
+        /** Open on the History tab (missed-call notification). */
+        const val EXTRA_OPEN_HISTORY = "open_history"
     }
 
     override fun attachBaseContext(newBase: android.content.Context) {
@@ -243,7 +245,8 @@ class MainActivity : ComponentActivity() {
      * - Scam-alert notification extra → History tab (index 1)
      */
     private fun applyIntentTab(intent: Intent?) {
-        if (intent?.getStringExtra("scam_type") != null) {
+        if (intent?.getStringExtra("scam_type") != null ||
+            intent?.getBooleanExtra(EXTRA_OPEN_HISTORY, false) == true) {
             selectedTab.value = 1  // History tab
         }
         // "3 days left in your trial" notification → the subscription offer.

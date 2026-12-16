@@ -94,6 +94,11 @@
     <string name="notif_from">От: %1$s</string>
     <string name="notif_incoming_text">Входящий звонок · под защитой VocaGuard</string>
     <string name="notif_missed">Пропущенный звонок</string>
+    <string name="notif_missed_from">Пропущенный звонок: %1$s</string>
+    <string name="notif_missed_tap">Нажмите, чтобы открыть журнал звонков VocaGuard</string>
+    <string name="notif_missed_scam_title">Пропущенный звонок – подозрение на мошенничество</string>
+    <string name="notif_missed_scam_text">Номер %1$s подозревается в мошенничестве. Не перезванивайте на него.</string>
+    <string name="notif_call_back">Перезвонить</string>
     <string name="notif_monitoring">VocaGuard: проверка звонка</string>
     <string name="notif_number_detected">Номер определён ✓</string>
     <string name="notif_tap_finish">Нажмите, чтобы завершить настройку.</string>

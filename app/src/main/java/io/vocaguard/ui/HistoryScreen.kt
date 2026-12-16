@@ -497,7 +497,8 @@ fun TranscriptCard(
     }
 
     fun placeCall() {
-        val tel = Uri.fromParts("tel", transcript.phoneNumber, null)
+        // Server numbers are bare "972…" digits — not dialable without the "+".
+        val tel = Uri.fromParts("tel", io.vocaguard.data.PhoneFormat.dialable(transcript.phoneNumber), null)
         try {
             context.startActivity(
                 Intent(Intent.ACTION_CALL, tel).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)

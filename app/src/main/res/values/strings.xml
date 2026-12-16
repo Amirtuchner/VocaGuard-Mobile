@@ -242,6 +242,11 @@
     <string name="notif_tap_finish">Tap to return to VocaGuard and finish setup.</string>
     <string name="notif_ch_missed">Missed Calls</string>
     <string name="notif_missed">Missed call</string>
+    <string name="notif_missed_from">Missed call from %1$s</string>
+    <string name="notif_missed_tap">Tap to see it in the VocaGuard call history</string>
+    <string name="notif_missed_scam_title">Missed call – suspected scam</string>
+    <string name="notif_missed_scam_text">%1$s is a suspected scam number. Do not call it back.</string>
+    <string name="notif_call_back">Call back</string>
     <string name="notif_from">From: %1$s</string>
     <string name="notif_ch_active">Active Call</string>
     <string name="notif_monitoring">VocaGuard: Monitoring Call</string>

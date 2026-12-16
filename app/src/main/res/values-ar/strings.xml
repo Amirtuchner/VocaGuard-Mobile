@@ -94,6 +94,11 @@
     <string name="notif_from">من: ⁦%1$s⁩</string>
     <string name="notif_incoming_text">مكالمة واردة · محمية بواسطة VocaGuard</string>
     <string name="notif_missed">مكالمة فائتة</string>
+    <string name="notif_missed_from">مكالمة فائتة من %1$s</string>
+    <string name="notif_missed_tap">اضغط لعرضها في سجل مكالمات VocaGuard</string>
+    <string name="notif_missed_scam_title">مكالمة فائتة – يُشتبه بالاحتيال</string>
+    <string name="notif_missed_scam_text">يُشتبه بأن الرقم %1$s رقم احتيال. لا تعاود الاتصال به.</string>
+    <string name="notif_call_back">معاودة الاتصال</string>
     <string name="notif_monitoring">VocaGuard: يراقب المكالمة</string>
     <string name="notif_number_detected">تم التعرّف على الرقم ✓</string>
     <string name="notif_tap_finish">اضغط للعودة إلى VocaGuard وإكمال الإعداد.</string>

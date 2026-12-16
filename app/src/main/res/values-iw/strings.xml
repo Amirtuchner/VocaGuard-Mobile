@@ -95,6 +95,11 @@
     <string name="notif_from">מאת: ⁦%1$s⁩</string>
     <string name="notif_incoming_text">שיחה נכנסת · מוגנת על ידי VocaGuard</string>
     <string name="notif_missed">שיחה שלא נענתה</string>
+    <string name="notif_missed_from">שיחה שלא נענתה מ%1$s</string>
+    <string name="notif_missed_tap">הקישו כדי לראות אותה בהיסטוריית השיחות של VocaGuard</string>
+    <string name="notif_missed_scam_title">שיחה שלא נענתה – חשד להונאה</string>
+    <string name="notif_missed_scam_text">המספר %1$s חשוד כמספר של מתחזים. לא להתקשר אליו בחזרה.</string>
+    <string name="notif_call_back">חיוג חוזר</string>
     <string name="notif_monitoring">VocaGuard: בודק את השיחה</string>
     <string name="notif_number_detected">המספר זוהה ✓</string>
     <string name="notif_tap_finish">יש ללחוץ כדי לחזור ל-VocaGuard ולסיים את ההגדרה.</string>

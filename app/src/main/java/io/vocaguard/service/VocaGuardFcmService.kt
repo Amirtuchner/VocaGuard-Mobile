@@ -374,7 +374,7 @@ class VocaGuardFcmService : FirebaseMessagingService() {
                 Log.i(TAG, "call_cancelled: userDeclined=${io.vocaguard.ui.IncomingCallActivity.userDeclined}")
                 if (!io.vocaguard.ui.IncomingCallActivity.userDeclined) {
                     try {
-                        showMissedCallNotification(callerNumber)
+                        showMissedCallNotification(callerNumber, asteriskChannel)
                     } catch (e: Exception) {
                         Log.e(TAG, "showMissedCallNotification failed", e)
                     }
@@ -620,35 +620,89 @@ class VocaGuardFcmService : FirebaseMessagingService() {
             .build())
     }
 
-    private fun showMissedCallNotification(callerNumber: String) {
+    /**
+     * Missed-call notification (reworked 2026-12-16). VocaGuard calls can't appear in
+     * the phone's own call log (Android 16.1 / Samsung only let allow-listed apps in),
+     * so this notification is where users find their missed calls:
+     *  - who called: contact name, else the number in local form (054-…);
+     *  - "Call back" button that really dials (server numbers are bare "972…");
+     *  - known scammer / mass-calling number: a warning and NO call-back button;
+     *  - one notification per caller (a second call from the same number updates it),
+     *    so missed calls from different people no longer overwrite each other;
+     *  - tapping opens VocaGuard on the History tab.
+     */
+    private fun showMissedCallNotification(callerNumber: String, channel: String) {
         Log.i(TAG, "showMissedCallNotification called for $callerNumber")
+        val ui = io.vocaguard.LocaleHelper.wrap(this)
         val channelId = "missed_call_channel_v2"
         val nm = getSystemService(NotificationManager::class.java)
         if (nm.getNotificationChannel(channelId) == null) {
             nm.createNotificationChannel(
-                NotificationChannel(channelId, io.vocaguard.LocaleHelper.wrap(this@VocaGuardFcmService).getString(R.string.notif_ch_missed), NotificationManager.IMPORTANCE_HIGH)
+                NotificationChannel(channelId, ui.getString(R.string.notif_ch_missed), NotificationManager.IMPORTANCE_HIGH)
             )
         }
-        val intent = PendingIntent.getActivity(
-            this, 0,
+        val hidden = io.vocaguard.data.PhoneFormat.isHidden(callerNumber)
+        val shownNumber = if (hidden) ui.getString(R.string.common_unknown)
+            else androidx.core.text.BidiFormatter.getInstance().unicodeWrap(
+                io.vocaguard.data.PhoneFormat.display(callerNumber),
+                androidx.core.text.TextDirectionHeuristicsCompat.LTR)
+        val contactName = if (hidden) null else try {
+            io.vocaguard.data.ContactsHelper.getContactName(this, callerNumber)
+        } catch (_: Exception) { null }
+        // Contacts are never treated as scammers.
+        val suspectedScam = !hidden && contactName == null && (
+            spreadFor(channel) > 0 ||
+            try {
+                io.vocaguard.data.ScamDatabaseManager.getInstance(applicationContext)
+                    .checkNumber(callerNumber).isKnownScammer
+            } catch (_: Exception) { false })
+
+        // One notification per caller. Ids 3000–3999; must NOT collide with the
+        // fixed ids (2001 ring, 2002 active call — cancelled by the call-gone
+        // cleanup, which once wiped this notification the instant it posted).
+        val id = 3000 + Math.floorMod(callerNumber.filter { it.isDigit() }.hashCode(), 1000)
+
+        val open = PendingIntent.getActivity(this, id,
             Intent(this, MainActivity::class.java).apply {
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                putExtra(MainActivity.EXTRA_OPEN_HISTORY, true)
             },
-            PendingIntent.FLAG_IMMUTABLE
-        )
-        val displayNumber = if (callerNumber.isNotBlank()) callerNumber else io.vocaguard.LocaleHelper.wrap(this@VocaGuardFcmService).getString(R.string.common_unknown)
-        // NOTE: id must NOT collide with ActiveCallReceiver.NOTIFICATION_ID (2002),
-        // which the call-gone cleanup in IncomingCallActivity cancels — that was
-        // silently wiping this notification the instant it posted (2026-08-02).
-        nm.notify(2005, NotificationCompat.Builder(this, channelId)
-            .setContentTitle(io.vocaguard.LocaleHelper.wrap(this@VocaGuardFcmService).getString(R.string.notif_missed))
-            .setContentText(io.vocaguard.LocaleHelper.wrap(this@VocaGuardFcmService).getString(R.string.notif_from, displayNumber))
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+
+        val title: String
+        val body: String
+        if (suspectedScam) {
+            title = ui.getString(R.string.notif_missed_scam_title)
+            body = ui.getString(R.string.notif_missed_scam_text, shownNumber)
+        } else {
+            title = ui.getString(R.string.notif_missed_from, contactName ?: shownNumber)
+            body = if (contactName != null) shownNumber else ui.getString(R.string.notif_missed_tap)
+        }
+
+        val builder = NotificationCompat.Builder(this, channelId)
+            .setContentTitle(title)
+            .setContentText(body)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(body))
             .setSmallIcon(R.drawable.ic_launcher_foreground)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setCategory(NotificationCompat.CATEGORY_MISSED_CALL)
-            .setContentIntent(intent)
+            .setWhen(System.currentTimeMillis())
+            .setShowWhen(true)
+            .setGroup("vocaguard_missed_calls")
+            .setContentIntent(open)
             .setAutoCancel(true)
-            .build())
+
+        if (!hidden && !suspectedScam) {
+            // ACTION_DIAL needs no permission and lets the user see who they're
+            // calling before pressing call (no accidental calls from the shade).
+            val dial = PendingIntent.getActivity(this, id,
+                Intent(Intent.ACTION_DIAL, android.net.Uri.fromParts("tel",
+                    io.vocaguard.data.PhoneFormat.dialable(callerNumber), null))
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+            builder.addAction(android.R.drawable.ic_menu_call, ui.getString(R.string.notif_call_back), dial)
+        }
+        nm.notify(id, builder.build())
     }
 
     private fun showErrorReportNotification(phone: String, error: String, timestamp: String) {
