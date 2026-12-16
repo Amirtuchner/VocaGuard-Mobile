@@ -253,8 +253,10 @@ class IncomingCallActivity : ComponentActivity() {
         // edge-to-edge check for this activity too (MainActivity already does it).
         enableEdgeToEdge()
 
-        // Volume buttons control the call audio, not ringtone/media
-        volumeControlStream = AudioManager.STREAM_VOICE_CALL
+        // Volume buttons: the RINGTONE while ringing, the call audio once answered
+        // (answer() switches it). They used to always control the call volume, so
+        // pressing them while ringing never changed how loud it rang (2026-12-16).
+        volumeControlStream = AudioManager.STREAM_RING
 
         // Show over lock screen
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
@@ -315,12 +317,35 @@ class IncomingCallActivity : ComponentActivity() {
 
         // Start looping ringtone. In demo it rings briefly then auto-answers (below),
         // so the recorded clip shows the full incoming-call → answer → alert story.
-        if (!answerNow && !notificationRinging) run {
+        fun startOwnRingtone() {
+            if (ringtone != null || callActive || isFinishing) return
             val uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE)
             ringtone = RingtoneManager.getRingtone(this, uri)?.also {
+                it.audioAttributes = android.media.AudioAttributes.Builder()
+                    .setUsage(android.media.AudioAttributes.USAGE_NOTIFICATION_RINGTONE)
+                    .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                    .build()
                 it.isLooping = true
                 it.play()
             }
+        }
+        if (!answerNow && !notificationRinging) startOwnRingtone()
+        // The screen is up and the notification is ringing: take the ringing over.
+        // Android silences a NOTIFICATION's sound at the first volume-key press, so
+        // the keys could only switch the ring off — never set a volume (2026-12-16).
+        // Our own ringtone keeps playing and the keys step the ring volume
+        // (onKeyDown). The notification stays, silent, for its Answer/Decline buttons.
+        if (!answerNow && notificationRinging) lifecycleScope.launch {
+            val name = if (callerNumber.isBlank()) null else withContext(Dispatchers.IO) {
+                try { ContactsHelper.getContactName(this@IncomingCallActivity, callerNumber) }
+                catch (_: Exception) { null }
+            }
+            if (callActive || isFinishing || VocaGuardFcmService.isCallGone(asteriskChannel)) return@launch
+            val nm = getSystemService(NotificationManager::class.java)
+            nm.cancel(NOTIFICATION_ID)   // stops the notification's ringtone
+            VocaGuardFcmService.postIncomingCallNotification(
+                this@IncomingCallActivity, callerNumber, asteriskChannel, name, ringing = false)
+            startOwnRingtone()
         }
 
         // Reviewer/testing demo: jump straight to the active-call screen (no SIP) and
@@ -337,6 +362,7 @@ class IncomingCallActivity : ComponentActivity() {
                 delay(5000)                                   // phase 1: ringing (generous for recording)
                 ringtone?.stop()
                 callActive = true                             // phase 2: answered
+                volumeControlStream = AudioManager.STREAM_VOICE_CALL
                 acquireProximityLock()
                 showActiveCallNotification(activeChannel, activeCallerNumber, contactName)
                 // Persistent specialUse FGS so its "Scam protection active" notification
@@ -528,6 +554,16 @@ class IncomingCallActivity : ComponentActivity() {
             io.vocaguard.alert.AlertVolume.adjust(this, raise = keyCode == KeyEvent.KEYCODE_VOLUME_UP)) {
             return true
         }
+        if (!callActive && (keyCode == KeyEvent.KEYCODE_VOLUME_UP || keyCode == KeyEvent.KEYCODE_VOLUME_DOWN)) {
+            // Ringing: step the ringtone volume (with Android's volume bar), like the
+            // phone's own dialer. The ringing notification plays on the ring stream,
+            // so the change is heard immediately.
+            getSystemService(AudioManager::class.java).adjustStreamVolume(
+                AudioManager.STREAM_RING,
+                if (keyCode == KeyEvent.KEYCODE_VOLUME_UP) AudioManager.ADJUST_RAISE else AudioManager.ADJUST_LOWER,
+                AudioManager.FLAG_SHOW_UI)
+            return true
+        }
         if (callActive &&(keyCode == KeyEvent.KEYCODE_VOLUME_UP || keyCode == KeyEvent.KEYCODE_VOLUME_DOWN)) {
             val am = getSystemService(AudioManager::class.java)
             val direction = if (keyCode == KeyEvent.KEYCODE_VOLUME_UP) AudioManager.ADJUST_RAISE else AudioManager.ADJUST_LOWER
@@ -617,6 +653,7 @@ class IncomingCallActivity : ComponentActivity() {
         activeChannel = channel
         activeCallerNumber = callerNumber
         callActive = true
+        volumeControlStream = AudioManager.STREAM_VOICE_CALL
         acquireProximityLock()
         showActiveCallNotification(channel, callerNumber, contactName)
         // Tell the embedded SIP SDK to auto-answer the incoming INVITE,
