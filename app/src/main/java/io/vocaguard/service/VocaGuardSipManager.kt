@@ -120,12 +120,18 @@ object VocaGuardSipManager {
             // *limiter* stopped speaker echo but attenuated the mic whenever the remote
             // party spoke, making audio choppy/half-duplex (reported as "low quality"
             // 2026-10-25). Use hardware AEC where present and drop the limiter entirely.
-            if (c.hasBuiltinEchoCanceller()) {
-                c.isEchoCancellationEnabled = false   // hardware AEC handles echo cleanly
-            } else {
-                c.isEchoCancellationEnabled = true    // software AEC fallback
-                // Longer filter tail covers the speakerphone echo path on devices
-                // without a hardware canceller.
+            //
+            // 2026-12-16: echo cancellation must stay ENABLED even on devices with a
+            // built-in canceller. mediastreamer2 decides per stream: use_ec=1 +
+            // builtin AEC → it turns ON the Android AcousticEchoCanceler and skips the
+            // software filter; use_ec=0 → "Disabling hardware echo canceller (if any)".
+            // The old code set it false on builtin-AEC phones, which switched the
+            // hardware AEC OFF too — no echo cancellation at all. On speaker the caller
+            // heard themselves twice and lost our voice (user …9497 left over it).
+            c.isEchoCancellationEnabled = true
+            if (!c.hasBuiltinEchoCanceller()) {
+                // Longer software filter tail covers the speakerphone echo path on
+                // devices without a hardware canceller.
                 c.config?.setInt("sound", "ec_tail_len", 200)
             }
             // No echo limiter — it was the main cause of choppy, half-duplex audio.
@@ -431,7 +437,28 @@ object VocaGuardSipManager {
         // earpiece (where echo is negligible and loudness matters more). Iteration 1 —
         // if double-talk cutouts persist on-device, lower further / force software AEC.
         c.playbackGainDb = if (on) 0.0f else 3.0f
+        // 2026-12-16: answer() maxes STREAM_VOICE_CALL for the earpiece. At full
+        // volume the loudspeaker overpowers the echo canceller (caller hears
+        // themselves, our voice gets suppressed), so cap it on speaker; the user can
+        // still raise it with the keys. Back on the earpiece, restore full volume.
+        appContext?.let { ctx ->
+            val am = ctx.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+            val max = am.getStreamMaxVolume(AudioManager.STREAM_VOICE_CALL)
+            val cur = am.getStreamVolume(AudioManager.STREAM_VOICE_CALL)
+            val speakerCap = (max * SPEAKER_VOLUME_FRACTION).toInt().coerceAtLeast(1)
+            if (on && cur > speakerCap) {
+                am.setStreamVolume(AudioManager.STREAM_VOICE_CALL, speakerCap, 0)
+            } else if (!on) {
+                am.setStreamVolume(AudioManager.STREAM_VOICE_CALL, max, 0)
+            }
+            Log.i(TAG, "setSpeaker($on): voice volume $cur → " +
+                am.getStreamVolume(AudioManager.STREAM_VOICE_CALL) + "/$max, " +
+                "ec=${c.isEchoCancellationEnabled} builtinEc=${c.hasBuiltinEchoCanceller()}")
+        }
     }
+
+    /** Speakerphone volume cap (fraction of max) so the echo canceller keeps up. */
+    private const val SPEAKER_VOLUME_FRACTION = 0.7f
 
     /** Send a DTMF tone on the active call (for navigating IVR menus, entering
      *  PINs, etc.). Linphone relays it as RFC 2833 / SIP INFO, and Asterisk
