@@ -25,6 +25,7 @@ fun ScamType.labelRes(): Int = when (this) {
     ScamType.JOB_SCAM -> R.string.scam_job
     ScamType.SOCIAL_ENGINEERING -> R.string.scam_social_eng
     ScamType.FAMILY_EMERGENCY -> R.string.scam_family
+    ScamType.RECOVERY_SCAM -> R.string.scam_recovery
 }
 
 /** Label for a scam type stored by name (transcripts keep the enum name). */

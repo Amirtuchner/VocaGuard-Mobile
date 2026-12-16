@@ -210,6 +210,7 @@ class ScamAlertManager(private val context: Context) {
             ScamType.JOB_SCAM -> io.vocaguard.R.string.tts_job
             ScamType.SOCIAL_ENGINEERING -> io.vocaguard.R.string.tts_social_eng
             ScamType.FAMILY_EMERGENCY -> io.vocaguard.R.string.tts_family
+            ScamType.RECOVERY_SCAM -> io.vocaguard.R.string.tts_recovery
             ScamType.UNKNOWN -> io.vocaguard.R.string.tts_unknown
         })
 

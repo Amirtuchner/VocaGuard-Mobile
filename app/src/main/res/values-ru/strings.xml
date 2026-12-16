@@ -429,6 +429,7 @@
     <string name="scam_job">Мошенничество с работой</string>
     <string name="scam_social_eng">Социальная инженерия</string>
     <string name="scam_family">«Родственник в беде»</string>
+    <string name="scam_recovery">«Возврат потерянных денег»</string>
     <string name="set_fwd_title">Переадресация звонков</string>
     <string name="set_fwd_active">Включена — входящие звонки проходят через сервер VocaGuard.</string>
     <string name="set_fwd_inactive">Выключена — звонки приходят напрямую, без проверки на сервере.</string>
@@ -556,6 +557,7 @@
     <string name="tts_job">Внимание! Мошенничество с работой. Будьте осторожны. Настоящие работодатели не просят предоплату.</string>
     <string name="tts_social_eng">Внимание! Социальная инженерия. Будьте осторожны. Положите трубку и позвоните в банк сами.</string>
     <string name="tts_family">Внимание! Возможно, кто-то выдаёт себя за вашего родственника. Прежде чем переводить деньги, позвоните ему на обычный номер.</string>
+    <string name="tts_recovery">Внимание! Возможно, это мошенничество с «возвратом денег». Никто не вернёт потерянные деньги за предоплату. Не платите и не сообщайте свои данные.</string>
     <string name="tts_unknown">Внимание! Подозрительная активность. Будьте осторожны.</string>
     <string name="overlay_title_fmt">⚠ МОШЕННИЧЕСТВО: %1$s</string>
     <string name="overlay_subtitle_fmt">Уверенность %1$d%% — не сообщайте личные данные</string>

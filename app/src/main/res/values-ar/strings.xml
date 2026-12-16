@@ -433,6 +433,7 @@
     <string name="scam_job">احتيال الوظائف</string>
     <string name="scam_social_eng">الهندسة الاجتماعية</string>
     <string name="scam_family">احتيال \"قريب في ورطة\"</string>
+    <string name="scam_recovery">احتيال \"استرداد الأموال\"</string>
     <string name="set_fwd_title">تحويل المكالمات</string>
     <string name="set_fwd_active">مفعّل – تمر المكالمات الواردة عبر خادم VocaGuard.</string>
     <string name="set_fwd_inactive">متوقف – تصل المكالمات إلى هاتفك مباشرة دون فحص الخادم.</string>
@@ -568,6 +569,7 @@
     <string name="tts_job">تحذير! تم كشف احتيال وظائف. يُرجى الحذر. أصحاب العمل الحقيقيون لا يطلبون رسوماً مسبقة.</string>
     <string name="tts_social_eng">تحذير! تم كشف احتيال بالهندسة الاجتماعية. يُرجى الحذر. الأفضل إنهاء المكالمة والاتصال بالبنك مباشرة.</string>
     <string name="tts_family">تحذير! قد يكون شخص ما ينتحل صفة أحد أقاربك. قبل إرسال أي أموال، يُرجى الاتصال به على رقمه المعتاد.</string>
+    <string name="tts_recovery">تحذير! قد يكون هذا احتيال استرداد أموال. لا أحد يستطيع إعادة أموالك المفقودة مقابل رسوم مسبقة. لا تدفع ولا تشارك بياناتك.</string>
     <string name="tts_unknown">تحذير! تم كشف نشاط مشبوه. يُرجى الحذر في هذه المكالمة.</string>
     <string name="overlay_title_fmt">⚠ تم كشف احتيال: %1$s</string>
     <string name="overlay_subtitle_fmt">ثقة %1$d%% – يُرجى عدم مشاركة معلومات شخصية</string>

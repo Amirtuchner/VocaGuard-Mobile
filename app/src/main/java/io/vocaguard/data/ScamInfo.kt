@@ -27,5 +27,8 @@ enum class ScamType {
     SOCIAL_ENGINEERING,
     // "Hi Mom, this is my new number… can you transfer me…" / "your daughter is
     // stuck abroad with no money". Appended last: persisted/ML code may use ordinals.
-    FAMILY_EMERGENCY
+    FAMILY_EMERGENCY,
+    // "We can get back the money you lost to a broker / earlier scam — for a fee".
+    // Appended last (ordinals). Blocklist type since 2026-12-16.
+    RECOVERY_SCAM
 }

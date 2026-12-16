@@ -450,6 +450,7 @@
     <string name="scam_job">Job / Recruitment Scam</string>
     <string name="scam_social_eng">Social Engineering Scam</string>
     <string name="scam_family">Family Emergency Scam</string>
+    <string name="scam_recovery">Money Recovery Scam</string>
     <string name="set_fwd_title">Call Forwarding</string>
     <string name="set_fwd_active">Active — incoming calls are routed through the VocaGuard server.</string>
     <string name="set_fwd_inactive">Inactive — calls ring your phone directly without server analysis.</string>
@@ -553,6 +554,7 @@
     <string name="tts_job">Warning! Job scam detected. Be cautious with this call. Legitimate employers never ask for upfront fees.</string>
     <string name="tts_social_eng">Warning! Social engineering scam detected. Be cautious with this call. Hang up and call your bank directly.</string>
     <string name="tts_family">Warning! Someone may be pretending to be your relative. Call them on their usual number before sending any money.</string>
+    <string name="tts_recovery">Warning! This may be a money recovery scam. No one can get your lost money back for an upfront fee. Do not pay and do not share your details.</string>
     <string name="tts_unknown">Warning! Suspicious activity detected. Be cautious with this call.</string>
     <string name="overlay_title_fmt">⚠ SCAM DETECTED: %1$s</string>
     <string name="overlay_subtitle_fmt">%1$d%% confidence — do not share personal info</string>

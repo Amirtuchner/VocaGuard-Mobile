@@ -175,5 +175,6 @@ class FamilyAlertSender(private val context: Context) {
         ScamType.JOB_SCAM -> "Job / Recruitment Scam"
         ScamType.SOCIAL_ENGINEERING -> "Social Engineering Scam"
         ScamType.FAMILY_EMERGENCY -> "Family Emergency Scam (fake relative asking for money)"
+        ScamType.RECOVERY_SCAM -> "Recovery Scam (fake offer to get lost money back)"
     }
 }
