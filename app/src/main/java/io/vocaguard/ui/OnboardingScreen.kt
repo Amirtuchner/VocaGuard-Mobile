@@ -89,7 +89,9 @@ fun OnboardingScreen(
 ) {
     // Setup is read by older users first: high-contrast colours, larger body text.
     io.vocaguard.ui.theme.HighContrastLight(seniorMode) {
-        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+        // Surface (not a bare Box) so text without an explicit colour gets onBackground;
+        // a Box left LocalContentColor at its default black, unreadable in dark mode (2026-12-17).
+        Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             OnboardingContent(permissionsManager, viewModel, seniorMode, onSeniorModeChange, onFinish)
         }
     }
@@ -828,7 +830,9 @@ private fun RegistrationStep(
     // straight to typing (2026-12-15 user report).
     var wantsManual by rememberSaveable { mutableStateOf(false) }
     val showManual = detectionFailed || phoneWarning != null || wantsManual
+    // Scrolls: the step area is a fixed-height centred Box, which clips an overflowing child.
     Column(
+        modifier = Modifier.verticalScroll(rememberScrollState()),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
@@ -1031,7 +1035,9 @@ private fun AllSetStep(
     callScreeningOk: Boolean,
     onEnableCallScreening: () -> Unit
 ) {
+    // Scrolls: the "important notice" box was clipped on smaller / large-text screens.
     Column(
+        modifier = Modifier.verticalScroll(rememberScrollState()),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
