@@ -17,6 +17,10 @@ import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.Modifier
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.adaptive.navigationsuite.ExperimentalMaterial3AdaptiveNavigationSuiteApi
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -128,6 +132,10 @@ class MainActivity : ComponentActivity() {
               val rtl = LocaleHelper.uiLanguage(detectionSettings.locale) in setOf("iw", "ar")
               CompositionLocalProvider(LocalLayoutDirection provides
                     if (rtl) LayoutDirection.Rtl else LayoutDirection.Ltr) {
+              // One Surface under every screen: text without an explicit colour follows the
+              // theme (onBackground) in light AND dark mode. Without it, screens that aren't
+              // inside a Scaffold (setup, paywall offer) drew black text on dark navy (2026-12-17).
+              Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                 var onboardingDone by remember { mutableStateOf(detectionSettings.onboardingComplete) }
                 val billing = BillingManager.getInstance(this@MainActivity)
                 val billingStatus by billing.status.collectAsState()
@@ -203,6 +211,7 @@ class MainActivity : ComponentActivity() {
                         themePreference     = themePreference
                     )
                 }
+              } // Surface
               } // CompositionLocalProvider
             }
         }
