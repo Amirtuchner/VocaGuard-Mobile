@@ -669,4 +669,9 @@
     <string name="org_err_rate_limited">יותר מדי ניסיונות. נסו שוב בעוד שעה.</string>
     <string name="org_err_network">אין חיבור ל-VocaGuard. בדקו את החיבור לאינטרנט ונסו שוב.</string>
     <string name="paywall_org_code">יש לי קוד ארגון</string>
+    <string name="ob_perm_bg">פעולה ברקע</string>
+    <string name="ob_perm_bg_why">כדי שהשיחות שלך תמיד יצלצלו, גם כש-VocaGuard סגור והטלפון במנוחה</string>
+    <string name="ob_perm_fs">שיחות במסך הנעילה</string>
+    <string name="ob_perm_fs_why">כדי ששיחה מוגנת תופיע במסך מלא גם כשהטלפון נעול</string>
+    <string name="ob_perm_one_tap">יש להקיש על \"אישור\" פעם אחת. Android יציג כמה חלונות בזה אחר זה. יש לאשר כל אחד מהם.</string>
 </resources>

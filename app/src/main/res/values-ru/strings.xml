@@ -670,4 +670,9 @@
     <string name="org_err_rate_limited">Слишком много попыток. Попробуйте снова через час.</string>
     <string name="org_err_network">Нет связи с VocaGuard. Проверьте подключение к интернету и попробуйте снова.</string>
     <string name="paywall_org_code">У меня есть код организации</string>
+    <string name="ob_perm_bg">Работа в фоне</string>
+    <string name="ob_perm_bg_why">чтобы звонки всегда доходили, даже когда VocaGuard закрыт и телефон в режиме ожидания</string>
+    <string name="ob_perm_fs">Звонки на экране блокировки</string>
+    <string name="ob_perm_fs_why">чтобы защищённый звонок открывался на весь экран, даже когда телефон заблокирован</string>
+    <string name="ob_perm_one_tap">Нажмите «Разрешить» один раз. Android покажет несколько окон одно за другим. Подтвердите каждое.</string>
 </resources>

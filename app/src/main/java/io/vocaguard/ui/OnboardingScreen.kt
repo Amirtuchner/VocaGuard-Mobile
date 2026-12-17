@@ -156,6 +156,11 @@ private fun OnboardingContent(
     }
     // Settings steps shown on the screen itself (step 3's "tap %s"); null = hidden.
     var permStepsName by remember { mutableStateOf<String?>(null) }
+    // One "Allow" tap runs every request in turn (2026-12-17): Android's permission
+    // popups, then background running, then lock-screen calls. allowChain = next stage
+    // (-1 = idle); each finished request bumps chainTick, which starts the next one.
+    var allowChain by remember { mutableIntStateOf(-1) }
+    var chainTick by remember { mutableIntStateOf(0) }
     // "Android will ask one last time" before the second (final) system popup.
     var lastChanceGroups by remember { mutableStateOf<List<PermGroup>?>(null) }
     val permissionsLauncher = rememberLauncherForActivityResult(
@@ -163,6 +168,7 @@ private fun OnboardingContent(
     ) {
         missingPerms = missingPermissions(context)
         permStatuses = permStatuses(context)
+        if (allowChain >= 0) chainTick++
     }
     DisposableEffect(lifecycleOwner) {
         val obs = LifecycleEventObserver { _, event ->
@@ -304,12 +310,63 @@ private fun OnboardingContent(
         if (permsBlocked) { permStepsName = guideEach; openAppSettings() }
         else askFor(PermGroup.entries.toList())   // Contacts optional: refusing it doesn't block setup
     }
-    val onPermRow: (PermGroup) -> Unit = { g ->
-        when (permStatuses[g]) {
-            PermStatus.ASK     -> askFor(listOf(g))
-            PermStatus.BLOCKED -> { permStepsName = groupNames[g]; openAppSettings() }
-            else               -> {}
+    // Background running and lock-screen calls: launched for a result so the chain
+    // continues when the user comes back from Android's box / settings page.
+    val batteryLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) {
+        batteryUnrestricted = isBatteryUnrestricted(context)
+        if (allowChain >= 0) chainTick++
+    }
+    val fullScreenLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) {
+        fullScreenOk = canFullScreen(context)
+        if (allowChain >= 0) chainTick++
+    }
+    fun runAllowChain() {
+        while (true) {
+            when (allowChain) {
+                0 -> {
+                    allowChain = 1
+                    if (PermGroup.entries.any { permStatuses[it] == PermStatus.ASK }) {
+                        askFor(PermGroup.entries.toList()); return
+                    }
+                }
+                1 -> {
+                    allowChain = 2
+                    if (!isBatteryUnrestricted(context)) {
+                        try {
+                            batteryLauncher.launch(Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS)
+                                .setData(Uri.parse("package:" + context.packageName)))
+                            return
+                        } catch (_: Exception) {
+                            try {
+                                batteryLauncher.launch(Intent(android.provider.Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+                                return
+                            } catch (_: Exception) { }
+                        }
+                    }
+                }
+                2 -> {
+                    allowChain = 3
+                    if (!canFullScreen(context)) {
+                        try {
+                            fullScreenLauncher.launch(Intent(android.provider.Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT,
+                                Uri.fromParts("package", context.packageName, null)))
+                            return
+                        } catch (_: Exception) { }
+                    }
+                }
+                else -> { allowChain = -1; return }
+            }
         }
+    }
+    LaunchedEffect(chainTick) { if (chainTick > 0 && allowChain >= 0) runAllowChain() }
+    val onAllowAll: () -> Unit = {
+        // Only the settings page can allow what's left: go there with the steps on screen.
+        if (permsBlocked && batteryUnrestricted && fullScreenOk) requestPerms()
+        else { allowChain = 0; runAllowChain() }
     }
     lastChanceGroups?.let { groups ->
         val names = groups.filter { g ->
@@ -326,7 +383,10 @@ private fun OnboardingContent(
                 }
             },
             dismissButton = {
-                TextButton(onClick = { lastChanceGroups = null }) { Text(stringResource(R.string.common_cancel)) }
+                TextButton(onClick = {
+                    lastChanceGroups = null
+                    if (allowChain >= 0) chainTick++
+                }) { Text(stringResource(R.string.common_cancel)) }
             }
         )
     }
@@ -377,24 +437,14 @@ private fun OnboardingContent(
                 PERMISSIONS_STEP -> PermissionsStep(
                     allGranted    = missingPerms.isEmpty(),
                     blocked       = permsBlocked,
-                    onAllow       = requestPerms,
+                    onAllow       = onAllowAll,
                     statuses      = permStatuses,
-                    onPermRow     = onPermRow,
                     onChangePermissions = { permStepsName = guideAny; openAppSettings() },
                     // Hide the steps once what they were for is allowed.
                     settingsSteps = permStepsName?.takeIf { it == guideAny || missingPerms.isNotEmpty() ||
                         permStatuses.values.any { s -> s == PermStatus.BLOCKED } },
                     fullScreenOk  = fullScreenOk,
                     batteryOk     = batteryUnrestricted,
-                    onAllowBattery = enableBattery,
-                    onAllowFullScreen = {
-                        try {
-                            context.startActivity(
-                                Intent(android.provider.Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT,
-                                    Uri.fromParts("package", context.packageName, null))
-                            )
-                        } catch (_: Exception) { }
-                    }
                 )
                 ACTIVATE_STEP -> RegistrationStep(
                     phoneInput      = serverPhoneInput,
@@ -479,7 +529,7 @@ private fun OnboardingContent(
                 Text(stringResource(R.string.ob_perms_warn_body))
             },
             confirmButton = {
-                TextButton(onClick = { showPermsWarning = false; requestPerms() }) { Text(stringResource(R.string.common_allow)) }
+                TextButton(onClick = { showPermsWarning = false; onAllowAll() }) { Text(stringResource(R.string.common_allow)) }
             },
             dismissButton = {
                 TextButton(onClick = {
@@ -1116,13 +1166,10 @@ private fun PermissionsStep(
     blocked: Boolean,
     onAllow: () -> Unit,
     statuses: Map<PermGroup, PermStatus>,
-    onPermRow: (PermGroup) -> Unit,
     onChangePermissions: () -> Unit,
     settingsSteps: String?,
     fullScreenOk: Boolean,
-    onAllowFullScreen: () -> Unit,
     batteryOk: Boolean,
-    onAllowBattery: () -> Unit,
 ) {
     Column(
         // Scrolls: with per-row buttons and the "Change permissions" link (and Senior
@@ -1144,51 +1191,43 @@ private fun PermissionsStep(
             textAlign = TextAlign.Center,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
-        // One row per permission: allowed ✓, or its own Allow button (asks Android, or
-        // opens the settings guide when Android won't ask again).
+        // One row per request, with why it's needed. A single "Allow" below asks for
+        // all of them in turn (2026-12-17); each row turns ✓ once it's allowed.
         PermissionReason(Icons.Default.Phone, stringResource(R.string.ob_perm_phone),
-            stringResource(R.string.ob_perm_phone_why), statuses[PermGroup.PHONE]) { onPermRow(PermGroup.PHONE) }
+            stringResource(R.string.ob_perm_phone_why), statuses[PermGroup.PHONE] == PermStatus.GRANTED)
         PermissionReason(Icons.Default.Mic, stringResource(R.string.ob_perm_mic),
-            stringResource(R.string.ob_perm_mic_why), statuses[PermGroup.MIC]) { onPermRow(PermGroup.MIC) }
+            stringResource(R.string.ob_perm_mic_why), statuses[PermGroup.MIC] == PermStatus.GRANTED)
         PermissionReason(Icons.Default.Notifications, stringResource(R.string.ob_perm_notif),
-            stringResource(R.string.ob_perm_notif_why), statuses[PermGroup.NOTIF]) { onPermRow(PermGroup.NOTIF) }
+            stringResource(R.string.ob_perm_notif_why), statuses[PermGroup.NOTIF] == PermStatus.GRANTED)
+        PermissionReason(Icons.Default.BatteryChargingFull, stringResource(R.string.ob_perm_bg),
+            stringResource(R.string.ob_perm_bg_why), batteryOk)
+        // Android 14+ only; older phones always allow it, so no row.
+        if (android.os.Build.VERSION.SDK_INT >= 34) PermissionReason(Icons.Default.ScreenLockPortrait,
+            stringResource(R.string.ob_perm_fs), stringResource(R.string.ob_perm_fs_why), fullScreenOk)
         // Optional (no "Extra:" prefix in the text any more): say so in the title.
         PermissionReason(Icons.Default.Contacts,
             stringResource(R.string.perm_label_contacts) + " (" + stringResource(R.string.common_optional) + ")",
-            stringResource(R.string.perm_desc_contacts), statuses[PermGroup.CONTACTS]) { onPermRow(PermGroup.CONTACTS) }
-        if (!allGranted) {
-            // "Only this time" for the microphone expires minutes after setup, so the
-            // first protected call would have no audio (2026-12-13).
-            Text(
-                stringResource(R.string.ob_perm_mic_while_using),
+            stringResource(R.string.perm_desc_contacts), statuses[PermGroup.CONTACTS] == PermStatus.GRANTED)
+        if (!(allGranted && fullScreenOk && batteryOk)) {
+            if (!allGranted) {
+                // "Only this time" for the microphone expires minutes after setup, so the
+                // first protected call would have no audio (2026-12-13).
+                Text(
+                    stringResource(R.string.ob_perm_mic_while_using),
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.Bold,
+                    textAlign = TextAlign.Center
+                )
+            }
+            val settingsOnly = blocked && fullScreenOk && batteryOk
+            if (!settingsOnly) Text(
+                stringResource(R.string.ob_perm_one_tap),
                 style = MaterialTheme.typography.bodyMedium,
-                fontWeight = FontWeight.Bold,
                 textAlign = TextAlign.Center
             )
             // Blocked: opens the step-by-step settings guide (was a red error line).
             Button(onClick = onAllow, modifier = Modifier.fillMaxWidth()) {
-                Text(if (blocked) stringResource(R.string.ob_open_settings_allow) else stringResource(R.string.common_allow))
-            }
-        } else if (!fullScreenOk) {
-            // Android 14+: without this, a call on a locked phone is only a notification.
-            Text(
-                stringResource(R.string.ob_fullscreen_hint),
-                style = MaterialTheme.typography.bodyMedium,
-                textAlign = TextAlign.Center
-            )
-            Button(onClick = onAllowFullScreen, modifier = Modifier.fillMaxWidth()) {
-                Text(stringResource(R.string.common_allow_fullscreen))
-            }
-        } else if (!batteryOk) {
-            // Last stage (was its own "Keep running" screen): Android's one-tap
-            // "let it run in the background" dialog, so incoming calls always wake us.
-            Text(
-                stringResource(R.string.ob_battery_hint),
-                style = MaterialTheme.typography.bodyMedium,
-                textAlign = TextAlign.Center
-            )
-            Button(onClick = onAllowBattery, modifier = Modifier.fillMaxWidth()) {
-                Text(stringResource(R.string.common_allow))
+                Text(if (settingsOnly) stringResource(R.string.ob_open_settings_allow) else stringResource(R.string.common_allow))
             }
         } else {
             Text(stringResource(R.string.common_done), style = MaterialTheme.typography.bodyMedium,
@@ -1226,10 +1265,7 @@ private fun PermissionsStep(
 }
 
 @Composable
-private fun PermissionReason(
-    icon: ImageVector, title: String, why: String,
-    status: PermStatus?, onAllow: () -> Unit,
-) {
+private fun PermissionReason(icon: ImageVector, title: String, why: String, granted: Boolean) {
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
         Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary,
             modifier = Modifier.size(24.dp))
@@ -1243,15 +1279,13 @@ private fun PermissionReason(
             modifier = Modifier.weight(1f)
         )
         Spacer(Modifier.width(8.dp))
-        if (status == PermStatus.GRANTED) {
+        // ✓ once allowed; an empty circle until then (the one "Allow" below asks for it).
+        if (granted) {
             Icon(Icons.Default.CheckCircle, contentDescription = stringResource(R.string.perm_allowed),
                 tint = androidx.compose.ui.graphics.Color(0xFF1B7A4E), modifier = Modifier.size(28.dp))
-        } else if (status != null) {
-            OutlinedButton(
-                onClick = onAllow,
-                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
-                border = cardBorder()
-            ) { Text(stringResource(R.string.common_allow)) }
+        } else {
+            Icon(Icons.Default.RadioButtonUnchecked, contentDescription = null,
+                tint = MaterialTheme.colorScheme.outline, modifier = Modifier.size(28.dp))
         }
     }
 }

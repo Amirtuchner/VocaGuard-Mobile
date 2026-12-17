@@ -682,4 +682,9 @@
     <string name="org_err_rate_limited">محاولات كثيرة جدًا. حاول مرة أخرى بعد ساعة.</string>
     <string name="org_err_network">تعذّر الاتصال بـ VocaGuard. تحقق من اتصالك بالإنترنت وحاول مرة أخرى.</string>
     <string name="paywall_org_code">لدي رمز مؤسسة</string>
+    <string name="ob_perm_bg">العمل في الخلفية</string>
+    <string name="ob_perm_bg_why">لكي ترنّ مكالماتك دائماً، حتى عندما يكون VocaGuard مغلقاً والهاتف في وضع السكون</string>
+    <string name="ob_perm_fs">المكالمات على شاشة القفل</string>
+    <string name="ob_perm_fs_why">لكي تظهر المكالمة المحمية بملء الشاشة حتى عندما يكون الهاتف مقفلاً</string>
+    <string name="ob_perm_one_tap">اضغط «سماح» مرة واحدة. سيعرض Android عدة نوافذ واحدة تلو الأخرى. أكّد كل واحدة منها.</string>
 </resources>

@@ -667,4 +667,9 @@
     <string name="org_err_rate_limited">Too many tries. Wait an hour and try again.</string>
     <string name="org_err_network">Couldn\'t reach VocaGuard. Check your internet connection and try again.</string>
     <string name="paywall_org_code">I have an organization code</string>
+    <string name="ob_perm_bg">Run in the background</string>
+    <string name="ob_perm_bg_why">so your calls always ring, even when VocaGuard is closed and the phone is resting</string>
+    <string name="ob_perm_fs">Calls on the lock screen</string>
+    <string name="ob_perm_fs_why">so a protected call shows full screen even when your phone is locked</string>
+    <string name="ob_perm_one_tap">Tap Allow once. Android will show a few windows one after another. Confirm each one.</string>
 </resources>
