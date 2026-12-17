@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The app draws its own light and dark Compose themes. Opt out of system force-dark
+         (Android 16+ "expanded dark theme", One UI app dark mode) so it never recolours them. -->
+    <style name="Theme.VocaGuard" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:forceDarkAllowed">false</item>
+    </style>
+</resources>
