@@ -86,6 +86,8 @@ class IncomingCallActivity : ComponentActivity() {
         /** Set by the notification's Answer button: answer as soon as the screen opens. */
         const val EXTRA_ACTION        = "call_action"
         const val ACTION_ANSWER       = "answer"
+        /** Longest a call can ring: the dialplan waits 60 s for an answer, plus margin. */
+        private const val RING_MAX_MS = 70_000L
 
         /**
          * Decline a ringing call — the ring screen's Decline button and the
@@ -232,7 +234,13 @@ class IncomingCallActivity : ComponentActivity() {
             VocaGuardSipManager.callState.value != VocaGuardSipManager.CallState.ACTIVE
         ) {
             val launchChannel = intent.getStringExtra(EXTRA_CHANNEL) ?: ""
-            if (VocaGuardFcmService.isCallGone(launchChannel)) {
+            // A newer call has come in since this launch was made: this one is over
+            // even if its call_cancelled never arrived (2026-12-17: dedicated-DID
+            // users got no cancel push, so the screen kept showing the dead call
+            // and the new one never rang).
+            val latest = VocaGuardFcmService.latestCall
+            val superseded = launchChannel.isNotEmpty() && latest != null && latest.second != launchChannel
+            if (superseded || VocaGuardFcmService.isCallGone(launchChannel)) {
                 val live = VocaGuardFcmService.liveLatestCall()
                 if (live != null) {
                     android.util.Log.i("IncomingCallActivity", "Launch was for ended call $launchChannel — showing ${live.second}")
@@ -285,6 +293,25 @@ class IncomingCallActivity : ComponentActivity() {
         val demoMode        = intent.getBooleanExtra(EXTRA_DEMO, false)
 
         ringingChannel = asteriskChannel
+
+        // Never ring longer than the server waits for an answer (Wait 60 in the
+        // dialplan). The call_cancelled push normally stops the ring; if it is lost,
+        // this screen used to ring for a dead call indefinitely and every new call
+        // was dropped as "busy" while it stayed up (2026-12-17).
+        if (!demoMode) {
+            val pushedAt = VocaGuardFcmService.latestCall
+                ?.takeIf { it.second == asteriskChannel }?.third
+                ?: android.os.SystemClock.elapsedRealtime()
+            lifecycleScope.launch {
+                val elapsed = android.os.SystemClock.elapsedRealtime() - pushedAt
+                delay((RING_MAX_MS - elapsed).coerceAtLeast(0L))
+                if (!callActive && !isFinishing && ringingChannel == asteriskChannel) {
+                    android.util.Log.i("IncomingCallActivity", "Ring timeout for $asteriskChannel — closing")
+                    VocaGuardFcmService.markCallGone(asteriskChannel)
+                    VocaGuardFcmService.callGoneFlow.value = asteriskChannel
+                }
+            }
+        }
 
         // Call-delivery tracking: the ring screen really came up for this call.
         // Once per call — a config-change recreate is the same ring.

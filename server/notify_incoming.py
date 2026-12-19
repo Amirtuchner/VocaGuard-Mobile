@@ -356,6 +356,21 @@ def _track_push(channel: str, token: str, called_did: str, status: str):
         _log(f"call_events write failed: {e}")
 
 
+def _pushed_did(channel: str) -> str:
+    """The DID this channel's incoming_call push was sent for (from call_events)."""
+    if not channel:
+        return ""
+    try:
+        conn = sqlite3.connect(DB_PATH, timeout=30)
+        row = conn.execute("SELECT called_did FROM call_events WHERE channel=?",
+                           (channel,)).fetchone()
+        conn.close()
+        return (row[0] or "") if row else ""
+    except Exception as e:
+        _log(f"call_events DID lookup failed: {e}")
+        return ""
+
+
 def _track_stamp(channel: str, column: str):
     """Stamp cancelled_at / ended_at on this call's call_events row."""
     if not channel or column not in ("cancelled_at", "ended_at"):
@@ -620,6 +635,13 @@ def main():
 
     if mode == "cancel":
         _track_stamp(channel, "cancelled_at")
+        # The h extension runs with agi_extension='h', so the dialled DID is lost.
+        # Users on a dedicated DID have no Diversion either, so without the DID
+        # there was no token and the cancel never reached the app: it kept ringing
+        # after the caller hung up, and the next call didn't ring (2026-12-17).
+        # Take the DID recorded with this call's incoming push instead.
+        if not re.sub(r"[^0-9]", "", called_did or ""):
+            called_did = _pushed_did(channel) or called_did
         send_fcm(diversion_number, {
             "type":             "call_cancelled",
             "caller_number":    caller,
