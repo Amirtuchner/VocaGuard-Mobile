@@ -4,7 +4,8 @@ import java.util.concurrent.atomic.AtomicLong
 
 private val idCounter = AtomicLong(System.currentTimeMillis())
 
-enum class CallDirection { INCOMING, OUTGOING, MISSED }
+/** DECLINED = the user pressed Decline (saved to History, no missed-call notification). */
+enum class CallDirection { INCOMING, OUTGOING, MISSED, DECLINED }
 
 data class CallTranscript(
     val id: Long = idCounter.incrementAndGet(),

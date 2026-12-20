@@ -9,6 +9,7 @@ import io.vocaguard.ui.IncomingCallActivity
 class IncomingCallDeclineReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val channel = intent.getStringExtra(IncomingCallActivity.EXTRA_CHANNEL) ?: return
-        IncomingCallActivity.declineCall(context, channel)
+        val caller = intent.getStringExtra(IncomingCallActivity.EXTRA_CALLER_NUMBER) ?: ""
+        IncomingCallActivity.declineCall(context, channel, caller)
     }
 }

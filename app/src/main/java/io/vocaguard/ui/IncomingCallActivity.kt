@@ -93,8 +93,27 @@ class IncomingCallActivity : ComponentActivity() {
          * Decline a ringing call — the ring screen's Decline button and the
          * notification's (IncomingCallDeclineReceiver) both land here.
          */
-        fun declineCall(context: android.content.Context, channel: String) {
-            if (!userDeclined) VocaGuardFcmService.reportCallEvent(channel, "declined")
+        fun declineCall(context: android.content.Context, channel: String, callerNumber: String) {
+            if (!userDeclined) {
+                VocaGuardFcmService.reportCallEvent(channel, "declined")
+                // A declined call gets no missed-call notification, but it must still
+                // be in History: VocaGuard calls never reach the phone's own call log,
+                // so this is the only place the user can find the number to call back
+                // (2026-12-20: a declined caller was nowhere on the phone).
+                if (channel != "DEMO") {
+                    val app = context.applicationContext
+                    CoroutineScope(Dispatchers.IO + SupervisorJob()).launch {
+                        TranscriptRepository.getInstance(app).save(
+                            CallTranscript(
+                                text = "",
+                                detectedScamTypes = emptyList(),
+                                phoneNumber = callerNumber,
+                                direction = io.vocaguard.data.CallDirection.DECLINED
+                            )
+                        )
+                    }
+                }
+            }
             userDeclined = true
             context.getSystemService(NotificationManager::class.java).cancel(NOTIFICATION_ID)
             // Closes a ring screen showing this call, and keeps a launch Android
@@ -195,6 +214,7 @@ class IncomingCallActivity : ComponentActivity() {
 
     /** The call this ring screen is for. */
     private var ringingChannel = ""
+    private var ringingCaller = ""
 
     /** Close the call screen. When it's the root of its own task (the app wasn't open
      *  when the call came in), also drop that task: otherwise it stays in Recents, and
@@ -294,6 +314,7 @@ class IncomingCallActivity : ComponentActivity() {
         val demoMode        = intent.getBooleanExtra(EXTRA_DEMO, false)
 
         ringingChannel = asteriskChannel
+        ringingCaller = callerNumber
 
         // Never ring longer than the server waits for an answer (Wait 60 in the
         // dialplan). The call_cancelled push normally stops the ring; if it is lost,
@@ -710,7 +731,7 @@ class IncomingCallActivity : ComponentActivity() {
     private fun dismiss() {
         ringtone?.stop()
         ringtone = null
-        declineCall(this, ringingChannel)
+        declineCall(this, ringingChannel, ringingCaller)
         closeScreen()
     }
 

@@ -117,7 +117,8 @@ class VocaGuardFcmService : FirebaseMessagingService() {
                     io.vocaguard.ui.IncomingCallActivity.ACTION_ANSWER), flags)
             val decline = PendingIntent.getBroadcast(context, 2,
                 Intent(context, io.vocaguard.receiver.IncomingCallDeclineReceiver::class.java)
-                    .putExtra(io.vocaguard.ui.IncomingCallActivity.EXTRA_CHANNEL, channel), flags)
+                    .putExtra(io.vocaguard.ui.IncomingCallActivity.EXTRA_CHANNEL, channel)
+                    .putExtra(io.vocaguard.ui.IncomingCallActivity.EXTRA_CALLER_NUMBER, callerNumber), flags)
 
             val who = contactName ?: callerNumber.ifBlank { io.vocaguard.LocaleHelper.wrap(context).getString(R.string.notif_unknown_caller) }
             val builder = NotificationCompat.Builder(context, RING_CHANNEL_ID)
@@ -371,7 +372,8 @@ class VocaGuardFcmService : FirebaseMessagingService() {
                 // block the next call.
                 io.vocaguard.ui.IncomingCallActivity.clearPendingLaunch()
                 // Raise a "missed call" UNLESS the user deliberately declined — a
-                // decline isn't a missed call. (An accepted call can't reach here:
+                // decline isn't a missed call (declineCall already saved a DECLINED
+                // History row). (An accepted call can't reach here:
                 // the dialplan's h extension skips the cancel push when VG_ACCEPTED=1.)
                 Log.i(TAG, "call_cancelled: userDeclined=${io.vocaguard.ui.IncomingCallActivity.userDeclined}")
                 if (!io.vocaguard.ui.IncomingCallActivity.userDeclined) {

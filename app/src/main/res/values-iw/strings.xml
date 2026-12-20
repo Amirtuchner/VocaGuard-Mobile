@@ -537,6 +537,9 @@
     <string name="hist_dir_incoming">נכנסת</string>
     <string name="hist_dir_outgoing_call">שיחה יוצאת</string>
     <string name="hist_dir_missed_call">שיחה שלא נענתה</string>
+    <string name="hist_dir_declined">נדחתה</string>
+    <string name="hist_dir_declined_call">שיחה שנדחתה</string>
+    <string name="hist_you_declined">דחית את השיחה</string>
     <string name="hist_dir_incoming_call">שיחה נכנסת</string>
     <string name="hist_vm_reported_as">דווח כ%1$s</string>
     <string name="alert_ch_name">התראות הונאה</string>

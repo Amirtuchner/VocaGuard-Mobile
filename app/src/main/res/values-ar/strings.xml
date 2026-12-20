@@ -550,6 +550,9 @@
     <string name="hist_dir_incoming">واردة</string>
     <string name="hist_dir_outgoing_call">مكالمة صادرة</string>
     <string name="hist_dir_missed_call">مكالمة فائتة</string>
+    <string name="hist_dir_declined">مرفوضة</string>
+    <string name="hist_dir_declined_call">مكالمة مرفوضة</string>
+    <string name="hist_you_declined">لقد رفضت المكالمة</string>
     <string name="hist_dir_incoming_call">مكالمة واردة</string>
     <string name="hist_vm_reported_as">تم الإبلاغ: %1$s</string>
     <string name="alert_ch_name">تنبيهات الاحتيال</string>

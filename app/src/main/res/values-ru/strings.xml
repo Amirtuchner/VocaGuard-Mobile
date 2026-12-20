@@ -538,6 +538,9 @@
     <string name="hist_dir_incoming">Входящий</string>
     <string name="hist_dir_outgoing_call">Исходящий звонок</string>
     <string name="hist_dir_missed_call">Пропущенный звонок</string>
+    <string name="hist_dir_declined">Отклонён</string>
+    <string name="hist_dir_declined_call">Отклонённый звонок</string>
+    <string name="hist_you_declined">Вы отклонили звонок</string>
     <string name="hist_dir_incoming_call">Входящий звонок</string>
     <string name="hist_vm_reported_as">Отмечено: %1$s</string>
     <string name="alert_ch_name">Предупреждения о мошенничестве</string>

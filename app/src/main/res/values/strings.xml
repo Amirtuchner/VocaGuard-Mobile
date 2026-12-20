@@ -535,6 +535,9 @@
     <string name="hist_dir_incoming">Incoming</string>
     <string name="hist_dir_outgoing_call">Outgoing call</string>
     <string name="hist_dir_missed_call">Missed call</string>
+    <string name="hist_dir_declined">Declined</string>
+    <string name="hist_dir_declined_call">Declined call</string>
+    <string name="hist_you_declined">You declined this call</string>
     <string name="hist_dir_incoming_call">Incoming call</string>
     <string name="hist_vm_reported_as">Reported as %1$s</string>
     <string name="alert_ch_name">Scam Alerts</string>

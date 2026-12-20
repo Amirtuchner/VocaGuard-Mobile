@@ -19,6 +19,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.CallMade
 import androidx.compose.material.icons.automirrored.filled.CallReceived
+import androidx.compose.material.icons.filled.CallEnd
 import androidx.compose.material.icons.filled.CallMissed
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Phone
@@ -563,16 +564,19 @@ fun TranscriptCard(
                         val directionIcon = when (transcript.direction) {
                             CallDirection.OUTGOING -> Icons.AutoMirrored.Filled.CallMade
                             CallDirection.MISSED   -> Icons.Default.CallMissed
+                            CallDirection.DECLINED -> Icons.Default.CallEnd
                             else                   -> Icons.AutoMirrored.Filled.CallReceived
                         }
                         val directionLabel = stringResource(when (transcript.direction) {
                             CallDirection.OUTGOING -> R.string.hist_dir_outgoing
                             CallDirection.MISSED   -> R.string.hist_dir_missed
+                            CallDirection.DECLINED -> R.string.hist_dir_declined
                             else                   -> R.string.hist_dir_incoming
                         })
                         val directionCallLabel = stringResource(when (transcript.direction) {
                             CallDirection.OUTGOING -> R.string.hist_dir_outgoing_call
                             CallDirection.MISSED   -> R.string.hist_dir_missed_call
+                            CallDirection.DECLINED -> R.string.hist_dir_declined_call
                             else                   -> R.string.hist_dir_incoming_call
                         })
                         val directionTint = if (transcript.direction == CallDirection.MISSED)
@@ -753,13 +757,15 @@ fun TranscriptCard(
             val bodyText = when {
                 transcript.direction == CallDirection.MISSED && transcript.text.isEmpty() ->
                     stringResource(R.string.hist_not_answered)
+                transcript.direction == CallDirection.DECLINED && transcript.text.isEmpty() ->
+                    stringResource(R.string.hist_you_declined)
                 expanded -> transcript.text
                 else -> transcript.text.take(120) + if (transcript.text.length > 120) "…" else ""
             }
             Text(
                 text = bodyText,
                 style = MaterialTheme.typography.bodySmall,
-                color = if (transcript.direction == CallDirection.MISSED && transcript.text.isEmpty())
+                color = if ((transcript.direction == CallDirection.MISSED || transcript.direction == CallDirection.DECLINED) && transcript.text.isEmpty())
                     MaterialTheme.colorScheme.onSurfaceVariant else Color.Unspecified
             )
 
