@@ -30,9 +30,16 @@ import kotlinx.coroutines.launch
  * even though they still heard the far end. The Linphone media engine itself keeps
  * running either way — only mic capture was being muted by the OS.
  *
- * Lifecycle: started by [IncomingCallActivity] when the SIP call goes ACTIVE (the
- * call screen is visible then, satisfying the while-in-use start restriction) and
- * stopped when the call ends. It captures nothing itself; it only grants the
+ * Lifecycle: started by [IncomingCallActivity] the moment Accept is tapped (the
+ * call screen is certainly foreground then, satisfying the while-in-use start
+ * restriction) and again, idempotently, when the SIP call goes ACTIVE; stopped when
+ * the call ends.
+ *
+ * 2026-12-20: it used to start only at ACTIVE, ~1 s after Accept. By then the
+ * proximity lock (taken at Accept) may have blanked the screen at the user's ear;
+ * if the app counted as background at that point the start was refused, the
+ * exception was swallowed, and Android fed silence to the mic for the whole call
+ * (caller "couldn't hear me at all", user …9497, S26+ / Android 17). It captures nothing itself; it only grants the
  * process background-mic eligibility for the ongoing call.
  */
 class InCallAudioService : Service() {
@@ -45,6 +52,12 @@ class InCallAudioService : Service() {
     private var watcherJob: Job? = null
 
     companion object {
+        /** True while the service holds its microphone FGS (for call diagnostics). */
+        @Volatile var running = false
+            private set
+        /** If started at Accept but the SIP call never connects, give up after this. */
+        private const val CONNECT_TIMEOUT_MS = 30_000L
+
         private const val TAG = "InCallAudioService"
         private const val NOTIFICATION_ID = 1004
         private const val CHANNEL_ID = "in_call_audio_channel"
@@ -82,9 +95,11 @@ class InCallAudioService : Service() {
             // Thrown if started while the app is not in the foreground (while-in-use
             // restriction). The call continues; only background mic stays muted.
             Log.e(TAG, "Cannot start in-call audio foreground service: ${e.message}")
+            running = false
             stopSelf()
             return START_NOT_STICKY
         }
+        running = true
         Log.i(TAG, "In-call audio service started (microphone FGS)")
         return START_NOT_STICKY
     }
@@ -92,12 +107,29 @@ class InCallAudioService : Service() {
     override fun onCreate() {
         super.onCreate()
         watcherJob = serviceScope.launch {
-            VocaGuardSipManager.callState.collect { state ->
-                if (state == VocaGuardSipManager.CallState.ENDED ||
-                    state == VocaGuardSipManager.CallState.IDLE
-                ) {
-                    Log.i(TAG, "SIP call over ($state) — stopping in-call audio service")
+            // Started at Accept, the SIP call isn't up yet: the state is still the
+            // previous call's ENDED (or IDLE). Only an end AFTER this call connected
+            // stops the service; a call that never connects times out instead.
+            var sawCall = false
+            val timeout = launch {
+                kotlinx.coroutines.delay(CONNECT_TIMEOUT_MS)
+                if (VocaGuardSipManager.callState.value != VocaGuardSipManager.CallState.ACTIVE) {
+                    Log.i(TAG, "SIP call never connected — stopping in-call audio service")
                     stopSelf()
+                }
+            }
+            VocaGuardSipManager.callState.collect { state ->
+                when (state) {
+                    VocaGuardSipManager.CallState.INCOMING,
+                    VocaGuardSipManager.CallState.ACTIVE -> {
+                        sawCall = true
+                        if (state == VocaGuardSipManager.CallState.ACTIVE) timeout.cancel()
+                    }
+                    VocaGuardSipManager.CallState.ENDED,
+                    VocaGuardSipManager.CallState.IDLE -> if (sawCall) {
+                        Log.i(TAG, "SIP call over ($state) — stopping in-call audio service")
+                        stopSelf()
+                    }
                 }
             }
         }
@@ -106,6 +138,7 @@ class InCallAudioService : Service() {
     override fun onDestroy() {
         super.onDestroy()
         serviceScope.cancel()
+        running = false
         Log.i(TAG, "In-call audio service stopped")
     }
 

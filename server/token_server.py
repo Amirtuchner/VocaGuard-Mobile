@@ -355,6 +355,12 @@ def init_db():
             sms_at        REAL
         )
     """)
+    # 2026-12-20 one-way-audio diagnosis: the app's "audio" call-event a few seconds
+    # into the call (mic silenced by Android? permission? upload kbit/s) + app build.
+    _ccols = [r[1] for r in conn.execute("PRAGMA table_info(call_events)").fetchall()]
+    for _col in ("audio_diag", "app_build"):
+        if _col not in _ccols:
+            conn.execute(f"ALTER TABLE call_events ADD COLUMN {_col} TEXT")
     # Why people delete their account (optional, chosen in the app's delete dialog).
     # Deliberately NOT linked to the phone number: only the reason code, an optional
     # short note, and how long the account existed.
@@ -836,6 +842,33 @@ def record_call_event(channel: str, column: str, accept_result: str | None = Non
             conn.close()
     except Exception as e:
         log.warning("call_events %s write failed: %s", column, e)
+
+
+def record_call_diag_build(channel: str, app_build: str) -> None:
+    try:
+        conn = db_connect()
+        try:
+            conn.execute("UPDATE call_events SET app_build=COALESCE(app_build, ?) WHERE channel=?",
+                         (app_build, channel))
+            conn.commit()
+        finally:
+            conn.close()
+    except Exception as e:
+        log.warning("call_events app_build write failed: %s", e)
+
+
+def record_call_diag(channel: str, diag: str, app_build: str) -> None:
+    """Store the app's in-call audio snapshot (best-effort, like the acks)."""
+    try:
+        conn = db_connect()
+        try:
+            conn.execute("UPDATE call_events SET audio_diag=?, app_build=COALESCE(app_build, ?) "
+                         "WHERE channel=?", (diag, app_build or None, channel))
+            conn.commit()
+        finally:
+            conn.close()
+    except Exception as e:
+        log.warning("call_events audio_diag write failed: %s", e)
 
 
 DELETION_REASONS = {"no_ring", "audio", "no_scams", "price", "privacy", "battery",
@@ -2063,8 +2096,10 @@ class Handler(BaseHTTPRequestHandler):
                 data    = self._read_json()
                 channel = data.get("channel", "")
                 phone   = data.get("phone_number", "").strip()
-                column  = CALL_EVENT_COLUMNS.get(str(data.get("event", "")))
-                if not _CHANNEL_RE.match(channel) or not column:
+                event   = str(data.get("event", ""))
+                column  = CALL_EVENT_COLUMNS.get(event)
+                app_build = re.sub(r"[^0-9]", "", str(data.get("app", "")))[:6]
+                if not _CHANNEL_RE.match(channel) or not (column or event == "audio"):
                     self._send(400, {"error": "invalid"})
                     return
                 if not self._caller_ok(phone):
@@ -2073,7 +2108,16 @@ class Handler(BaseHTTPRequestHandler):
                 if user_has_auth(phone) and not channel_belongs_to(channel, phone):
                     self._send(403, {"error": "not_your_call"})
                     return
-                record_call_event(channel, column)
+                if event == "audio":
+                    # Printable ASCII only, bounded: it goes into the log as-is.
+                    diag = re.sub(r"[^ -~]", "?", str(data.get("diag", "")))[:400]
+                    record_call_diag(channel, diag, app_build)
+                    level = log.warning if "silenced=true" in diag else log.info
+                    level("call audio %s app=%s: %s", channel, app_build or "?", diag)
+                else:
+                    record_call_event(channel, column)
+                    if app_build:
+                        record_call_diag_build(channel, app_build)
                 self._send(200)
             except Exception as e:
                 log.error("call-event error: %s", e)

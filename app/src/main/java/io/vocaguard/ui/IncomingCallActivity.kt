@@ -177,6 +177,7 @@ class IncomingCallActivity : ComponentActivity() {
     }
 
     private var activeChannel: String = ""
+    private var audioDiagSent = false
     private var callActive by mutableStateOf(false)
     private var activeCallerNumber: String = ""
     private var pendingCancel by mutableStateOf(false)
@@ -440,6 +441,18 @@ class IncomingCallActivity : ComponentActivity() {
                         // LaunchedEffect re-fires on activity recreation with the same
                         // ACTIVE state, which just re-posts the same notification.
                         InCallAudioService.start(this@IncomingCallActivity)
+                        // A few seconds in, ask Android whether it is feeding us
+                        // silence and tell the server (one-way-audio diagnosis).
+                        if (!audioDiagSent) {
+                            audioDiagSent = true
+                            val ch = activeChannel
+                            lifecycleScope.launch {
+                                delay(5000)
+                                VocaGuardFcmService.reportCallEvent(
+                                    ch, "audio",
+                                    VocaGuardSipManager.audioDiagnostics(applicationContext))
+                            }
+                        }
                     }
                     sipState == VocaGuardSipManager.CallState.ENDED && callActive && !demoMode -> {
                         // (demo has no SIP call — a leftover ENDED state must not
@@ -687,6 +700,11 @@ class IncomingCallActivity : ComponentActivity() {
         // then trigger Asterisk to originate the call via AMI.
         VocaGuardSipManager.acceptCall()
         VocaGuardFcmService.acceptCall(this, channel, callerNumber)
+        // Mic FGS now, while Accept was just tapped and this screen is surely in the
+        // foreground — not ~1 s later at ACTIVE, when the proximity lock may already
+        // have blanked the screen at the user's ear (Android then refuses the start
+        // and silences the mic for the whole call). See InCallAudioService.
+        InCallAudioService.start(this)
     }
 
     private fun dismiss() {

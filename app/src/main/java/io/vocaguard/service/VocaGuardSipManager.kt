@@ -423,6 +423,54 @@ object VocaGuardSipManager {
         Log.i(TAG, "Recording stopped")
     }
 
+    /**
+     * One-line snapshot of the call's microphone path, sent to the server a few
+     * seconds into each call (2026-12-20, one-way audio: caller hears nothing).
+     * silenced=true means Android itself is feeding the app silence (background
+     * mic restriction); micPerm/osMute/sipMic/muted cover the other ways the mic
+     * can be off; up= upload kbit/s shows whether audio packets actually leave.
+     */
+    fun audioDiagnostics(context: Context): String {
+        val parts = mutableListOf<String>()
+        try {
+            val am = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+            val recs = am.activeRecordingConfigurations
+            parts += "recs=${recs.size}"
+            parts += "silenced=${recs.any { it.isClientSilenced }}"
+            parts += "osMute=${am.isMicrophoneMute}"
+            parts += "mode=${am.mode}"
+        } catch (e: Exception) { parts += "am_err=${e.javaClass.simpleName}" }
+        parts += "micPerm=" + (context.checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) ==
+            android.content.pm.PackageManager.PERMISSION_GRANTED)
+        parts += "fgs=${InCallAudioService.running}"
+        try {
+            val info = android.app.ActivityManager.RunningAppProcessInfo()
+            android.app.ActivityManager.getMyMemoryState(info)
+            parts += "imp=${info.importance}"
+        } catch (_: Exception) {}
+        try {
+            val c = core
+            val call = c?.currentCall ?: c?.calls?.firstOrNull()
+            if (c != null) {
+                parts += "sipMic=${c.isMicEnabled}"
+                parts += "in=${c.inputAudioDevice?.type}"
+                parts += "out=${c.outputAudioDevice?.type}"
+            }
+            if (call != null) {
+                parts += "muted=${call.microphoneMuted}"
+                call.audioStats?.let {
+                    parts += "up=%.1f".format(java.util.Locale.US, it.uploadBandwidth)
+                    parts += "down=%.1f".format(java.util.Locale.US, it.downloadBandwidth)
+                }
+            } else parts += "call=none"
+        } catch (e: Exception) { parts += "sip_err=${e.javaClass.simpleName}" }
+        parts += "dev=${android.os.Build.MANUFACTURER}/${android.os.Build.MODEL}/${android.os.Build.VERSION.SDK_INT}"
+        val line = parts.joinToString(" ")
+        if (line.contains("silenced=true")) Log.w(TAG, "Call mic SILENCED by Android: $line")
+        else Log.i(TAG, "Call audio diag: $line")
+        return line.take(400)
+    }
+
     /** Toggle earpiece ↔ speaker during an active call. */
     fun setSpeaker(on: Boolean) {
         val c = core ?: return

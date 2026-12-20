@@ -221,13 +221,15 @@ class VocaGuardFcmService : FirebaseMessagingService() {
          * ("busy"). Lets the server spot calls that never rang. Fire-and-forget:
          * one attempt, failures ignored, never delays the call.
          */
-        fun reportCallEvent(channel: String, event: String) {
+        fun reportCallEvent(channel: String, event: String, diag: String? = null) {
             if (channel.isBlank() || channel == "DEMO") return
             CoroutineScope(Dispatchers.IO).launch {
                 try {
                     val body = JSONObject().apply {
                         put("channel", channel)
                         put("event", event)
+                        put("app", io.vocaguard.BuildConfig.VERSION_CODE)
+                        if (diag != null) put("diag", diag)
                         val phone = ServerDetectionManager.getPhoneNumber()
                         if (phone.isNotEmpty()) put("phone_number", phone)
                     }.toString().toRequestBody("application/json".toMediaType())
