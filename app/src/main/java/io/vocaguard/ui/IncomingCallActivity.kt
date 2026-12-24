@@ -195,6 +195,30 @@ class IncomingCallActivity : ComponentActivity() {
         answer(p.first, p.second)
     }
 
+    // Car / Bluetooth headset (2026-12-24, user in a car heard nothing and wasn't
+    // heard: the call stayed on the earpiece). On Android 12+ Linphone can't see a
+    // Bluetooth headset without BLUETOOTH_CONNECT ("Nearby devices"). Asked only when
+    // one is actually connected, AFTER the call is answered so the caller isn't kept
+    // waiting; on Allow the call moves to the car/headset.
+    private val btPermLauncher = registerForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        android.util.Log.i("IncomingCallActivity", "Bluetooth permission at answer: granted=$granted")
+        if (granted) VocaGuardSipManager.onBluetoothPermissionGranted()
+    }
+
+    private fun maybeAskBluetooth() {
+        if (android.os.Build.VERSION.SDK_INT < 31) return
+        if (checkSelfPermission(android.Manifest.permission.BLUETOOTH_CONNECT)
+                == android.content.pm.PackageManager.PERMISSION_GRANTED) return
+        if (!VocaGuardSipManager.bluetoothHeadsetConnected(this)) return
+        try {
+            btPermLauncher.launch(android.Manifest.permission.BLUETOOTH_CONNECT)
+        } catch (e: Exception) {
+            android.util.Log.w("IncomingCallActivity", "Bluetooth permission request failed", e)
+        }
+    }
+
     private var activeChannel: String = ""
     private var audioDiagSent = false
     private var callActive by mutableStateOf(false)
@@ -468,7 +492,9 @@ class IncomingCallActivity : ComponentActivity() {
                             audioDiagSent = true
                             val ch = activeChannel
                             lifecycleScope.launch {
-                                delay(5000)
+                                // 8 s (was 5): long enough for the user's first
+                                // "hello" to land in the mic-level samples (micDb).
+                                delay(8000)
                                 VocaGuardFcmService.reportCallEvent(
                                     ch, "audio",
                                     VocaGuardSipManager.audioDiagnostics(applicationContext))
@@ -726,6 +752,7 @@ class IncomingCallActivity : ComponentActivity() {
         // have blanked the screen at the user's ear (Android then refuses the start
         // and silences the mic for the whole call). See InCallAudioService.
         InCallAudioService.start(this)
+        maybeAskBluetooth()
     }
 
     private fun dismiss() {

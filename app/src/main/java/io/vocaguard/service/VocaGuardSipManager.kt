@@ -227,6 +227,10 @@ object VocaGuardSipManager {
                                 val enc = call.currentParams.mediaEncryption
                                 if (enc == MediaEncryption.SRTP) Log.i(TAG, "Media encryption: $enc")
                                 else Log.w(TAG, "Media encryption: $enc — call audio is NOT encrypted")
+                                // Re-assert once audio runs: some HALs reset the mode
+                                // when the streams open.
+                                setCommunicationMode(true)
+                                startLevelSampling(call)
                             }
                         }
                         Call.State.End, Call.State.Released, Call.State.Error -> {
@@ -236,12 +240,24 @@ object VocaGuardSipManager {
                             Log.i(TAG, "Call END state=$state msg='$message' " +
                                 "reason=${call.reason} dur=${call.duration}s " +
                                 "err=${call.errorInfo?.protocolCode}/${call.errorInfo?.phrase}")
+                            stopLevelSampling()
+                            setCommunicationMode(false)
+                            speakerOn = false
                             _callState.value = CallState.ENDED
                             pendingAccept = false
                             currentRecordFile = null
                         }
                         else -> {}
                     }
+                }
+
+                // A car/headset connecting mid-call takes the call (like the dialer);
+                // one disconnecting falls back to the earpiece via routeAudio.
+                override fun onAudioDevicesListUpdated(core: Core) {
+                    if (_callState.value != CallState.ACTIVE || speakerOn) return
+                    Log.i(TAG, "Audio devices changed mid-call: " +
+                        core.audioDevices.joinToString { it.type.name })
+                    routeAudio(core, speaker = false)
                 }
 
                 override fun onAccountRegistrationStateChanged(
@@ -384,10 +400,15 @@ object VocaGuardSipManager {
         }
         try {
             call.acceptWithParams(callParams)
-            // Route audio to earpiece by default (user holds phone to ear)
-            core.outputAudioDevice = core.audioDevices
-                .firstOrNull { it.type == AudioDevice.Type.Earpiece }
-                ?: core.outputAudioDevice
+            // VoIP call mode, as WhatsApp and every other calling app use. The mic
+            // FGS diagnostics showed mode=0 (NORMAL) during every call; on Samsung
+            // the voice-communication capture path + hardware echo canceller is
+            // built for IN_COMMUNICATION, and the S26+ (…9497) callers heard nothing
+            // with every other mic check green (2026-12-24). Restored at call end.
+            setCommunicationMode(true)
+            // Car/headset if one is connected, else the earpiece (phone at the ear).
+            // Was earpiece unconditionally — calls in the car never reached it.
+            routeAudio(core, speaker = false)
             // Modest boost for loudness. +6 dB previously could clip/distort narrowband
             // PSTN audio; +3 dB stays loud without the distortion that read as "low quality".
             core.playbackGainDb = 3.0f
@@ -464,6 +485,15 @@ object VocaGuardSipManager {
                 }
             } else parts += "call=none"
         } catch (e: Exception) { parts += "sip_err=${e.javaClass.simpleName}" }
+        // max/median dB (samples) of what the mic captured and what we played.
+        synchronized(micLevels) {
+            parts += "micDb=${levelSummary(micLevels)}"
+            parts += "spkDb=${levelSummary(spkLevels)}"
+        }
+        parts += "sysBt=$systemBtRouted"
+        parts += "btPerm=" + (android.os.Build.VERSION.SDK_INT < 31 ||
+            context.checkSelfPermission(android.Manifest.permission.BLUETOOTH_CONNECT) ==
+                android.content.pm.PackageManager.PERMISSION_GRANTED)
         parts += "dev=${android.os.Build.MANUFACTURER}/${android.os.Build.MODEL}/${android.os.Build.VERSION.SDK_INT}"
         val line = parts.joinToString(" ")
         if (line.contains("silenced=true")) Log.w(TAG, "Call mic SILENCED by Android: $line")
@@ -471,12 +501,160 @@ object VocaGuardSipManager {
         return line.take(400)
     }
 
+    // ── Audio routing (2026-12-24) ───────────────────────────────────────────
+
+    @Volatile private var speakerOn = false
+    private var modeSetByUs = false
+    private var systemBtRouted = false
+
+    /** Call-capable headsets, most preferred first (car/BT, hearing aid, wired). */
+    private val HEADSET_TYPES = listOf(
+        AudioDevice.Type.Bluetooth, AudioDevice.Type.HearingAid,
+        AudioDevice.Type.Headset, AudioDevice.Type.Headphones,
+    )
+
+    private fun headsetDevice(c: Core, cap: AudioDevice.Capabilities): AudioDevice? =
+        HEADSET_TYPES.firstNotNullOfOrNull { t ->
+            c.audioDevices.firstOrNull { it.type == t && it.hasCapability(cap) }
+        }
+
+    /**
+     * Send the call to the speaker, or else to a connected car/headset, or else the
+     * earpiece. Linphone only lists Bluetooth devices once BLUETOOTH_CONNECT is
+     * granted (Android 12+); without it, fall back to Android's own communication-
+     * device routing, which needs no permission.
+     */
+    private fun routeAudio(c: Core, speaker: Boolean) {
+        try {
+            val ctx = appContext
+            val am = ctx?.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
+            if (systemBtRouted && android.os.Build.VERSION.SDK_INT >= 31) {
+                am?.clearCommunicationDevice()
+                systemBtRouted = false
+            }
+            val out: AudioDevice?
+            if (speaker) {
+                out = c.audioDevices.firstOrNull { it.type == AudioDevice.Type.Speaker }
+            } else {
+                val headsetOut = headsetDevice(c, AudioDevice.Capabilities.CapabilityPlay)
+                out = headsetOut ?: c.audioDevices.firstOrNull { it.type == AudioDevice.Type.Earpiece }
+                // Mic of the same headset (car mic), else the phone's own.
+                val headsetIn = headsetOut?.let { o ->
+                    c.audioDevices.firstOrNull {
+                        it.type == o.type && it.hasCapability(AudioDevice.Capabilities.CapabilityRecord)
+                    }
+                }
+                c.inputAudioDevice = headsetIn
+                    ?: c.audioDevices.firstOrNull { it.type == AudioDevice.Type.Microphone }
+                    ?: c.inputAudioDevice
+            }
+            if (out != null) c.outputAudioDevice = out
+            // No headset known to Linphone (permission missing) but Android sees a
+            // Bluetooth call device → route there directly.
+            if (!speaker && out?.type == AudioDevice.Type.Earpiece &&
+                android.os.Build.VERSION.SDK_INT >= 31 && am != null) {
+                val bt = am.availableCommunicationDevices.firstOrNull {
+                    it.type == android.media.AudioDeviceInfo.TYPE_BLUETOOTH_SCO ||
+                        it.type == android.media.AudioDeviceInfo.TYPE_BLE_HEADSET
+                }
+                if (bt != null && am.setCommunicationDevice(bt)) {
+                    systemBtRouted = true
+                    Log.i(TAG, "routeAudio: Bluetooth via system routing (${bt.productName})")
+                }
+            }
+            Log.i(TAG, "routeAudio(speaker=$speaker): out=${c.outputAudioDevice?.type} " +
+                "in=${c.inputAudioDevice?.type} sysBt=$systemBtRouted")
+        } catch (e: Exception) {
+            Log.w(TAG, "routeAudio failed", e)
+        }
+    }
+
+    /** True if a Bluetooth call headset (car, earbuds) is connected — no permission needed. */
+    fun bluetoothHeadsetConnected(context: Context): Boolean = try {
+        val am = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+        am.getDevices(AudioManager.GET_DEVICES_OUTPUTS).any {
+            it.type == android.media.AudioDeviceInfo.TYPE_BLUETOOTH_SCO ||
+                (android.os.Build.VERSION.SDK_INT >= 31 &&
+                    it.type == android.media.AudioDeviceInfo.TYPE_BLE_HEADSET)
+        }
+    } catch (_: Exception) { false }
+
+    /** BLUETOOTH_CONNECT just granted mid-call: let Linphone see the headset and use it. */
+    fun onBluetoothPermissionGranted() {
+        scope.launch(Dispatchers.Main) {
+            val c = core ?: return@launch
+            c.reloadSoundDevices()
+            delay(500)
+            if (_callState.value == CallState.ACTIVE && !speakerOn) routeAudio(c, speaker = false)
+        }
+    }
+
+    /** MODE_IN_COMMUNICATION for the call; back to NORMAL afterwards (only if we set it). */
+    private fun setCommunicationMode(on: Boolean) {
+        val am = appContext?.getSystemService(Context.AUDIO_SERVICE) as? AudioManager ?: return
+        try {
+            if (on) {
+                if (am.mode != AudioManager.MODE_IN_COMMUNICATION) {
+                    am.mode = AudioManager.MODE_IN_COMMUNICATION
+                    Log.i(TAG, "Audio mode → IN_COMMUNICATION (now ${am.mode})")
+                }
+                modeSetByUs = true
+            } else if (modeSetByUs) {
+                modeSetByUs = false
+                if (systemBtRouted && android.os.Build.VERSION.SDK_INT >= 31) {
+                    am.clearCommunicationDevice()
+                    systemBtRouted = false
+                }
+                if (am.mode == AudioManager.MODE_IN_COMMUNICATION) am.mode = AudioManager.MODE_NORMAL
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "setCommunicationMode($on) failed", e)
+        }
+    }
+
+    // ── Real audio levels for diagnostics ────────────────────────────────────
+    // isClientSilenced/fgs/upload kbit/s were all "healthy" on the S26+ while the
+    // callers heard nothing: Opus keeps sending ~28 kbit/s of digital silence.
+    // Linphone's record/play volume (dB) shows whether the mic delivers sound.
+
+    private var levelJob: Job? = null
+    private val micLevels = ArrayList<Float>()
+    private val spkLevels = ArrayList<Float>()
+
+    private fun startLevelSampling(call: Call) {
+        if (levelJob?.isActive == true) return
+        synchronized(micLevels) { micLevels.clear(); spkLevels.clear() }
+        levelJob = scope.launch(Dispatchers.Main) {
+            while (isActive) {
+                try {
+                    val mic = call.recordVolume
+                    val spk = call.playVolume
+                    synchronized(micLevels) {
+                        if (micLevels.size < 240) { micLevels += mic; spkLevels += spk }
+                    }
+                } catch (_: Exception) { break }
+                delay(250)
+            }
+        }
+    }
+
+    private fun stopLevelSampling() {
+        levelJob?.cancel()
+        levelJob = null
+    }
+
+    private fun levelSummary(v: List<Float>): String {
+        val f = v.filter { it.isFinite() }.sorted()
+        if (f.isEmpty()) return "none(${v.size})"
+        return "%.0f/%.0f(%d)".format(java.util.Locale.US, f.last(), f[f.size / 2], f.size)
+    }
+
     /** Toggle earpiece ↔ speaker during an active call. */
     fun setSpeaker(on: Boolean) {
         val c = core ?: return
-        c.outputAudioDevice = c.audioDevices.firstOrNull {
-            it.type == if (on) AudioDevice.Type.Speaker else AudioDevice.Type.Earpiece
-        } ?: c.outputAudioDevice
+        speakerOn = on
+        // Speaker off → back to the car/headset when one is connected, else earpiece.
+        routeAudio(c, speaker = on)
         // Speaker echo tuning (2026-11-10): the speaker→mic echo path is far stronger
         // than the earpiece, so the +3 dB playback boost made the echo canceller
         // over-suppress the mic — the far party lost our voice for a few seconds during
