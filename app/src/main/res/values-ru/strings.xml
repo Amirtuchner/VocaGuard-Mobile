@@ -34,7 +34,7 @@
     <string name="common_not_now">Не сейчас</string>
     <string name="common_ok">ОК</string>
     <string name="common_open_settings">Открыть настройки</string>
-    <string name="common_optional">Необязательно</string>
+    <string name="common_optional">Опционально</string>
     <string name="common_skip">Пропустить</string>
     <string name="common_skip_anyway">Всё равно пропустить</string>
     <string name="common_turn_on">Включить</string>
@@ -330,8 +330,8 @@
     <string name="set_notif_access_body">Дайте VocaGuard доступ к уведомлениям, чтобы он мог читать текст сообщений. Сообщения анализируются на телефоне; на сервере VocaGuard проверяются только ссылки из них.</string>
     <string name="set_open_notif_access">Открыть доступ к уведомлениям</string>
     <string name="set_show_caller_names">Показывать имена звонящих</string>
-    <string name="set_caller_names_body">Необязательно. Контакты используются только чтобы показать, кто звонит, — они остаются в телефоне и никуда не загружаются.</string>
-    <string name="set_screening_body">Необязательно. Когда звонит номер, о котором уже сообщали как о мошенническом, VocaGuard показывает предупреждение на экране во время звонка. Защита звонков работает и без этого — это дополнительный уровень.</string>
+    <string name="set_caller_names_body">Опционально. Контакты используются только чтобы показать, кто звонит, — они остаются в телефоне и никуда не загружаются.</string>
+    <string name="set_screening_body">Опционально. Когда звонит номер, о котором уже сообщали как о мошенническом, VocaGuard показывает предупреждение на экране во время звонка. Защита звонков работает и без этого — это дополнительный уровень.</string>
     <string name="set_screening_ask">Android попросит выбрать VocaGuard приложением для фильтрации звонков.</string>
     <string name="set_theme">Тема оформления</string>
     <string name="set_theme_body">Светлая, тёмная или как в системе.</string>
@@ -352,7 +352,7 @@
     <string name="set_syncing">Синхронизация…</string>
     <string name="set_sync_now">Синхронизировать</string>
     <string name="set_report_agg">Обмен сообщениями о мошенничестве</string>
-    <string name="set_report_agg_body">Необязательно: укажите HTTPS-адрес, чтобы отправлять ваши сообщения о мошенничестве в общую базу. Передаются только номер и тип мошенничества — без расшифровок и личных данных.</string>
+    <string name="set_report_agg_body">Опционально: укажите HTTPS-адрес, чтобы отправлять ваши сообщения о мошенничестве в общую базу. Передаются только номер и тип мошенничества — без расшифровок и личных данных.</string>
     <string name="set_endpoint_label">Адрес (https://…)</string>
     <string name="set_saved">Сохранено!</string>
     <string name="set_save_endpoint">Сохранить адрес</string>
@@ -452,9 +452,9 @@
     <string name="set_registered">Зарегистрирован</string>
     <string name="set_sip_ext">SIP-номер: %1$s</string>
     <string name="set_unregister">Отменить регистрацию</string>
-    <string name="set_leave_title">Почему вы уходите? (необязательно)</string>
+    <string name="set_leave_title">Почему вы уходите? (опционально)</string>
     <string name="set_leave_body">Ваш ответ поможет нам улучшить VocaGuard. Он не связан с вашим номером телефона.</string>
-    <string name="set_leave_more">Расскажите подробнее (необязательно)</string>
+    <string name="set_leave_more">Расскажите подробнее (опционально)</string>
     <string name="leave_no_ring">Звонки не звонили или не соединялись</string>
     <string name="leave_audio">Плохой звук в звонках</string>
     <string name="leave_no_scams">Мне не звонят мошенники</string>

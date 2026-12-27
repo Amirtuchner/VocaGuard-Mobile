@@ -160,6 +160,9 @@ private fun OnboardingContent(
     // popups, then background running, then lock-screen calls. allowChain = next stage
     // (-1 = idle); each finished request bumps chainTick, which starts the next one.
     var allowChain by remember { mutableIntStateOf(-1) }
+    // Until the user has tapped Allow once, the bottom button IS the Allow button: the
+    // in-page one sat below the fold on small screens, so users saw only "Next" (12-27).
+    var allowTried by rememberSaveable { mutableStateOf(false) }
     var chainTick by remember { mutableIntStateOf(0) }
     // "Android will ask one last time" before the second (final) system popup.
     var lastChanceGroups by remember { mutableStateOf<List<PermGroup>?>(null) }
@@ -363,7 +366,29 @@ private fun OnboardingContent(
         }
     }
     LaunchedEffect(chainTick) { if (chainTick > 0 && allowChain >= 0) runAllowChain() }
+    // Tapping one row asks for just that permission. Users (Xiaomi, 12-27) tapped the
+    // circles expecting checkboxes and nothing happened.
+    val onAskGroup: (PermGroup) -> Unit = { g ->
+        if (permStatuses[g] == PermStatus.BLOCKED) { permStepsName = guideEach; openAppSettings() }
+        else askFor(listOf(g))
+    }
+    val onAskBattery: () -> Unit = {
+        try {
+            batteryLauncher.launch(Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS)
+                .setData(Uri.parse("package:" + context.packageName)))
+        } catch (_: Exception) {
+            try { batteryLauncher.launch(Intent(android.provider.Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) }
+            catch (_: Exception) { }
+        }
+    }
+    val onAskFullScreen: () -> Unit = {
+        try {
+            fullScreenLauncher.launch(Intent(android.provider.Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT,
+                Uri.fromParts("package", context.packageName, null)))
+        } catch (_: Exception) { }
+    }
     val onAllowAll: () -> Unit = {
+        allowTried = true
         // Only the settings page can allow what's left: go there with the steps on screen.
         if (permsBlocked && batteryUnrestricted && fullScreenOk) requestPerms()
         else { allowChain = 0; runAllowChain() }
@@ -445,6 +470,10 @@ private fun OnboardingContent(
                         permStatuses.values.any { s -> s == PermStatus.BLOCKED } },
                     fullScreenOk  = fullScreenOk,
                     batteryOk     = batteryUnrestricted,
+                    showAllowButton = allowTried,
+                    onAskGroup    = onAskGroup,
+                    onAskBattery  = onAskBattery,
+                    onAskFullScreen = onAskFullScreen,
                 )
                 ACTIVATE_STEP -> RegistrationStep(
                     phoneInput      = serverPhoneInput,
@@ -493,9 +522,12 @@ private fun OnboardingContent(
             }
 
             val lastStep = TOTAL_STEPS - 1  // Done
+            val bottomAllow = step == PERMISSIONS_STEP && !allowTried &&
+                (missingPerms.isNotEmpty() || !batteryUnrestricted || !fullScreenOk)
             Button(
                 onClick = {
                     when {
+                        bottomAllow -> onAllowAll()
                         // Soft-gate: skipping the battery step un-granted risks missed calls.
                         step == PERMISSIONS_STEP && missingPerms.isNotEmpty() -> showPermsWarning = true
                         step == PERMISSIONS_STEP && !batteryUnrestricted -> showBatteryWarning = true
@@ -513,6 +545,7 @@ private fun OnboardingContent(
                 modifier = Modifier.defaultMinSize(minWidth = 120.dp)
             ) {
                 Text(when {
+                    bottomAllow -> stringResource(R.string.common_allow)
                     step == lastStep -> stringResource(R.string.onboarding_get_started)
                     else -> stringResource(R.string.onboarding_next)
                 })
@@ -1170,6 +1203,10 @@ private fun PermissionsStep(
     settingsSteps: String?,
     fullScreenOk: Boolean,
     batteryOk: Boolean,
+    showAllowButton: Boolean,
+    onAskGroup: (PermGroup) -> Unit,
+    onAskBattery: () -> Unit,
+    onAskFullScreen: () -> Unit,
 ) {
     Column(
         // Scrolls: with per-row buttons and the "Change permissions" link (and Senior
@@ -1194,20 +1231,20 @@ private fun PermissionsStep(
         // One row per request, with why it's needed. A single "Allow" below asks for
         // all of them in turn (2026-12-17); each row turns ✓ once it's allowed.
         PermissionReason(Icons.Default.Phone, stringResource(R.string.ob_perm_phone),
-            stringResource(R.string.ob_perm_phone_why), statuses[PermGroup.PHONE] == PermStatus.GRANTED)
+            stringResource(R.string.ob_perm_phone_why), statuses[PermGroup.PHONE] == PermStatus.GRANTED) { onAskGroup(PermGroup.PHONE) }
         PermissionReason(Icons.Default.Mic, stringResource(R.string.ob_perm_mic),
-            stringResource(R.string.ob_perm_mic_why), statuses[PermGroup.MIC] == PermStatus.GRANTED)
+            stringResource(R.string.ob_perm_mic_why), statuses[PermGroup.MIC] == PermStatus.GRANTED) { onAskGroup(PermGroup.MIC) }
         PermissionReason(Icons.Default.Notifications, stringResource(R.string.ob_perm_notif),
-            stringResource(R.string.ob_perm_notif_why), statuses[PermGroup.NOTIF] == PermStatus.GRANTED)
+            stringResource(R.string.ob_perm_notif_why), statuses[PermGroup.NOTIF] == PermStatus.GRANTED) { onAskGroup(PermGroup.NOTIF) }
         PermissionReason(Icons.Default.BatteryChargingFull, stringResource(R.string.ob_perm_bg),
-            stringResource(R.string.ob_perm_bg_why), batteryOk)
+            stringResource(R.string.ob_perm_bg_why), batteryOk, onAskBattery)
         // Android 14+ only; older phones always allow it, so no row.
         if (android.os.Build.VERSION.SDK_INT >= 34) PermissionReason(Icons.Default.ScreenLockPortrait,
-            stringResource(R.string.ob_perm_fs), stringResource(R.string.ob_perm_fs_why), fullScreenOk)
+            stringResource(R.string.ob_perm_fs), stringResource(R.string.ob_perm_fs_why), fullScreenOk, onAskFullScreen)
         // Optional (no "Extra:" prefix in the text any more): say so in the title.
         PermissionReason(Icons.Default.Contacts,
             stringResource(R.string.perm_label_contacts) + " (" + stringResource(R.string.common_optional) + ")",
-            stringResource(R.string.perm_desc_contacts), statuses[PermGroup.CONTACTS] == PermStatus.GRANTED)
+            stringResource(R.string.perm_desc_contacts), statuses[PermGroup.CONTACTS] == PermStatus.GRANTED) { onAskGroup(PermGroup.CONTACTS) }
         if (!(allGranted && fullScreenOk && batteryOk)) {
             if (!allGranted) {
                 // "Only this time" for the microphone expires minutes after setup, so the
@@ -1226,7 +1263,8 @@ private fun PermissionsStep(
                 textAlign = TextAlign.Center
             )
             // Blocked: opens the step-by-step settings guide (was a red error line).
-            Button(onClick = onAllow, modifier = Modifier.fillMaxWidth()) {
+            // Before the first tap the bottom bar button is "Allow"; this one is for retries.
+            if (showAllowButton) Button(onClick = onAllow, modifier = Modifier.fillMaxWidth()) {
                 Text(if (settingsOnly) stringResource(R.string.ob_open_settings_allow) else stringResource(R.string.common_allow))
             }
         } else {
@@ -1265,8 +1303,10 @@ private fun PermissionsStep(
 }
 
 @Composable
-private fun PermissionReason(icon: ImageVector, title: String, why: String, granted: Boolean) {
-    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+private fun PermissionReason(icon: ImageVector, title: String, why: String, granted: Boolean, onAsk: () -> Unit) {
+    // The whole row is the tap target while not allowed (the circle looks like a checkbox).
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()
+        .then(if (granted) Modifier else Modifier.clickable(onClick = onAsk))) {
         Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary,
             modifier = Modifier.size(24.dp))
         Spacer(Modifier.width(12.dp))
