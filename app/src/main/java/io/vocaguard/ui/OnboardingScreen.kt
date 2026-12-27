@@ -136,8 +136,17 @@ private fun OnboardingContent(
     onSeniorModeChange: (Boolean) -> Unit,
     onFinish: () -> Unit
 ) {
-    var step by remember { mutableStateOf(0) }
-    var termsAccepted by remember { mutableStateOf(false) }
+    // Already registered (setup was left half-way, e.g. "Not now" on the payment
+    // screen closes the app): resume at Activate, not the first screen (12-27).
+    val resumeAtActivate = remember {
+        try { io.vocaguard.service.ServerDetectionManager.isRegistered() } catch (_: Exception) { false }
+    }
+    var step by remember { mutableStateOf(if (resumeAtActivate) ACTIVATE_STEP else 0) }
+    var termsAccepted by remember { mutableStateOf(resumeAtActivate) }
+    // Next on Activate while registered but not forwarding: try forwarding first. It
+    // goes through the payment check, so a returning user whose trial is over gets the
+    // payment screen; before 12-27, Next skipped both.
+    var fwdTried by remember { mutableStateOf(false) }
     val context = LocalContext.current
 
     // Re-check system permission states whenever the user returns from system settings.
@@ -420,6 +429,10 @@ private fun OnboardingContent(
     val displayStep = step
     fun nextStep() { step += 1 }
     fun prevStep() { step -= 1 }
+    // Forwarding came on after that Next tap (possibly after paying): carry on.
+    LaunchedEffect(callForwardingEnabled) {
+        if (fwdTried && callForwardingEnabled && step == ACTIVATE_STEP) step = ACTIVATE_STEP + 1
+    }
 
     Column(
         modifier = Modifier
@@ -528,6 +541,10 @@ private fun OnboardingContent(
                 onClick = {
                     when {
                         bottomAllow -> onAllowAll()
+                        step == ACTIVATE_STEP && serverRegistered && !callForwardingEnabled && !fwdTried -> {
+                            fwdTried = true
+                            viewModel.enableCallForwarding()
+                        }
                         // Soft-gate: skipping the battery step un-granted risks missed calls.
                         step == PERMISSIONS_STEP && missingPerms.isNotEmpty() -> showPermsWarning = true
                         step == PERMISSIONS_STEP && !batteryUnrestricted -> showBatteryWarning = true

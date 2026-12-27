@@ -282,14 +282,13 @@ fun HomeTab(
                         }
                     }
                     Spacer(modifier = Modifier.height(8.dp))
+                    // Turns forwarding on (silent code, else auto-dial), like Settings. It only
+                    // opened the dialer before, so tapping seemed to do nothing (12-27). The
+                    // payment check inside sends an unpaid user to the payment screen.
+                    val fwdBusy by settingsViewModel.forwardingBusy.collectAsStateWithLifecycle()
                     Button(
-                        onClick = {
-                            val intent = Intent(
-                                Intent.ACTION_DIAL,
-                                Uri.parse("tel:" + forwardingCode.replace("#", "%23"))
-                            )
-                            context.startActivity(intent)
-                        },
+                        onClick = { settingsViewModel.enableCallForwarding() },
+                        enabled = !fwdBusy,
                         modifier = Modifier.fillMaxWidth(),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = MaterialTheme.colorScheme.error,
