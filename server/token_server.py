@@ -1708,6 +1708,30 @@ def ami_hangup(channel: str, sip_extension: str):
     finally:
         s.close()
 
+def ami_reject(channel: str) -> None:
+    """End a still-ringing incoming call the user declined. Cause 17 (user busy),
+    so the caller gets a busy tone instead of ringing on until they give up
+    (2026-12-27: callers kept ringing 16-22 s after Decline). Best-effort."""
+    try:
+        with _accepted_channels_lock:
+            if channel in _accepted_channels:
+                return                       # accepted after all: never cut a live call
+        s = socket.create_connection((AMI_HOST, AMI_PORT), timeout=10)
+        try:
+            s.recv(1024)
+            s.sendall(f"Action: Login\r\nUsername: {AMI_USER}\r\nSecret: {AMI_SECRET}\r\n\r\n".encode())
+            _ami_recv(s)
+            s.sendall(f"Action: Hangup\r\nChannel: {channel}\r\nCause: 17\r\n\r\n".encode())
+            resp = _ami_recv(s)
+            s.sendall(b"Action: Logoff\r\n\r\n")
+        finally:
+            s.close()
+        log.info("Declined → caller hung up: %s (%s)", channel,
+                 "ok" if "Response: Success" in resp else resp.strip().replace("\r\n", " | ")[:120])
+    except Exception as e:
+        log.warning("ami_reject(%s) failed: %s", channel, e)
+
+
 def ami_channel_exists(channel: str) -> bool:
     """Check whether an Asterisk channel is still alive via AMI Status.
 
@@ -2118,6 +2142,9 @@ class Handler(BaseHTTPRequestHandler):
                     record_call_event(channel, column)
                     if app_build:
                         record_call_diag_build(channel, app_build)
+                    if event == "declined":
+                        # The app only drops its own ring; end the caller's leg too.
+                        threading.Thread(target=ami_reject, args=(channel,), daemon=True).start()
                 self._send(200)
             except Exception as e:
                 log.error("call-event error: %s", e)
