@@ -526,6 +526,8 @@ class VocaGuardFcmService : FirebaseMessagingService() {
             reportCallEvent(asteriskChannel, "busy")
             return
         }
+        // A real call beats the in-app sound test: end the test so the line is free.
+        VocaGuardSipManager.stopSoundTest()
         // Reset stale ENDED state from previous call
         if (sipState == VocaGuardSipManager.CallState.ENDED) {
             VocaGuardSipManager.resetState()

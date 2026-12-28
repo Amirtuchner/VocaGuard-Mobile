@@ -675,4 +675,27 @@
     <string name="ob_perm_fs">Calls on the lock screen</string>
     <string name="ob_perm_fs_why">so a protected call shows full screen even when your phone is locked</string>
     <string name="ob_perm_one_tap">Tap Allow once. Android will show a few windows one after another. Confirm each one.</string>
+    <!-- Sound test + silent-mic banner (2026-12-28) -->
+    <string name="sound_test_title">Test my sound</string>
+    <string name="sound_test_intro">We will make a 12-second test call to VocaGuard. Speak normally, for example count from one to ten. A moment later you will hear your own voice come back.\n\nIn the car? Connect the phone to the car first, then start the test.</string>
+    <string name="sound_test_start">Start test</string>
+    <string name="sound_test_connecting">Connecting…</string>
+    <string name="sound_test_speak">Speak now – count out loud</string>
+    <string name="sound_test_seconds">%1$d seconds left</string>
+    <string name="sound_test_ok_title">Your sound works</string>
+    <string name="sound_test_ok_body">Your voice reached VocaGuard and came back. Callers will hear you.</string>
+    <string name="sound_test_nomic_title">We could not hear you</string>
+    <string name="sound_test_nomic_body">Your phone\'s microphone sent no sound. Make sure nothing covers the microphone and that you speak during the test, then try again. Our team has been notified.</string>
+    <string name="sound_test_noecho_title">Your voice did not come back</string>
+    <string name="sound_test_noecho_body">Your phone picked up your voice, but it did not come back from VocaGuard. This is usually the internet connection. Try again on Wi-Fi or where reception is better.</string>
+    <string name="sound_test_err_busy">Finish the current call first, then try again.</string>
+    <string name="sound_test_err_setup">Finish setting up VocaGuard first.</string>
+    <string name="sound_test_err_connect">Could not connect to VocaGuard. Check the internet connection and try again.</string>
+    <string name="sound_test_again">Test again</string>
+    <string name="sound_test_mic_needed">The test needs the microphone. Allow VocaGuard to use it, then try again.</string>
+    <string name="set_sound_test_body">Check that callers can hear you. Test in the car too, with the phone connected to the car.</string>
+    <string name="ob_sound_test">Test my sound (recommended)</string>
+    <string name="call_mic_problem_title">The caller may not hear you</string>
+    <string name="call_mic_problem_body">Your microphone is not sending sound.</string>
+    <string name="call_mic_fix">Fix sound</string>
 </resources>

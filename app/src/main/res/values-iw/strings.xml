@@ -677,4 +677,27 @@
     <string name="ob_perm_fs">שיחות במסך הנעילה</string>
     <string name="ob_perm_fs_why">כדי ששיחה מוגנת תופיע במסך מלא גם כשהטלפון נעול</string>
     <string name="ob_perm_one_tap">יש להקיש על \"אישור\" פעם אחת. Android יציג כמה חלונות בזה אחר זה. יש לאשר כל אחד מהם.</string>
+    <!-- Sound test + silent-mic banner (2026-12-28) -->
+    <string name="sound_test_title">בדיקת שמע</string>
+    <string name="sound_test_intro">נבצע שיחת בדיקה של 12 שניות אל VocaGuard. יש לדבר כרגיל, למשל לספור מאחת עד עשר. רגע אחר כך הקול שלך יחזור אליך.\n\nברכב? יש לחבר קודם את הטלפון לרכב, ואז להתחיל את הבדיקה.</string>
+    <string name="sound_test_start">התחלת בדיקה</string>
+    <string name="sound_test_connecting">מתחבר…</string>
+    <string name="sound_test_speak">אפשר לדבר עכשיו – לספור בקול</string>
+    <string name="sound_test_seconds">נותרו %1$d שניות</string>
+    <string name="sound_test_ok_title">השמע תקין</string>
+    <string name="sound_test_ok_body">הקול שלך הגיע אל VocaGuard וחזר. המתקשרים ישמעו אותך.</string>
+    <string name="sound_test_nomic_title">לא שמענו אותך</string>
+    <string name="sound_test_nomic_body">המיקרופון של הטלפון לא שלח קול. יש לוודא ששום דבר לא מכסה את המיקרופון ולדבר במהלך הבדיקה, ואז לנסות שוב. הצוות שלנו קיבל על כך הודעה.</string>
+    <string name="sound_test_noecho_title">הקול שלך לא חזר</string>
+    <string name="sound_test_noecho_body">הטלפון קלט את הקול שלך, אבל הוא לא חזר מ-VocaGuard. בדרך כלל זה חיבור האינטרנט. כדאי לנסות שוב ב-Wi-Fi או במקום עם קליטה טובה יותר.</string>
+    <string name="sound_test_err_busy">יש לסיים קודם את השיחה הנוכחית, ואז לנסות שוב.</string>
+    <string name="sound_test_err_setup">יש להשלים קודם את הגדרת VocaGuard.</string>
+    <string name="sound_test_err_connect">לא הצלחנו להתחבר אל VocaGuard. יש לבדוק את חיבור האינטרנט ולנסות שוב.</string>
+    <string name="sound_test_again">בדיקה חוזרת</string>
+    <string name="sound_test_mic_needed">הבדיקה צריכה את המיקרופון. יש לאשר ל-VocaGuard להשתמש בו ולנסות שוב.</string>
+    <string name="set_sound_test_body">בדיקה שהמתקשרים שומעים אותך. כדאי לבדוק גם ברכב, כשהטלפון מחובר לרכב.</string>
+    <string name="ob_sound_test">בדיקת שמע (מומלץ)</string>
+    <string name="call_mic_problem_title">ייתכן שהמתקשר לא שומע אותך</string>
+    <string name="call_mic_problem_body">המיקרופון שלך לא שולח קול.</string>
+    <string name="call_mic_fix">תיקון שמע</string>
 </resources>

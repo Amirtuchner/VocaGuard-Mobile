@@ -678,4 +678,27 @@
     <string name="ob_perm_fs">Звонки на экране блокировки</string>
     <string name="ob_perm_fs_why">чтобы защищённый звонок открывался на весь экран, даже когда телефон заблокирован</string>
     <string name="ob_perm_one_tap">Нажмите «Разрешить» один раз. Android покажет несколько окон одно за другим. Подтвердите каждое.</string>
+    <!-- Sound test + silent-mic banner (2026-12-28) -->
+    <string name="sound_test_title">Проверка звука</string>
+    <string name="sound_test_intro">Мы сделаем 12-секундный тестовый звонок в VocaGuard. Говорите как обычно, например посчитайте от одного до десяти. Через мгновение вы услышите свой голос.\n\nВ машине? Сначала подключите телефон к машине, затем начните проверку.</string>
+    <string name="sound_test_start">Начать проверку</string>
+    <string name="sound_test_connecting">Подключение…</string>
+    <string name="sound_test_speak">Говорите – считайте вслух</string>
+    <string name="sound_test_seconds">Осталось секунд: %1$d</string>
+    <string name="sound_test_ok_title">Звук работает</string>
+    <string name="sound_test_ok_body">Ваш голос дошёл до VocaGuard и вернулся. Собеседники будут вас слышать.</string>
+    <string name="sound_test_nomic_title">Мы вас не услышали</string>
+    <string name="sound_test_nomic_body">Микрофон телефона не передал звук. Убедитесь, что микрофон ничем не закрыт и что вы говорите во время проверки, и попробуйте снова. Наша команда уже получила уведомление.</string>
+    <string name="sound_test_noecho_title">Ваш голос не вернулся</string>
+    <string name="sound_test_noecho_body">Телефон записал ваш голос, но он не вернулся из VocaGuard. Обычно дело в интернет-соединении. Попробуйте снова через Wi-Fi или там, где связь лучше.</string>
+    <string name="sound_test_err_busy">Сначала завершите текущий звонок, затем попробуйте снова.</string>
+    <string name="sound_test_err_setup">Сначала завершите настройку VocaGuard.</string>
+    <string name="sound_test_err_connect">Не удалось подключиться к VocaGuard. Проверьте интернет и попробуйте снова.</string>
+    <string name="sound_test_again">Проверить снова</string>
+    <string name="sound_test_mic_needed">Для проверки нужен микрофон. Разрешите VocaGuard его использовать и попробуйте снова.</string>
+    <string name="set_sound_test_body">Проверьте, что собеседники вас слышат. Проверьте и в машине, когда телефон подключён к ней.</string>
+    <string name="ob_sound_test">Проверка звука (рекомендуется)</string>
+    <string name="call_mic_problem_title">Собеседник может вас не слышать</string>
+    <string name="call_mic_problem_body">Ваш микрофон не передаёт звук.</string>
+    <string name="call_mic_fix">Исправить звук</string>
 </resources>

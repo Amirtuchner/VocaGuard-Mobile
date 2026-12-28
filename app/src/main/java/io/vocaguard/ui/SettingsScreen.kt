@@ -490,6 +490,31 @@ fun SettingsTab(
             }
         }
 
+        // ── Test my sound (2026-12-28) ──────────────────────────────────────────
+        item {
+            var showSoundTest by remember { mutableStateOf(false) }
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Text(
+                        text = stringResource(R.string.sound_test_title),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = stringResource(R.string.set_sound_test_body),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    OutlinedButton(onClick = { showSoundTest = true }) {
+                        Text(stringResource(R.string.sound_test_start))
+                    }
+                }
+            }
+            if (showSoundTest) SoundTestDialog(onDismiss = { showSoundTest = false })
+        }
+
         // ── Caller Names (contacts opt-in) ──────────────────────────────────────
         item {
             Card(modifier = Modifier.fillMaxWidth()) {

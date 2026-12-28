@@ -973,6 +973,34 @@ private fun ActiveCallScreen(
             }
         }
 
+        // Silent mic (2026-12-28): the app already restarted the capture once and
+        // the mic still delivers no sound — tell the user and offer a fix.
+        val micProblem by VocaGuardSipManager.micProblem.collectAsState()
+        if (connected && micProblem) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(Color(0xFFE65100))
+                    .padding(vertical = 12.dp, horizontal = 12.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(stringResource(R.string.call_mic_problem_title), color = Color.White,
+                        fontSize = 20.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+                    Text(stringResource(R.string.call_mic_problem_body), color = Color.White,
+                        fontSize = 15.sp, textAlign = TextAlign.Center)
+                    Spacer(Modifier.height(8.dp))
+                    Button(
+                        onClick = { VocaGuardSipManager.fixMicNow() },
+                        colors = ButtonDefaults.buttonColors(containerColor = Color.White,
+                            contentColor = Color(0xFFE65100))
+                    ) {
+                        Text(stringResource(R.string.call_mic_fix), fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+        }
+
         Column(
             modifier = Modifier.padding(32.dp),
             horizontalAlignment = Alignment.CenterHorizontally

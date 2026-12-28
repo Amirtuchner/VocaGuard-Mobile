@@ -211,6 +211,12 @@ object VocaGuardSipManager {
                     core: Core, call: Call, state: Call.State, message: String
                 ) {
                     Log.i(TAG, "Call state: $state — $message")
+                    // The in-app sound test is the app's only OUTGOING call (real calls
+                    // all come in from the server): it must not touch the real-call
+                    // state the call screen and services watch. By direction, because
+                    // Linphone reports the first states inside inviteAddressWithParams,
+                    // before testCall is set.
+                    if (call.dir == Call.Dir.Outgoing) { onSoundTestState(core, call, state); return }
                     when (state) {
                         Call.State.IncomingReceived -> {
                             _callState.value = CallState.INCOMING
@@ -294,7 +300,8 @@ object VocaGuardSipManager {
                 while (isActive) {
                     core?.iterate()
                     val interval = if (_callState.value == CallState.ACTIVE ||
-                                       _callState.value == CallState.INCOMING) 20L else 500L
+                                       _callState.value == CallState.INCOMING ||
+                                       testCall != null) 20L else 500L
                     delay(interval)
                 }
             }
@@ -490,6 +497,7 @@ object VocaGuardSipManager {
             parts += "micDb=${levelSummary(micLevels)}"
             parts += "spkDb=${levelSummary(spkLevels)}"
         }
+        parts += "micFix=a$autoMicFixes/u$userMicFixes"
         parts += "sysBt=$systemBtRouted"
         parts += "btPerm=" + (android.os.Build.VERSION.SDK_INT < 31 ||
             context.checkSelfPermission(android.Manifest.permission.BLUETOOTH_CONNECT) ==
@@ -621,16 +629,47 @@ object VocaGuardSipManager {
     private val micLevels = ArrayList<Float>()
     private val spkLevels = ArrayList<Float>()
 
-    private fun startLevelSampling(call: Call) {
+    private fun startLevelSampling(call: Call, watchdog: Boolean = true) {
         if (levelJob?.isActive == true) return
         synchronized(micLevels) { micLevels.clear(); spkLevels.clear() }
+        autoMicFixes = 0
+        userMicFixes = 0
+        _micProblem.value = false
         levelJob = scope.launch(Dispatchers.Main) {
+            var n = 0
+            var deadRun = 0
             while (isActive) {
                 try {
                     val mic = call.recordVolume
                     val spk = call.playVolume
                     synchronized(micLevels) {
                         if (micLevels.size < 240) { micLevels += mic; spkLevels += spk }
+                    }
+                    _liveMicDb.value = mic
+                    n++
+                    // Silent-mic watchdog (2026-12-28). A working mic never delivers
+                    // digital silence: even a quiet room reads far above DEAD_MIC_DB.
+                    // Skipped while muted and for the first second (stream warm-up).
+                    if (watchdog && n > 4) {
+                        val dead = (!mic.isFinite() || mic < DEAD_MIC_DB) && !call.microphoneMuted
+                        if (dead) deadRun++ else {
+                            deadRun = 0
+                            if (_micProblem.value && mic > DEAD_MIC_DB + 10) {
+                                Log.i(TAG, "Mic sound is back (${"%.0f".format(mic)} dB)")
+                                _micProblem.value = false
+                            }
+                        }
+                        if (deadRun >= DEAD_SAMPLES) {
+                            deadRun = 0
+                            if (autoMicFixes == 0) {
+                                autoMicFixes++
+                                Log.w(TAG, "Mic silent for ${DEAD_SAMPLES / 4} s — restarting capture")
+                                core?.let { restartCapture(it) }
+                            } else if (!_micProblem.value) {
+                                Log.w(TAG, "Mic still silent after a restart — asking the user")
+                                _micProblem.value = true
+                            }
+                        }
                     }
                 } catch (_: Exception) { break }
                 delay(250)
@@ -641,12 +680,233 @@ object VocaGuardSipManager {
     private fun stopLevelSampling() {
         levelJob?.cancel()
         levelJob = null
+        _micProblem.value = false
+    }
+
+    // ── Silent-mic recovery (2026-12-28) ─────────────────────────────────────
+    // Callers of user …9497 (Galaxy S26+) couldn't hear him while every other
+    // check looked fine. If the phone's mic delivers digital silence, restart the
+    // capture once by itself; if it's still silent, the call screen shows "The
+    // caller may not hear you" with a Fix sound button (fixMicNow).
+
+    /** Below this (dB, Linphone record volume) the mic is delivering digital silence. */
+    private const val DEAD_MIC_DB = -90f
+    /** 12 samples × 250 ms = 3 s of silence before acting. */
+    private const val DEAD_SAMPLES = 12
+
+    private val _micProblem = MutableStateFlow(false)
+    /** True while the current call's mic is silent even after an automatic restart. */
+    val micProblem: StateFlow<Boolean> = _micProblem
+
+    private val _liveMicDb = MutableStateFlow(-120f)
+    /** Latest mic level (dB) of the running call or sound test, 4 times a second. */
+    val liveMicDb: StateFlow<Float> = _liveMicDb
+
+    private var autoMicFixes = 0
+    private var userMicFixes = 0
+    /** Alternates the audio mode on repeated manual fixes (some phones capture only in one). */
+    private var preferNormalMode = false
+
+    /**
+     * Restart the mic capture: switch the audio mode and the input device away and
+     * back, which makes Android and Linphone reopen the recording stream.
+     */
+    private fun restartCapture(c: Core) {
+        scope.launch(Dispatchers.Main) {
+            try {
+                val am = appContext?.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
+                val current = c.inputAudioDevice
+                val other = c.audioDevices.firstOrNull {
+                    it.hasCapability(AudioDevice.Capabilities.CapabilityRecord) && it.id != current?.id
+                }
+                Log.w(TAG, "restartCapture: in=${current?.type} via=${other?.type} " +
+                    "mode=${am?.mode} normalPreferred=$preferNormalMode")
+                am?.mode = AudioManager.MODE_NORMAL
+                if (other != null) c.inputAudioDevice = other
+                delay(300)
+                if (!preferNormalMode) am?.mode = AudioManager.MODE_IN_COMMUNICATION
+                routeAudio(c, speakerOn)
+                if (current != null && c.inputAudioDevice?.id != current.id &&
+                    current.type != AudioDevice.Type.Microphone) {
+                    c.inputAudioDevice = current   // keep the car/headset mic
+                }
+                Log.i(TAG, "restartCapture done: in=${c.inputAudioDevice?.type} mode=${am?.mode}")
+            } catch (e: Exception) {
+                Log.w(TAG, "restartCapture failed", e)
+            }
+        }
+    }
+
+    /**
+     * "Fix sound" on the call screen. First press while a car/headset mic is in use:
+     * switch to the phone's own mic. Otherwise restart the capture, alternating the
+     * audio mode each time.
+     */
+    fun fixMicNow() {
+        val c = core ?: return
+        userMicFixes++
+        _micProblem.value = false   // shown again if it stays silent
+        scope.launch(Dispatchers.Main) {
+            val cur = c.inputAudioDevice
+            val phoneMic = c.audioDevices.firstOrNull { it.type == AudioDevice.Type.Microphone }
+            if (cur != null && cur.type != AudioDevice.Type.Microphone && phoneMic != null) {
+                Log.w(TAG, "fixMicNow: ${cur.type} mic silent → phone mic")
+                c.inputAudioDevice = phoneMic
+            } else {
+                if (userMicFixes > 1) preferNormalMode = !preferNormalMode
+                restartCapture(c)
+            }
+        }
     }
 
     private fun levelSummary(v: List<Float>): String {
         val f = v.filter { it.isFinite() }.sorted()
         if (f.isEmpty()) return "none(${v.size})"
         return "%.0f/%.0f(%d)".format(java.util.Locale.US, f.last(), f[f.size / 2], f.size)
+    }
+
+    // ── "Test my sound" (2026-12-28) ─────────────────────────────────────────
+    // A short call to the server's echo extension (vg-sound-test): the user speaks
+    // and hears themselves back over the exact path of a real call — phone mic,
+    // Linphone, TLS/SRTP, Asterisk with the same gain. The server logs the levels
+    // and texts the admin on a silent mic; here we judge from Linphone's levels.
+
+    enum class SoundTestStage { IDLE, CONNECTING, LISTENING, DONE, FAILED }
+    enum class SoundTestResult { OK, NO_MIC, NO_ECHO }
+    enum class SoundTestError { NOT_REGISTERED, BUSY, CONNECT }
+
+    data class SoundTestState(
+        val stage: SoundTestStage = SoundTestStage.IDLE,
+        val secondsLeft: Int = 0,
+        val result: SoundTestResult? = null,
+        val error: SoundTestError? = null,
+    )
+
+    private const val SOUND_TEST_EXT = "vg-sound-test"
+    private const val SOUND_TEST_SECS = 12
+    /** Speech (mic or returned echo) reads well above this; room noise well below. */
+    private const val VOICE_DB = -40f
+
+    private val _soundTest = MutableStateFlow(SoundTestState())
+    val soundTest: StateFlow<SoundTestState> = _soundTest
+
+    @Volatile private var testCall: Call? = null
+    private var testJob: Job? = null
+
+    /** Start the sound test. Progress and the verdict arrive on [soundTest]. */
+    fun startSoundTest() {
+        scope.launch(Dispatchers.Main) {
+            val c = core
+            if (c == null || !ServerDetectionManager.isRegistered()) {
+                _soundTest.value = SoundTestState(SoundTestStage.FAILED, error = SoundTestError.NOT_REGISTERED)
+                return@launch
+            }
+            if (testCall != null || c.callsNb > 0 || _callState.value == CallState.ACTIVE ||
+                _callState.value == CallState.INCOMING) {
+                _soundTest.value = SoundTestState(SoundTestStage.FAILED, error = SoundTestError.BUSY)
+                return@launch
+            }
+            try {
+                val host = BuildConfig.TOKEN_SERVER_HOST
+                val addr = Factory.instance()
+                    .createAddress("sip:$SOUND_TEST_EXT@$host:$SIP_TLS_PORT;transport=tls")
+                val params = c.createCallParams(null)
+                if (addr == null || params == null) throw IllegalStateException("no address/params")
+                params.isVideoEnabled = false
+                params.isAudioEnabled = true
+                _soundTest.value = SoundTestState(SoundTestStage.CONNECTING)
+                setCommunicationMode(true)
+                val call = c.inviteAddressWithParams(addr, params)
+                    ?: throw IllegalStateException("invite failed")
+                testCall = call
+                Log.i(TAG, "Sound test: calling $SOUND_TEST_EXT")
+                testJob?.cancel()
+                testJob = scope.launch(Dispatchers.Main) {
+                    delay(20_000)
+                    if (_soundTest.value.stage == SoundTestStage.CONNECTING) {
+                        Log.w(TAG, "Sound test: no answer in 20 s")
+                        finishSoundTest(SoundTestState(SoundTestStage.FAILED, error = SoundTestError.CONNECT))
+                    }
+                }
+            } catch (e: Exception) {
+                Log.w(TAG, "Sound test start failed", e)
+                finishSoundTest(SoundTestState(SoundTestStage.FAILED, error = SoundTestError.CONNECT))
+            }
+        }
+    }
+
+    /** Cancel a running test (dialog closed) and go back to IDLE. */
+    fun stopSoundTest() {
+        scope.launch(Dispatchers.Main) {
+            if (testCall != null) finishSoundTest(SoundTestState())
+            else _soundTest.value = SoundTestState()
+        }
+    }
+
+    private fun onSoundTestState(c: Core, call: Call, state: Call.State) {
+        when (state) {
+            Call.State.StreamsRunning -> if (_soundTest.value.stage == SoundTestStage.CONNECTING) {
+                setCommunicationMode(true)
+                // In the car / with a headset: test that path. Otherwise the speaker,
+                // so the user can hold the phone in front of them and listen.
+                val headset = headsetDevice(c, AudioDevice.Capabilities.CapabilityPlay) != null ||
+                    (appContext?.let { bluetoothHeadsetConnected(it) } ?: false)
+                speakerOn = !headset
+                routeAudio(c, speaker = !headset)
+                startLevelSampling(call, watchdog = false)
+                testJob?.cancel()
+                testJob = scope.launch(Dispatchers.Main) {
+                    for (left in SOUND_TEST_SECS downTo 1) {
+                        _soundTest.value = SoundTestState(SoundTestStage.LISTENING, secondsLeft = left)
+                        delay(1000)
+                    }
+                    val result = judgeSoundTest()
+                    Log.i(TAG, "Sound test result: $result " + synchronized(micLevels) {
+                        "mic=${levelSummary(micLevels)} echo=${levelSummary(spkLevels)}"
+                    } + " in=${c.inputAudioDevice?.type} out=${c.outputAudioDevice?.type}")
+                    finishSoundTest(SoundTestState(SoundTestStage.DONE, result = result))
+                }
+            }
+            Call.State.End, Call.State.Error, Call.State.Released -> {
+                if (_soundTest.value.stage == SoundTestStage.CONNECTING ||
+                    _soundTest.value.stage == SoundTestStage.LISTENING) {
+                    Log.w(TAG, "Sound test call ended early: ${call.reason} " +
+                        "${call.errorInfo?.protocolCode}/${call.errorInfo?.phrase}")
+                    finishSoundTest(SoundTestState(SoundTestStage.FAILED, error = SoundTestError.CONNECT))
+                } else if (testCall != null) {
+                    cleanupSoundTest()
+                }
+            }
+            else -> {}
+        }
+    }
+
+    /** Mic heard the user? Did their voice come back from the server? */
+    private fun judgeSoundTest(): SoundTestResult = synchronized(micLevels) {
+        // Skip the first second: the echo of nothing, stream warm-up.
+        val mic = micLevels.drop(4).filter { it.isFinite() }
+        val echo = spkLevels.drop(4).filter { it.isFinite() }
+        when {
+            mic.count { it > VOICE_DB } < 2 -> SoundTestResult.NO_MIC
+            echo.count { it > VOICE_DB } < 2 -> SoundTestResult.NO_ECHO
+            else -> SoundTestResult.OK
+        }
+    }
+
+    private fun finishSoundTest(state: SoundTestState) {
+        testJob?.cancel()
+        testJob = null
+        val call = testCall
+        cleanupSoundTest()
+        try { call?.terminate() } catch (_: Exception) {}
+        _soundTest.value = state
+    }
+
+    private fun cleanupSoundTest() {
+        testCall = null
+        stopLevelSampling()
+        setCommunicationMode(false)
+        speakerOn = false
     }
 
     /** Toggle earpiece ↔ speaker during an active call. */

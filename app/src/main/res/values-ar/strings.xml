@@ -690,4 +690,27 @@
     <string name="ob_perm_fs">المكالمات على شاشة القفل</string>
     <string name="ob_perm_fs_why">لكي تظهر المكالمة المحمية بملء الشاشة حتى عندما يكون الهاتف مقفلاً</string>
     <string name="ob_perm_one_tap">اضغط «سماح» مرة واحدة. سيعرض Android عدة نوافذ واحدة تلو الأخرى. أكّد كل واحدة منها.</string>
+    <!-- Sound test + silent-mic banner (2026-12-28) -->
+    <string name="sound_test_title">اختبار الصوت</string>
+    <string name="sound_test_intro">سنجري مكالمة اختبار مدتها 12 ثانية إلى VocaGuard. يُرجى التحدث بشكل طبيعي، مثلاً العدّ من واحد إلى عشرة. بعد لحظة ستسمع صوتك يعود إليك.\n\nفي السيارة؟ يُرجى توصيل الهاتف بالسيارة أولاً، ثم بدء الاختبار.</string>
+    <string name="sound_test_start">بدء الاختبار</string>
+    <string name="sound_test_connecting">جارٍ الاتصال…</string>
+    <string name="sound_test_speak">تحدّث الآن – عُدّ بصوت مرتفع</string>
+    <string name="sound_test_seconds">متبقٍ %1$d ثانية</string>
+    <string name="sound_test_ok_title">الصوت يعمل</string>
+    <string name="sound_test_ok_body">وصل صوتك إلى VocaGuard وعاد. سيسمعك المتصلون.</string>
+    <string name="sound_test_nomic_title">لم نتمكن من سماعك</string>
+    <string name="sound_test_nomic_body">لم يرسل ميكروفون الهاتف أي صوت. يُرجى التأكد من أن الميكروفون غير مغطّى ومن التحدث أثناء الاختبار، ثم المحاولة مرة أخرى. تم إبلاغ فريقنا.</string>
+    <string name="sound_test_noecho_title">لم يعد صوتك</string>
+    <string name="sound_test_noecho_body">التقط الهاتف صوتك، لكنه لم يعد من VocaGuard. السبب عادةً هو الاتصال بالإنترنت. يُرجى المحاولة مرة أخرى عبر Wi-Fi أو في مكان بتغطية أفضل.</string>
+    <string name="sound_test_err_busy">يُرجى إنهاء المكالمة الحالية أولاً، ثم المحاولة مرة أخرى.</string>
+    <string name="sound_test_err_setup">يُرجى إكمال إعداد VocaGuard أولاً.</string>
+    <string name="sound_test_err_connect">تعذّر الاتصال بـ VocaGuard. يُرجى التحقق من الاتصال بالإنترنت والمحاولة مرة أخرى.</string>
+    <string name="sound_test_again">اختبار مرة أخرى</string>
+    <string name="sound_test_mic_needed">يحتاج الاختبار إلى الميكروفون. يُرجى السماح لـ VocaGuard باستخدامه ثم المحاولة مرة أخرى.</string>
+    <string name="set_sound_test_body">تحقّق من أن المتصلين يسمعونك. اختبر في السيارة أيضاً والهاتف متصل بها.</string>
+    <string name="ob_sound_test">اختبار الصوت (موصى به)</string>
+    <string name="call_mic_problem_title">قد لا يسمعك المتصل</string>
+    <string name="call_mic_problem_body">الميكروفون لا يرسل أي صوت.</string>
+    <string name="call_mic_fix">إصلاح الصوت</string>
 </resources>

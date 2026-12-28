@@ -1169,6 +1169,17 @@ private fun AllSetStep(
             done = callScreeningOk,
             onEnable = onEnableCallScreening
         )
+        // 2026-12-28: a 12-second echo test, so a phone whose voice doesn't reach
+        // callers is found now instead of by the first real caller.
+        if (isRegistered) {
+            var showSoundTest by remember { mutableStateOf(false) }
+            OptionalExtra(
+                label = stringResource(R.string.ob_sound_test),
+                done = false,
+                onEnable = { showSoundTest = true }
+            )
+            if (showSoundTest) SoundTestDialog(onDismiss = { showSoundTest = false })
+        }
         Text(
             text = stringResource(R.string.ob_later_in_settings),
             style = MaterialTheme.typography.bodySmall,
