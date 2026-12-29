@@ -713,4 +713,14 @@
     <string name="call_mic_problem_title">قد لا يسمعك المتصل</string>
     <string name="call_mic_problem_body">الميكروفون لا يرسل أي صوت.</string>
     <string name="call_mic_fix">إصلاح الصوت</string>
+    <!-- Car / Bluetooth in setup and the sound test (2026-12-29) -->
+    <string name="perm_sys_nearby">«الأجهزة المجاورة»</string>
+    <string name="ob_perm_nearby">السيارة والبلوتوث</string>
+    <string name="ob_perm_nearby_why">لكي تُسمع المكالمات عبر السيارة أو سماعة البلوتوث</string>
+    <string name="sound_test_on_speaker">يُشغَّل الصوت عبر مكبّر الصوت</string>
+    <string name="sound_test_on_headset">يُشغَّل الصوت عبر السيارة أو السماعة</string>
+    <string name="sound_test_on_earpiece">يُشغَّل الصوت عبر سماعة الهاتف</string>
+    <string name="sound_test_car_title">لا يمكن استخدام السيارة بعد</string>
+    <string name="sound_test_car_body">هاتفك متصل بسيارة أو سماعة بلوتوث، لكن VocaGuard غير مسموح له باستخدامها، لذلك تُسمع المكالمات في الهاتف. اضغط «سماح» واسمح بـ«الأجهزة المجاورة»، ثم اختبر مرة أخرى.</string>
+    <string name="sound_test_allow">سماح</string>
 </resources>

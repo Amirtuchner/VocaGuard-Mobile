@@ -1273,6 +1273,9 @@ private fun PermissionsStep(
         PermissionReason(Icons.Default.Contacts,
             stringResource(R.string.perm_label_contacts) + " (" + stringResource(R.string.common_optional) + ")",
             stringResource(R.string.perm_desc_contacts), statuses[PermGroup.CONTACTS] == PermStatus.GRANTED) { onAskGroup(PermGroup.CONTACTS) }
+        if (android.os.Build.VERSION.SDK_INT >= 31) PermissionReason(Icons.Default.Bluetooth,
+            stringResource(R.string.ob_perm_nearby) + " (" + stringResource(R.string.common_optional) + ")",
+            stringResource(R.string.ob_perm_nearby_why), statuses[PermGroup.NEARBY] == PermStatus.GRANTED) { onAskGroup(PermGroup.NEARBY) }
         if (!(allGranted && fullScreenOk && batteryOk)) {
             if (!allGranted) {
                 // "Only this time" for the microphone expires minutes after setup, so the
@@ -1367,6 +1370,11 @@ private enum class PermGroup(val perms: List<String>, @androidx.annotation.Strin
     MIC(listOf(android.Manifest.permission.RECORD_AUDIO), R.string.perm_sys_mic, true),
     NOTIF(listOf(android.Manifest.permission.POST_NOTIFICATIONS), R.string.perm_sys_notif, true),
     CONTACTS(listOf(android.Manifest.permission.READ_CONTACTS), R.string.perm_sys_contacts, false),
+    // "Nearby devices" (Android 12+): without it calls can't play through a car or
+    // Bluetooth headset; asked during setup so nobody meets it while driving (12-29).
+    // Empty list before Android 12 → always counts as allowed.
+    NEARBY(if (android.os.Build.VERSION.SDK_INT >= 31) listOf(android.Manifest.permission.BLUETOOTH_CONNECT)
+        else emptyList(), R.string.perm_sys_nearby, false),
 }
 
 /** GRANTED; ASK = Android will still show its dialog; BLOCKED = asked before, denied,

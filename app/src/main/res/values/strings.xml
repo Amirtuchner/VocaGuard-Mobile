@@ -698,4 +698,14 @@
     <string name="call_mic_problem_title">The caller may not hear you</string>
     <string name="call_mic_problem_body">Your microphone is not sending sound.</string>
     <string name="call_mic_fix">Fix sound</string>
+    <!-- Car / Bluetooth in setup and the sound test (2026-12-29) -->
+    <string name="perm_sys_nearby">“Nearby devices”</string>
+    <string name="ob_perm_nearby">Car and Bluetooth</string>
+    <string name="ob_perm_nearby_why">so calls play through your car or Bluetooth headset</string>
+    <string name="sound_test_on_speaker">Playing on the speaker</string>
+    <string name="sound_test_on_headset">Playing through your car or headset</string>
+    <string name="sound_test_on_earpiece">Playing on the phone\'s earpiece</string>
+    <string name="sound_test_car_title">Your car can\'t be used yet</string>
+    <string name="sound_test_car_body">Your phone is connected to a car or Bluetooth headset, but VocaGuard may not use it, so calls play on the phone instead. Tap Allow and allow “Nearby devices”, then test again.</string>
+    <string name="sound_test_allow">Allow</string>
 </resources>

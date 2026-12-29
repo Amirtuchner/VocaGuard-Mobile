@@ -701,4 +701,14 @@
     <string name="call_mic_problem_title">Собеседник может вас не слышать</string>
     <string name="call_mic_problem_body">Ваш микрофон не передаёт звук.</string>
     <string name="call_mic_fix">Исправить звук</string>
+    <!-- Car / Bluetooth in setup and the sound test (2026-12-29) -->
+    <string name="perm_sys_nearby">«Устройства поблизости»</string>
+    <string name="ob_perm_nearby">Автомобиль и Bluetooth</string>
+    <string name="ob_perm_nearby_why">чтобы звонки шли через автомобиль или Bluetooth-гарнитуру</string>
+    <string name="sound_test_on_speaker">Звук идёт через громкую связь</string>
+    <string name="sound_test_on_headset">Звук идёт через автомобиль или гарнитуру</string>
+    <string name="sound_test_on_earpiece">Звук идёт через разговорный динамик телефона</string>
+    <string name="sound_test_car_title">Автомобиль пока не используется</string>
+    <string name="sound_test_car_body">Телефон подключён к автомобилю или Bluetooth-гарнитуре, но у VocaGuard нет разрешения их использовать, поэтому звонки звучат в телефоне. Нажмите «Разрешить», разрешите «Устройства поблизости» и проверьте снова.</string>
+    <string name="sound_test_allow">Разрешить</string>
 </resources>

@@ -700,4 +700,14 @@
     <string name="call_mic_problem_title">ייתכן שהמתקשר לא שומע אותך</string>
     <string name="call_mic_problem_body">המיקרופון שלך לא שולח קול.</string>
     <string name="call_mic_fix">תיקון שמע</string>
+    <!-- Car / Bluetooth in setup and the sound test (2026-12-29) -->
+    <string name="perm_sys_nearby">„מכשירים בקרבת מקום”</string>
+    <string name="ob_perm_nearby">רכב ובלוטות\'</string>
+    <string name="ob_perm_nearby_why">כדי ששיחות יישמעו דרך הרכב או אוזניות בלוטות\'</string>
+    <string name="sound_test_on_speaker">מושמע ברמקול</string>
+    <string name="sound_test_on_headset">מושמע דרך הרכב או האוזניות</string>
+    <string name="sound_test_on_earpiece">מושמע ברמקול השיחה של הטלפון</string>
+    <string name="sound_test_car_title">עדיין אי אפשר להשתמש ברכב</string>
+    <string name="sound_test_car_body">הטלפון מחובר לרכב או לאוזניות בלוטות\', אבל ל-VocaGuard אין הרשאה להשתמש בהם, ולכן השיחות נשמעות בטלפון. יש להקיש על „אישור” ולאשר „מכשירים בקרבת מקום”, ואז לבדוק שוב.</string>
+    <string name="sound_test_allow">אישור</string>
 </resources>
