@@ -1335,20 +1335,31 @@ private fun PermissionsStep(
 
 @Composable
 private fun PermissionReason(icon: ImageVector, title: String, why: String, granted: Boolean, onAsk: () -> Unit) {
+    // Allowed before the user did anything here (Android grants lock-screen calls to
+    // calling apps at install): a ✓ on arrival read as a pre-ticked checkbox (12-29).
+    val alreadyAllowed = remember { granted }
     // The whole row is the tap target while not allowed (the circle looks like a checkbox).
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()
         .then(if (granted) Modifier else Modifier.clickable(onClick = onAsk))) {
         Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary,
             modifier = Modifier.size(24.dp))
         Spacer(Modifier.width(12.dp))
-        Text(
-            androidx.compose.ui.text.buildAnnotatedString {
-                withStyle(androidx.compose.ui.text.SpanStyle(fontWeight = FontWeight.Bold)) { append(title) }
-                append(" — $why")
-            },
-            style = MaterialTheme.typography.bodyMedium,
-            modifier = Modifier.weight(1f)
-        )
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                androidx.compose.ui.text.buildAnnotatedString {
+                    withStyle(androidx.compose.ui.text.SpanStyle(fontWeight = FontWeight.Bold)) { append(title) }
+                    append(" — $why")
+                },
+                style = MaterialTheme.typography.bodyMedium
+            )
+            if (granted && alreadyAllowed) {
+                Text(
+                    stringResource(R.string.perm_already_allowed),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
         Spacer(Modifier.width(8.dp))
         // ✓ once allowed; an empty circle until then (the one "Allow" below asks for it).
         if (granted) {

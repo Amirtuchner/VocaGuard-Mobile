@@ -710,4 +710,5 @@
     <string name="sound_test_car_title">עדיין אי אפשר להשתמש ברכב</string>
     <string name="sound_test_car_body">הטלפון מחובר לרכב או לאוזניות בלוטות\', אבל ל-VocaGuard אין הרשאה להשתמש בהם, ולכן השיחות נשמעות בטלפון. יש להקיש על „אישור” ולאשר „מכשירים בקרבת מקום”, ואז לבדוק שוב.</string>
     <string name="sound_test_allow">אישור</string>
+    <string name="perm_already_allowed">כבר מאושר</string>
 </resources>

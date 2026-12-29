@@ -723,4 +723,5 @@
     <string name="sound_test_car_title">لا يمكن استخدام السيارة بعد</string>
     <string name="sound_test_car_body">هاتفك متصل بسيارة أو سماعة بلوتوث، لكن VocaGuard غير مسموح له باستخدامها، لذلك تُسمع المكالمات في الهاتف. اضغط «سماح» واسمح بـ«الأجهزة المجاورة»، ثم اختبر مرة أخرى.</string>
     <string name="sound_test_allow">سماح</string>
+    <string name="perm_already_allowed">مسموح مسبقًا</string>
 </resources>

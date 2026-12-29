@@ -708,4 +708,5 @@
     <string name="sound_test_car_title">Your car can\'t be used yet</string>
     <string name="sound_test_car_body">Your phone is connected to a car or Bluetooth headset, but VocaGuard may not use it, so calls play on the phone instead. Tap Allow and allow “Nearby devices”, then test again.</string>
     <string name="sound_test_allow">Allow</string>
+    <string name="perm_already_allowed">Already allowed</string>
 </resources>

@@ -711,4 +711,5 @@
     <string name="sound_test_car_title">Автомобиль пока не используется</string>
     <string name="sound_test_car_body">Телефон подключён к автомобилю или Bluetooth-гарнитуре, но у VocaGuard нет разрешения их использовать, поэтому звонки звучат в телефоне. Нажмите «Разрешить», разрешите «Устройства поблизости» и проверьте снова.</string>
     <string name="sound_test_allow">Разрешить</string>
+    <string name="perm_already_allowed">Уже разрешено</string>
 </resources>
