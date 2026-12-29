@@ -247,6 +247,7 @@ object VocaGuardSipManager {
                             Log.i(TAG, "Call END state=$state msg='$message' " +
                                 "reason=${call.reason} dur=${call.duration}s " +
                                 "err=${call.errorInfo?.protocolCode}/${call.errorInfo?.phrase}")
+                            if (state != Call.State.Released) finishQuality(call)
                             stopLevelSampling()
                             setCommunicationMode(false)
                             speakerOn = false
@@ -392,6 +393,7 @@ object VocaGuardSipManager {
     private var currentRecordFile: String? = null
 
     private fun answerCall(core: Core, call: Call) {
+        lastCallQuality = ""   // never report the previous call's numbers for this one
         val callParams = core.createCallParams(call)
         callParams?.isAudioEnabled = true
         callParams?.isVideoEnabled = false
@@ -695,11 +697,13 @@ object VocaGuardSipManager {
         autoMicFixes = 0
         userMicFixes = 0
         _micProblem.value = false
+        resetQuality()
         levelJob = scope.launch(Dispatchers.Main) {
             var n = 0
             var deadRun = 0
             while (isActive) {
                 try {
+                    if (n % 4 == 0) qualityTick(call)
                     val mic = call.recordVolume
                     val spk = call.playVolume
                     synchronized(micLevels) {
@@ -735,6 +739,102 @@ object VocaGuardSipManager {
                 delay(250)
             }
         }
+    }
+
+    // ── Network quality per call (2026-12-29) ────────────────────────────────
+    // A 7-min call had ~1 s gaps in BOTH directions several times and nothing said
+    // which link lost the packets. Once a second: packets received/sent since the
+    // last second (Opus/G.711 = 50 a second; under half = a gap second), Linphone's
+    // loss/late/jitter, and the network type. Summed up at hangup and sent to the
+    // server as the "quality" call-event; the server logs its own side per leg
+    // (VocaGuard QoS in the Asterisk log).
+
+    private var qSecs = 0
+    private var qPrevRecv = -1
+    private var qPrevSent = -1
+    private val qGapsIn = mutableListOf<IntArray>()    // [start second, length]
+    private val qGapsOut = mutableListOf<IntArray>()
+    private var qGapSecsIn = 0
+    private var qGapSecsOut = 0
+    private var qMaxJitterMs = 0f
+    private var qMaxRttMs = 0f
+    private var qNet = ""
+    private var qNetChanges = 0
+    private var qSummary = ""
+    /** Last finished call's quality summary (see [qualitySummary]); "" if none. */
+    @Volatile var lastCallQuality: String = ""
+        private set
+
+    private fun resetQuality() {
+        qSecs = 0; qPrevRecv = -1; qPrevSent = -1
+        qGapsIn.clear(); qGapsOut.clear(); qGapSecsIn = 0; qGapSecsOut = 0
+        qMaxJitterMs = 0f; qMaxRttMs = 0f; qNet = ""; qNetChanges = 0; qSummary = ""
+    }
+
+    private fun addGapSecond(gaps: MutableList<IntArray>, sec: Int) {
+        val last = gaps.lastOrNull()
+        if (last != null && last[0] + last[1] == sec) last[1]++
+        else if (gaps.size < 12) gaps += intArrayOf(sec, 1)
+    }
+
+    private fun networkType(): String = try {
+        val cm = appContext?.getSystemService(Context.CONNECTIVITY_SERVICE) as? android.net.ConnectivityManager
+        val caps = cm?.getNetworkCapabilities(cm.activeNetwork)
+        when {
+            caps == null -> "none"
+            caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI) -> "wifi"
+            caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_CELLULAR) -> "cell"
+            caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_ETHERNET) -> "eth"
+            else -> "other"
+        }
+    } catch (_: Exception) { "?" }
+
+    private fun qualityTick(call: Call) {
+        val st = call.audioStats ?: return
+        val recv = st.rtpPacketRecv
+        val sent = st.rtpPacketSent
+        // The first two seconds are stream start-up, not gaps.
+        if (qPrevRecv >= 0 && qSecs >= 2) {
+            if (recv - qPrevRecv < GAP_PACKETS) { qGapSecsIn++; addGapSecond(qGapsIn, qSecs) }
+            if (sent - qPrevSent < GAP_PACKETS && !call.microphoneMuted) { qGapSecsOut++; addGapSecond(qGapsOut, qSecs) }
+        }
+        qPrevRecv = recv; qPrevSent = sent; qSecs++
+        val jit = st.receiverInterarrivalJitter * 1000f
+        if (jit.isFinite() && jit > qMaxJitterMs) qMaxJitterMs = jit
+        val rtt = st.roundTripDelay * 1000f
+        if (rtt.isFinite() && rtt > qMaxRttMs) qMaxRttMs = rtt
+        val net = networkType()
+        if (qNet.isNotEmpty() && net != qNet) qNetChanges++
+        qNet = net
+        // Kept up to date: at End the stats may already be gone.
+        qSummary = qualitySummary(st)
+    }
+
+    private fun gapList(gaps: List<IntArray>): String =
+        gaps.joinToString(",", "[", "]") { "${it[0]}+${it[1]}" }
+
+    /**
+     * e.g. "secs=408 net=cell netChg=0 recv=20300 sent=20380 lost=12 late=3 disc=0
+     * lossIn=0.5% lossOut=1.0% jit=8/60ms jb=60ms rtt=140/420ms gapsIn=3[45+1,112+2]
+     * gapsOut=0[]". lossIn/lossOut: what Linphone and the server's RTCP reports say
+     * this phone and the server lost; gaps: seconds with under half the packets
+     * (start second + length).
+     */
+    private fun qualitySummary(st: CallStats): String =
+        "secs=$qSecs net=$qNet netChg=$qNetChanges recv=${st.rtpPacketRecv} sent=${st.rtpPacketSent} " +
+            "lost=${st.rtpCumPacketLoss} late=${st.latePacketsCumulativeNumber} disc=${st.rtpDiscarded} " +
+            "lossIn=${"%.1f".format(java.util.Locale.US, st.receiverLossRate)}% " +
+            "lossOut=${"%.1f".format(java.util.Locale.US, st.senderLossRate)}% " +
+            "jit=${(st.receiverInterarrivalJitter * 1000f).toInt()}/${qMaxJitterMs.toInt()}ms " +
+            "jb=${st.jitterBufferSizeMs.toInt()}ms " +
+            "rtt=${(st.roundTripDelay * 1000f).toInt()}/${qMaxRttMs.toInt()}ms " +
+            "gapsIn=$qGapSecsIn${gapList(qGapsIn)} gapsOut=$qGapSecsOut${gapList(qGapsOut)}"
+
+    /** Freeze this call's summary (call ending): read by the call screen for the report. */
+    private fun finishQuality(call: Call?) {
+        try { call?.audioStats?.let { qSummary = qualitySummary(it) } } catch (_: Exception) { }
+        lastCallQuality = qSummary
+        if (qSummary.isNotEmpty()) Log.i(TAG, "Call quality: $qSummary")
     }
 
     private fun stopLevelSampling() {
@@ -847,6 +947,8 @@ object VocaGuardSipManager {
 
     private const val SOUND_TEST_EXT = "vg-sound-test"
     private const val SOUND_TEST_SECS = 12
+    /** Under this many packets in a second (50 expected) counts as a gap second. */
+    private const val GAP_PACKETS = 25
     /** Speech (mic or returned echo) reads well above this; room noise well below. */
     private const val VOICE_DB = -40f
 
@@ -936,7 +1038,7 @@ object VocaGuardSipManager {
                     Log.i(TAG, "Sound test result: $result route=$route " + synchronized(micLevels) {
                         "mic=${levelSummary(micLevels)} echo=${levelSummary(spkLevels)}"
                     } + " in=${c.inputAudioDevice?.type} out=${c.outputAudioDevice?.type}" +
-                        " sysRoute=$systemRouteMode sysBt=$systemBtRouted")
+                        " sysRoute=$systemRouteMode sysBt=$systemBtRouted | $qSummary")
                     finishSoundTest(SoundTestState(SoundTestStage.DONE, result = result, route = route))
                 }
             }

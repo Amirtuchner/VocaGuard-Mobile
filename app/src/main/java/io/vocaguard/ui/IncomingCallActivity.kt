@@ -504,6 +504,10 @@ class IncomingCallActivity : ComponentActivity() {
                     sipState == VocaGuardSipManager.CallState.ENDED && callActive && !demoMode -> {
                         // (demo has no SIP call — a leftover ENDED state must not
                         // close the demo screen the instant it opens)
+                        // Packets lost/late and 1-s gaps for the whole call (2026-12-29).
+                        VocaGuardSipManager.lastCallQuality.takeIf { it.isNotEmpty() }?.let {
+                            VocaGuardFcmService.reportCallEvent(activeChannel, "quality", it)
+                        }
                         getSystemService(NotificationManager::class.java)
                             .cancel(ActiveCallReceiver.NOTIFICATION_ID)
                         closeScreen()

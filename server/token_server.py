@@ -358,7 +358,9 @@ def init_db():
     # 2026-12-20 one-way-audio diagnosis: the app's "audio" call-event a few seconds
     # into the call (mic silenced by Android? permission? upload kbit/s) + app build.
     _ccols = [r[1] for r in conn.execute("PRAGMA table_info(call_events)").fetchall()]
-    for _col in ("audio_diag", "app_build"):
+    # 2026-12-29: "quality" call-event at hangup (packets lost/late, jitter, 1-s
+    # receive/send gaps), after a call with ~1 s gaps in both directions.
+    for _col in ("audio_diag", "app_build", "call_quality"):
         if _col not in _ccols:
             conn.execute(f"ALTER TABLE call_events ADD COLUMN {_col} TEXT")
     # Why people delete their account (optional, chosen in the app's delete dialog).
@@ -855,6 +857,20 @@ def record_call_diag_build(channel: str, app_build: str) -> None:
             conn.close()
     except Exception as e:
         log.warning("call_events app_build write failed: %s", e)
+
+
+def record_call_quality(channel: str, quality: str, app_build: str) -> None:
+    """Store the app's end-of-call network quality summary (best-effort)."""
+    try:
+        conn = db_connect()
+        try:
+            conn.execute("UPDATE call_events SET call_quality=?, app_build=COALESCE(app_build, ?) "
+                         "WHERE channel=?", (quality, app_build or None, channel))
+            conn.commit()
+        finally:
+            conn.close()
+    except Exception as e:
+        log.warning("call_events call_quality write failed: %s", e)
 
 
 def record_call_diag(channel: str, diag: str, app_build: str) -> None:
@@ -2123,7 +2139,7 @@ class Handler(BaseHTTPRequestHandler):
                 event   = str(data.get("event", ""))
                 column  = CALL_EVENT_COLUMNS.get(event)
                 app_build = re.sub(r"[^0-9]", "", str(data.get("app", "")))[:6]
-                if not _CHANNEL_RE.match(channel) or not (column or event == "audio"):
+                if not _CHANNEL_RE.match(channel) or not (column or event in ("audio", "quality")):
                     self._send(400, {"error": "invalid"})
                     return
                 if not self._caller_ok(phone):
@@ -2138,6 +2154,11 @@ class Handler(BaseHTTPRequestHandler):
                     record_call_diag(channel, diag, app_build)
                     level = log.warning if "silenced=true" in diag else log.info
                     level("call audio %s app=%s: %s", channel, app_build or "?", diag)
+                elif event == "quality":
+                    q = re.sub(r"[^ -~]", "?", str(data.get("diag", "")))[:400]
+                    record_call_quality(channel, q, app_build)
+                    level = log.warning if "gapsIn=0" not in q or "gapsOut=0" not in q else log.info
+                    level("call quality %s app=%s: %s", channel, app_build or "?", q)
                 else:
                     record_call_event(channel, column)
                     if app_build:
