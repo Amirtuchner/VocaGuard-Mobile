@@ -155,6 +155,8 @@ private fun OnboardingContent(
     var batteryUnrestricted by remember { mutableStateOf(isBatteryUnrestricted(context)) }
     var missingPerms by remember { mutableStateOf(missingPermissions(context)) }
     var fullScreenOk by remember { mutableStateOf(canFullScreen(context)) }
+    // Xiaomi / Redmi / POCO only (always true elsewhere): MIUI's Autostart switch.
+    var autostartOk by remember { mutableStateOf(XiaomiAutostart.isOk(context)) }
     // Per-row status (allowed / can ask / Android won't ask again). A permission
     // Android won't ask for again can only be allowed on the app's settings page,
     // which the guide dialog walks the user through (2026-12-15).
@@ -190,6 +192,7 @@ private fun OnboardingContent(
                 fullScreenOk = canFullScreen(context)
                 callScreeningOk = permissionsManager.isCallScreeningEnabled()
                 batteryUnrestricted = isBatteryUnrestricted(context)
+                autostartOk = XiaomiAutostart.isOk(context)
             }
         }
         lifecycleOwner.lifecycle.addObserver(obs)
@@ -336,6 +339,13 @@ private fun OnboardingContent(
         fullScreenOk = canFullScreen(context)
         if (allowChain >= 0) chainTick++
     }
+    val autostartLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) {
+        XiaomiAutostart.onReturnedFromSettings(context)
+        autostartOk = XiaomiAutostart.isOk(context)
+        if (allowChain >= 0) chainTick++
+    }
     fun runAllowChain() {
         while (true) {
             when (allowChain) {
@@ -370,6 +380,11 @@ private fun OnboardingContent(
                         } catch (_: Exception) { }
                     }
                 }
+                3 -> {
+                    allowChain = 4
+                    if (!XiaomiAutostart.isOk(context) &&
+                        XiaomiAutostart.open(context) { autostartLauncher.launch(it) }) return
+                }
                 else -> { allowChain = -1; return }
             }
         }
@@ -396,10 +411,11 @@ private fun OnboardingContent(
                 Uri.fromParts("package", context.packageName, null)))
         } catch (_: Exception) { }
     }
+    val onAskAutostart: () -> Unit = { XiaomiAutostart.open(context) { autostartLauncher.launch(it) } }
     val onAllowAll: () -> Unit = {
         allowTried = true
         // Only the settings page can allow what's left: go there with the steps on screen.
-        if (permsBlocked && batteryUnrestricted && fullScreenOk) requestPerms()
+        if (permsBlocked && batteryUnrestricted && fullScreenOk && autostartOk) requestPerms()
         else { allowChain = 0; runAllowChain() }
     }
     lastChanceGroups?.let { groups ->
@@ -483,10 +499,12 @@ private fun OnboardingContent(
                         permStatuses.values.any { s -> s == PermStatus.BLOCKED } },
                     fullScreenOk  = fullScreenOk,
                     batteryOk     = batteryUnrestricted,
+                    autostartOk   = autostartOk,
                     showAllowButton = allowTried,
                     onAskGroup    = onAskGroup,
                     onAskBattery  = onAskBattery,
                     onAskFullScreen = onAskFullScreen,
+                    onAskAutostart = onAskAutostart,
                 )
                 ACTIVATE_STEP -> RegistrationStep(
                     phoneInput      = serverPhoneInput,
@@ -536,7 +554,7 @@ private fun OnboardingContent(
 
             val lastStep = TOTAL_STEPS - 1  // Done
             val bottomAllow = step == PERMISSIONS_STEP && !allowTried &&
-                (missingPerms.isNotEmpty() || !batteryUnrestricted || !fullScreenOk)
+                (missingPerms.isNotEmpty() || !batteryUnrestricted || !fullScreenOk || !autostartOk)
             Button(
                 onClick = {
                     when {
@@ -1231,11 +1249,15 @@ private fun PermissionsStep(
     settingsSteps: String?,
     fullScreenOk: Boolean,
     batteryOk: Boolean,
+    autostartOk: Boolean,
     showAllowButton: Boolean,
     onAskGroup: (PermGroup) -> Unit,
     onAskBattery: () -> Unit,
     onAskFullScreen: () -> Unit,
+    onAskAutostart: () -> Unit,
 ) {
+    // Everything the single Allow handles besides Android's permission popups.
+    val extrasOk = fullScreenOk && batteryOk && autostartOk
     Column(
         // Scrolls: with per-row buttons and the "Change permissions" link (and Senior
         // Mode's larger text) the step is taller than the screen.
@@ -1243,7 +1265,7 @@ private fun PermissionsStep(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        StepIcon(icon = Icons.Default.Security, isDone = allGranted && fullScreenOk && batteryOk)
+        StepIcon(icon = Icons.Default.Security, isDone = allGranted && extrasOk)
         Text(
             stringResource(R.string.ob_perm_title),
             style = MaterialTheme.typography.headlineSmall,
@@ -1266,6 +1288,10 @@ private fun PermissionsStep(
             stringResource(R.string.ob_perm_notif_why), statuses[PermGroup.NOTIF] == PermStatus.GRANTED) { onAskGroup(PermGroup.NOTIF) }
         PermissionReason(Icons.Default.BatteryChargingFull, stringResource(R.string.ob_perm_bg),
             stringResource(R.string.ob_perm_bg_why), batteryOk, onAskBattery)
+        // Xiaomi / Redmi / POCO: without Autostart, calls don't ring once the app is closed.
+        if (XiaomiAutostart.isXiaomi) PermissionReason(Icons.Default.PowerSettingsNew,
+            stringResource(R.string.ob_perm_autostart), stringResource(R.string.ob_perm_autostart_why),
+            autostartOk, onAskAutostart)
         // Android 14+ only; older phones always allow it, so no row.
         if (android.os.Build.VERSION.SDK_INT >= 34) PermissionReason(Icons.Default.ScreenLockPortrait,
             stringResource(R.string.ob_perm_fs), stringResource(R.string.ob_perm_fs_why), fullScreenOk, onAskFullScreen)
@@ -1276,7 +1302,7 @@ private fun PermissionsStep(
         if (android.os.Build.VERSION.SDK_INT >= 31) PermissionReason(Icons.Default.Bluetooth,
             stringResource(R.string.ob_perm_nearby) + " (" + stringResource(R.string.common_optional) + ")",
             stringResource(R.string.ob_perm_nearby_why), statuses[PermGroup.NEARBY] == PermStatus.GRANTED) { onAskGroup(PermGroup.NEARBY) }
-        if (!(allGranted && fullScreenOk && batteryOk)) {
+        if (!(allGranted && extrasOk)) {
             if (!allGranted) {
                 // "Only this time" for the microphone expires minutes after setup, so the
                 // first protected call would have no audio (2026-12-13).
@@ -1287,7 +1313,7 @@ private fun PermissionsStep(
                     textAlign = TextAlign.Center
                 )
             }
-            val settingsOnly = blocked && fullScreenOk && batteryOk
+            val settingsOnly = blocked && extrasOk
             if (!settingsOnly) Text(
                 stringResource(R.string.ob_perm_one_tap),
                 style = MaterialTheme.typography.bodyMedium,

@@ -71,6 +71,9 @@ fun SeniorHomeScreen(
 
         Spacer(modifier = Modifier.height(8.dp))
 
+        // Xiaomi / Redmi / POCO with Autostart off: calls won't ring once the app is closed.
+        AutostartWarningCard()
+
         // ── Scam alert banner ─────────────────────────────────────────────────
         if (scamAlertActive) {
             Card(

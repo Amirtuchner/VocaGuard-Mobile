@@ -687,6 +687,11 @@
     <string name="paywall_org_code">لدي رمز مؤسسة</string>
     <string name="ob_perm_bg">العمل في الخلفية</string>
     <string name="ob_perm_bg_why">لكي ترنّ مكالماتك دائماً، حتى عندما يكون VocaGuard مغلقاً والهاتف في وضع السكون</string>
+    <string name="ob_perm_autostart">التشغيل التلقائي (Xiaomi)</string>
+    <string name="ob_perm_autostart_why">لكي ترنّ المكالمات حتى بعد إغلاق VocaGuard. في هواتف Xiaomi هذا مفتاح منفصل: فعّل «التشغيل التلقائي» لـ VocaGuard</string>
+    <string name="home_autostart_title">⚠ قد لا ترنّ المكالمات على هذا الهاتف</string>
+    <string name="home_autostart_body">تمنع هواتف Xiaomi المكالمات عن التطبيقات المغلقة ما لم يكن «التشغيل التلقائي» مفعّلاً. فعّله لـ VocaGuard حتى لا تفوتك أي مكالمة.</string>
+    <string name="home_autostart_button">تفعيل التشغيل التلقائي</string>
     <string name="ob_perm_fs">المكالمات على شاشة القفل</string>
     <string name="ob_perm_fs_why">لكي تظهر المكالمة المحمية بملء الشاشة حتى عندما يكون الهاتف مقفلاً</string>
     <string name="ob_perm_one_tap">اضغط «سماح» مرة واحدة. سيعرض Android عدة نوافذ واحدة تلو الأخرى. أكّد كل واحدة منها.</string>

@@ -206,6 +206,8 @@ fun HomeTab(
 
         // "No calls reached VocaGuard in 7 days" — forwarding is probably off.
         item { NoCallsWarningCard(settingsViewModel, Modifier.padding(horizontal = 16.dp)) }
+        // Xiaomi / Redmi / POCO with Autostart off: calls won't ring once the app is closed.
+        item { AutostartWarningCard(Modifier.padding(horizontal = 16.dp)) }
 
         // Protection status badge — prominent, right below the logo
         item {

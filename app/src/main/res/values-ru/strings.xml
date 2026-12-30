@@ -675,6 +675,11 @@
     <string name="paywall_org_code">У меня есть код организации</string>
     <string name="ob_perm_bg">Работа в фоне</string>
     <string name="ob_perm_bg_why">чтобы звонки всегда доходили, даже когда VocaGuard закрыт и телефон в режиме ожидания</string>
+    <string name="ob_perm_autostart">Автозапуск (Xiaomi)</string>
+    <string name="ob_perm_autostart_why">чтобы звонки доходили, даже когда VocaGuard закрыт. На телефонах Xiaomi это отдельный переключатель: включите «Автозапуск» для VocaGuard</string>
+    <string name="home_autostart_title">⚠ Звонки на этом телефоне могут не доходить</string>
+    <string name="home_autostart_body">Телефоны Xiaomi не пропускают звонки к закрытым приложениям, если не включён «Автозапуск». Включите его для VocaGuard, чтобы не пропускать звонки.</string>
+    <string name="home_autostart_button">Включить автозапуск</string>
     <string name="ob_perm_fs">Звонки на экране блокировки</string>
     <string name="ob_perm_fs_why">чтобы защищённый звонок открывался на весь экран, даже когда телефон заблокирован</string>
     <string name="ob_perm_one_tap">Нажмите «Разрешить» один раз. Android покажет несколько окон одно за другим. Подтвердите каждое.</string>

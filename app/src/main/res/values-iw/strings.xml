@@ -674,6 +674,11 @@
     <string name="paywall_org_code">יש לי קוד ארגון</string>
     <string name="ob_perm_bg">פעולה ברקע</string>
     <string name="ob_perm_bg_why">כדי שהשיחות שלך תמיד יצלצלו, גם כש-VocaGuard סגור והטלפון במנוחה</string>
+    <string name="ob_perm_autostart">הפעלה אוטומטית (Xiaomi)</string>
+    <string name="ob_perm_autostart_why">כדי שהשיחות יצלצלו גם אחרי ש-VocaGuard נסגר. בטלפוני Xiaomi זה מתג נפרד: יש להפעיל “הפעלה אוטומטית” ל-VocaGuard</string>
+    <string name="home_autostart_title">⚠ ייתכן ששיחות לא יצלצלו בטלפון הזה</string>
+    <string name="home_autostart_body">טלפוני Xiaomi חוסמים שיחות לאפליקציות סגורות, אלא אם “הפעלה אוטומטית” מופעלת. כדאי להפעיל אותה ל-VocaGuard כדי לא לפספס שיחות.</string>
+    <string name="home_autostart_button">הפעלת “הפעלה אוטומטית”</string>
     <string name="ob_perm_fs">שיחות במסך הנעילה</string>
     <string name="ob_perm_fs_why">כדי ששיחה מוגנת תופיע במסך מלא גם כשהטלפון נעול</string>
     <string name="ob_perm_one_tap">יש להקיש על \"אישור\" פעם אחת. Android יציג כמה חלונות בזה אחר זה. יש לאשר כל אחד מהם.</string>

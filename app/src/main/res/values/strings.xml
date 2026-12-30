@@ -672,6 +672,11 @@
     <string name="paywall_org_code">I have an organization code</string>
     <string name="ob_perm_bg">Run in the background</string>
     <string name="ob_perm_bg_why">so your calls always ring, even when VocaGuard is closed and the phone is resting</string>
+    <string name="ob_perm_autostart">Autostart (Xiaomi)</string>
+    <string name="ob_perm_autostart_why">so calls ring even after VocaGuard is closed. On Xiaomi phones this is a separate switch: turn on “Autostart” for VocaGuard</string>
+    <string name="home_autostart_title">⚠ Calls may not ring on this phone</string>
+    <string name="home_autostart_body">Xiaomi phones block calls to closed apps unless “Autostart” is on. Turn it on for VocaGuard so you never miss a call.</string>
+    <string name="home_autostart_button">Turn on Autostart</string>
     <string name="ob_perm_fs">Calls on the lock screen</string>
     <string name="ob_perm_fs_why">so a protected call shows full screen even when your phone is locked</string>
     <string name="ob_perm_one_tap">Tap Allow once. Android will show a few windows one after another. Confirm each one.</string>

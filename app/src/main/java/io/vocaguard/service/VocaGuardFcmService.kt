@@ -69,6 +69,9 @@ class VocaGuardFcmService : FirebaseMessagingService() {
 
         private const val RING_CHANNEL_ID = "incoming_call_ring"
 
+        /** Ring pushes older than this are for calls that are already over. */
+        private const val STALE_RING_PUSH_MS = 3 * 60_000L
+
         fun incomingCallIntent(context: Context, callerNumber: String, channel: String, action: String? = null) =
             Intent(context, io.vocaguard.ui.IncomingCallActivity::class.java).apply {
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
@@ -333,6 +336,18 @@ class VocaGuardFcmService : FirebaseMessagingService() {
 
         when (message.data["type"]) {
             "incoming_call" -> {
+                // A ring push that arrives minutes late is for a call that's already
+                // over: the phone was asleep or offline and FCM delivered the queue on
+                // wake. 12-29 (Xiaomi …9799) it rang a call that had ended 28 min
+                // before; Accept then failed. The caller's hangup still arrives as
+                // call_cancelled → missed-call notification + History row. The server
+                // also sets a 90 s TTL; this catches older servers and queued pushes.
+                // 3 min of slack so a phone clock that's a bit off can't drop real calls.
+                val pushAgeMs = if (message.sentTime > 0) System.currentTimeMillis() - message.sentTime else 0L
+                if (pushAgeMs > STALE_RING_PUSH_MS) {
+                    Log.w(TAG, "Ignoring stale incoming_call push: ${pushAgeMs / 1000}s old")
+                    return
+                }
                 // Start the short-lived call-protection foreground service so the app
                 // stays alive through call setup even when launched from the background.
                 // High-priority FCM grants the FGS-start exemption; it's a shortService
