@@ -693,6 +693,7 @@ TICKET_TTL      = 900      # seconds a verification ticket stays valid
 SMS_CODE_TTL    = 600      # seconds an SMS code stays valid
 SMS_MAX_TRIES   = 5        # wrong guesses before the code is burned
 CHANNEL_TTL     = 600      # seconds after the push that a call can be accepted/hung up
+REPORT_CHANNEL_TTL = 6 * 3600  # audio/quality reports arrive at hangup, calls can be long
 
 _auth_key_cache: bytes | None = None
 
@@ -800,15 +801,15 @@ def user_has_auth(phone: str) -> bool:
     return bool(row and row[0])
 
 
-def channel_belongs_to(channel: str, phone: str) -> bool:
-    """True if notify_incoming.py pushed this call to this user recently."""
+def channel_belongs_to(channel: str, phone: str, ttl: float = CHANNEL_TTL) -> bool:
+    """True if notify_incoming.py pushed this call to this user within `ttl` seconds."""
     phone = _normalize_phone(phone)
     conn = db_connect()
     try:
         row = conn.execute(
             "SELECT c.phone_number, c.fcm_token, u.fcm_token FROM call_channels c "
             "LEFT JOIN users u ON u.phone_number = ? WHERE c.channel = ? AND c.created_at > ?",
-            (phone, channel, time.time() - CHANNEL_TTL)).fetchone()
+            (phone, channel, time.time() - ttl)).fetchone()
     finally:
         conn.close()
     if not row:
@@ -2145,7 +2146,11 @@ class Handler(BaseHTTPRequestHandler):
                 if not self._caller_ok(phone):
                     self._deny("call-event", phone)
                     return
-                if user_has_auth(phone) and not channel_belongs_to(channel, phone):
+                # The "quality" report comes at hangup, so a call longer than
+                # CHANNEL_TTL was rejected (12-30: two 10-12 min calls lost their
+                # report). Reports only write diagnostics, so they get a longer window.
+                ttl = REPORT_CHANNEL_TTL if event in ("audio", "quality") else CHANNEL_TTL
+                if user_has_auth(phone) and not channel_belongs_to(channel, phone, ttl):
                     self._send(403, {"error": "not_your_call"})
                     return
                 if event == "audio":

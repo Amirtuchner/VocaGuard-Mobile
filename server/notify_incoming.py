@@ -394,6 +394,19 @@ def send_fcm(diversion_number: str, data: dict, called_did: str = "") -> str:
     return status
 
 
+# 2026-12-30: a ring push that can't be delivered within the ring window is useless,
+# and delivered late it rang a call that had ended 28 min earlier (Xiaomi user …9799,
+# phone asleep, FCM default TTL = 4 weeks). FCM now drops it after 90 s; the
+# missed-call SMS / call_cancelled push cover the miss. Other types keep the default.
+INCOMING_CALL_TTL = 90  # seconds: 60 s ring window + slack
+
+
+def _android_config(data: dict) -> "messaging.AndroidConfig":
+    if data.get("type") == "incoming_call":
+        return messaging.AndroidConfig(priority="high", ttl=INCOMING_CALL_TTL)
+    return messaging.AndroidConfig(priority="high")
+
+
 def _send_fcm(diversion_number: str, data: dict, called_did: str) -> tuple[str, str]:
     """send_fcm's worker: returns (status, token it resolved — '' if none)."""
     token = ""
@@ -412,7 +425,7 @@ def _send_fcm(diversion_number: str, data: dict, called_did: str) -> tuple[str, 
             data["diversion_number"] = diversion_number
         msg = messaging.Message(
             data=data,
-            android=messaging.AndroidConfig(priority="high"),
+            android=_android_config(data),
             token=token,
         )
         try:
@@ -510,7 +523,7 @@ def _resend_push(conn, row, caller: str, diversion_number: str) -> bool:
         if not firebase_admin._apps:
             firebase_admin.initialize_app(credentials.Certificate(SERVICE_ACCOUNT))
         r = messaging.send(messaging.Message(data=data, token=tok[0],
-                                             android=messaging.AndroidConfig(priority="high")))
+                                             android=_android_config(data)))
         _log(f"FCM RESENT channel={row['channel']} tail={tok[0][-10:]} id={r}")
         return True
     except Exception as e:
