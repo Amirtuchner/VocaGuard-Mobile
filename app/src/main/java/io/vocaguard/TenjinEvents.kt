@@ -27,23 +27,18 @@ object TenjinEvents {
     }
 
     /**
-     * Report a verified purchase (revenue) to Tenjin for ROAS / campaign optimization.
-     * Passes the Google Play receipt (purchaseData + signature) so Tenjin can verify it.
+     * Report a new Google Play SUBSCRIPTION to Tenjin (revenue for ROAS), per
+     * tenjin-android-sdk SUBSCRIPTIONS_TRACKING.md (SDK ≥1.22, Billing ≥5). Uses the
+     * manual-fields overload rather than subscription(Purchase, …), which reads the
+     * Billing Purchase by reflection. Send once per subscription: Tenjin follows
+     * renewals/trial/cancel itself from the purchase token via the Play Developer API
+     * (credentials go in the Tenjin dashboard, never in the app). Replaces the
+     * one-time-IAP transaction() call used before 2026-12-31.
      */
-    fun sendPurchase(
-        context: Context,
-        productId: String,
-        currencyCode: String,
-        unitPrice: Double,
-        purchaseData: String,
-        dataSignature: String,
-    ) {
+    fun sendSubscription(context: Context, e: io.vocaguard.billing.SubscriptionRevenueTracker.Event) {
         if (BuildConfig.TENJIN_API_KEY.isEmpty()) return
-        try {
-            TenjinSDK.getInstance(context.applicationContext, BuildConfig.TENJIN_API_KEY)
-                .transaction(productId, currencyCode, 1, unitPrice, purchaseData, dataSignature)
-        } catch (e: Exception) {
-            Log.w("TenjinEvents", "purchase event failed: ${e.message}")
-        }
+        TenjinSDK.getInstance(context.applicationContext, BuildConfig.TENJIN_API_KEY)
+            .subscription(e.productId, e.purchaseToken, e.price, e.currency,
+                e.purchaseTimeMs, e.receipt, e.signature)
     }
 }

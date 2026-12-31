@@ -70,6 +70,11 @@ class BillingManager private constructor(private val context: Context) :
 
     private val prefs = context.getSharedPreferences("vocaguard_billing", Context.MODE_PRIVATE)
 
+    /** Tenjin subscription revenue: once per purchase token, at the bought offer's price. */
+    private val revenueTracker = SubscriptionRevenueTracker(prefs) { e ->
+        io.vocaguard.TenjinEvents.sendSubscription(context, e)
+    }
+
     private fun isReviewerUnlocked(): Boolean = prefs.getBoolean("reviewer_unlocked", false)
 
     /** An organization pays for this user (2026-12-14): treated like a subscription,
@@ -221,10 +226,12 @@ class BillingManager private constructor(private val context: Context) :
             _status.value = if (details != null) SubscriptionStatus.Expired else SubscriptionStatus.Unknown
         }
 
-        // Acknowledge any unacknowledged purchases so Play doesn't revoke them
+        // Acknowledge any unacknowledged purchases so Play doesn't revoke them.
+        // Unacknowledged = a purchase that just completed but whose onPurchasesUpdated
+        // was missed (app killed during the Play sheet) → report it to Tenjin first.
         result.purchasesList
             .filter { !it.isAcknowledged && it.purchaseState == Purchase.PurchaseState.PURCHASED }
-            .forEach { acknowledge(it) }
+            .forEach { reportNewSubscription(it); acknowledge(it) }
     }
 
     private suspend fun acknowledge(purchase: Purchase) {
@@ -243,26 +250,16 @@ class BillingManager private constructor(private val context: Context) :
             if (active) {
                 _status.value = SubscriptionStatus.Active
                 _purchased.tryEmit(Unit)
-                // Conversion event — fires when the user actually completes a purchase
-                // (this callback), not on every launch of an existing subscription.
-                io.vocaguard.TenjinEvents.send(context, io.vocaguard.TenjinEvents.SUBSCRIBED)
             }
             scope.launch {
+                // Tenjin first (sends the `subscribed` conversion + revenue, once per
+                // purchase token), then acknowledge exactly as before.
+                purchases
+                    .filter { it.purchaseState == Purchase.PurchaseState.PURCHASED }
+                    .forEach { reportNewSubscription(it) }
                 purchases
                     .filter { !it.isAcknowledged && it.purchaseState == Purchase.PurchaseState.PURCHASED }
                     .forEach { acknowledge(it) }
-                // Report verified revenue to Tenjin (ROAS) with the real price + receipt.
-                val price = queryProductDetails()?.let { paidPrice(it) }
-                if (price != null) {
-                    purchases
-                        .filter { it.products.contains(PRODUCT_ID) && it.purchaseState == Purchase.PurchaseState.PURCHASED }
-                        .forEach { p ->
-                            io.vocaguard.TenjinEvents.sendPurchase(
-                                context, PRODUCT_ID, price.second, price.first,
-                                p.originalJson, p.signature
-                            )
-                        }
-                }
             }
         }
     }
@@ -289,11 +286,32 @@ class BillingManager private constructor(private val context: Context) :
         } ?: offers.firstOrNull()
     }
 
-    /** (unitPrice, currencyCode) of the recurring paid phase — for Tenjin revenue. */
-    private fun paidPrice(details: ProductDetails): Pair<Double, String>? {
-        val paid = bestOffer(details)?.pricingPhases?.pricingPhaseList
+    /** (priceMicros, currencyCode) of an offer's recurring paid phase (after any
+     *  free trial) — the subscription price reported to Tenjin. */
+    private fun paidPrice(offer: ProductDetails.SubscriptionOfferDetails?): Pair<Long, String>? {
+        val paid = offer?.pricingPhases?.pricingPhaseList
             ?.lastOrNull { it.priceAmountMicros > 0 } ?: return null
-        return (paid.priceAmountMicros / 1_000_000.0) to paid.priceCurrencyCode
+        return paid.priceAmountMicros to paid.priceCurrencyCode
+    }
+
+    /** A PURCHASED subscription that completed in this app: report it to Tenjin once
+     *  (conversion event + revenue). Only PURCHASED state — pending/failed never count.
+     *  Price = the offer launched in [startSubscriptionFlow]; if that wasn't recorded,
+     *  the current best offer from Play. Never throws. */
+    private suspend fun reportNewSubscription(purchase: Purchase) {
+        try {
+            if (purchase.purchaseState != Purchase.PurchaseState.PURCHASED) return
+            if (!purchase.products.contains(PRODUCT_ID)) return
+            if (revenueTracker.isTracked(purchase.purchaseToken)) return
+            val fallback = if (revenueTracker.selectedOfferPrice(PRODUCT_ID) == null)
+                queryProductDetails()?.let { paidPrice(bestOffer(it)) } else null
+            val sent = revenueTracker.track(
+                PRODUCT_ID, purchase.purchaseToken, purchase.purchaseTime,
+                purchase.originalJson, purchase.signature, fallback)
+            if (sent) io.vocaguard.TenjinEvents.send(context, io.vocaguard.TenjinEvents.SUBSCRIBED)
+        } catch (e: Exception) {
+            android.util.Log.w("BillingManager", "Tenjin subscription report failed: ${e.message}")
+        }
     }
 
     private fun formatPriceLine(details: ProductDetails): String? {
@@ -322,7 +340,11 @@ class BillingManager private constructor(private val context: Context) :
                 _billingError.tryEmit("Subscription product not available yet. Please try again later.")
                 return@launch
             }
-            val offerToken = bestOffer(productDetails)?.offerToken
+            val offer = bestOffer(productDetails)
+            val offerToken = offer?.offerToken
+            paidPrice(offer)?.let { (micros, currency) ->
+                revenueTracker.rememberSelectedOffer(PRODUCT_ID, micros, currency)
+            }
             if (offerToken == null) {
                 _billingError.tryEmit("No subscription offer available. Please try again later.")
                 return@launch
